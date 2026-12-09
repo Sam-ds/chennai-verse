@@ -10,7 +10,7 @@ import { buildBillboards } from './billboards.js';
 import { createUI } from './ui.js?v=3';
 import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=8';
 import { buildPinLayer } from './pinLayer.js?v=3';
-import { createPinUI } from './pinUI.js?v=5';
+import { createPinUI } from './pinUI.js?v=6';
 import { createMyChennai } from './myChennai.js?v=4';
 import { createAuthUI } from './authUI.js?v=7';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=6';
@@ -567,9 +567,21 @@ function placePinAt(clientX, clientY) {
     ui.toast('Pick a spot on land inside the city.');
     return;
   }
+  // no more than 50 pins clustered on the same spot
+  const SPOT_RADIUS = 15;
+  const SPOT_LIMIT = 50;
+  const nearby = pinLayer.all().filter((pin) => {
+    const dx = pin.x - x;
+    const dz = pin.z - z;
+    return dx * dx + dz * dz < SPOT_RADIUS * SPOT_RADIUS;
+  }).length;
+  if (nearby >= SPOT_LIMIT) {
+    ui.toast('Too crowded here — pin somewhere nearby.');
+    return;
+  }
   stopPinPlacement();
   pinUI.openComposer({ x, z, zone: zoneForPoint(x, z) });
-  track('pin_place', { x: Math.round(x), z: Math.round(z) });
+  track('pin_place', { x: Math.round(x), z: Math.round(z), nearby });
 }
 
 function openPin(id) {

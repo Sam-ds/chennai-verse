@@ -2266,3 +2266,15 @@ body.pin-placing .pin-cta {
   text-transform: none;
   color: var(--muted-2);
 }
+
+/* pin avatar fallback (no Google photo) */
+.pin-avatar-fallback {
+  display: grid;
+  place-items: center;
+  background: var(--pc, #2f8c7f);
+  color: #0b0e0c;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1;
+}

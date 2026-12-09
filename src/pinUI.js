@@ -248,6 +248,7 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
     $('pc-name').textContent = pin.name || 'Anonymous';
     $('pc-note').textContent = pin.note || 'Dropped a pin on the Chennai map.';
     const avatar = $('pc-avatar');
+    const fallback = $('pc-avatar-fallback');
     if (avatar) {
       if (pin.avatarUrl) {
         avatar.src = pin.avatarUrl;
@@ -255,6 +256,14 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
       } else {
         avatar.removeAttribute('src');
         avatar.hidden = true;
+      }
+    }
+    if (fallback) {
+      if (pin.avatarUrl) {
+        fallback.hidden = true;
+      } else {
+        fallback.hidden = false;
+        fallback.textContent = (pin.name || '?').trim().charAt(0).toUpperCase() || '?';
       }
     }
     $('pc-zone').textContent = pin.zone || 'Chennai';

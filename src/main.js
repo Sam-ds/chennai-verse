@@ -185,12 +185,22 @@ pinLayer.group.visible = true;
 pinLayer.setOthersVisible(pinsVisible);
 const sessionPins = [];
 
+const myPinBtn = document.getElementById('btn-my-pin');
+function updateMyPinBtn() {
+  if (!myPinBtn) return;
+  const account = getAccount();
+  const has = pinLayer.all().some((p) => p.mine || (account && p.authorId === account.id));
+  myPinBtn.hidden = !has;
+}
+if (myPinBtn) myPinBtn.addEventListener('click', () => goToMyPin());
+
 async function refreshPins() {
   const list = await fetchPins();
   for (const p of list) pinLayer.add(p);
   const count = pinLayer.all().length;
   const gc = document.getElementById('gate-count');
   if (gc) gc.textContent = `${count} ${count === 1 ? 'person' : 'people'} pinned`;
+  updateMyPinBtn();
 }
 
 function persistSessionPins() {
@@ -282,6 +292,7 @@ if (savedHome) landmarks.setActiveHome(savedHome);
   myChennai.setHomeInfo({ label: h.name, flat: h.flat });
 }
 myChennai.refresh();
+updateMyPinBtn();
 
 let pendingPinId = null;
 const authUI = createAuthUI({
@@ -294,6 +305,7 @@ const authUI = createAuthUI({
       persistSessionPins();
       refreshPins();
     }
+    updateMyPinBtn();
     if (!signedIn) {
       stopPinPlacement();
       pinUI.closeComposer();
@@ -566,15 +578,20 @@ canvas.addEventListener('pointerup', (e) => {
     const held = longPress ? performance.now() - longPress.t : 0;
     const wasActive = !!longPress;
     if (wasActive && held >= 350 && moved <= 18) {
-      // keep the ring on the chosen spot for a beat so it's clear, then open the composer
-      showPinCursor(e.clientX, e.clientY);
-      longPress = null;
-      if (pinPlaceTimer) clearTimeout(pinPlaceTimer);
-      pinPlaceTimer = setTimeout(() => {
-        pinPlaceTimer = null;
-        if (pinCursor) pinCursor.hidden = true;
-        placePinAt(e.clientX, e.clientY);
-      }, 450);
+      const spot = landSpotAt(e.clientX, e.clientY);
+      if (validateSpot(spot)) {
+        // keep the ring on the chosen spot, then open the composer at that exact spot
+        showPinCursor(e.clientX, e.clientY);
+        longPress = null;
+        if (pinPlaceTimer) clearTimeout(pinPlaceTimer);
+        pinPlaceTimer = setTimeout(() => {
+          pinPlaceTimer = null;
+          if (pinCursor) pinCursor.hidden = true;
+          openComposerAt(spot);
+        }, 2000);
+      } else {
+        cancelLongPress();
+      }
     } else {
       cancelLongPress();
       if (wasActive) ui.toast('Press and hold on the map to place your pin.');
@@ -652,22 +669,25 @@ function stopPinPlacement() {
   document.body.classList.remove('pin-placing');
 }
 
-function placePinAt(clientX, clientY) {
+function landSpotAt(clientX, clientY) {
   pointer.x = (clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(clientY / window.innerHeight) * 2 + 1;
   camera.updateMatrixWorld();
   raycaster.setFromCamera(pointer, camera);
   const hits = raycaster.intersectObject(city.land, false);
-  if (!hits.length) {
+  if (!hits.length) return null;
+  return { x: hits[0].point.x, z: hits[0].point.z };
+}
+
+function validateSpot(spot) {
+  if (!spot) {
     ui.toast('Pick a spot on land inside the city.');
-    return;
+    return false;
   }
-  const p = hits[0].point;
-  const x = p.x;
-  const z = p.z;
+  const { x, z } = spot;
   if (x < -540 || z < -430 || z > 440 || x > shoreX(z) - 3) {
     ui.toast('Pick a spot on land inside the city.');
-    return;
+    return false;
   }
   // no more than 50 pins clustered on the same spot
   const SPOT_RADIUS = 15;
@@ -679,11 +699,20 @@ function placePinAt(clientX, clientY) {
   }).length;
   if (nearby >= SPOT_LIMIT) {
     ui.toast('Too crowded here — pin somewhere nearby.');
-    return;
+    return false;
   }
+  return true;
+}
+
+function openComposerAt(spot) {
   stopPinPlacement();
-  pinUI.openComposer({ x, z, zone: zoneForPoint(x, z) });
-  track('pin_place', { x: Math.round(x), z: Math.round(z), nearby });
+  pinUI.openComposer({ x: spot.x, z: spot.z, zone: zoneForPoint(spot.x, spot.z) });
+  track('pin_place', { x: Math.round(spot.x), z: Math.round(spot.z) });
+}
+
+function placePinAt(clientX, clientY) {
+  const spot = landSpotAt(clientX, clientY);
+  if (validateSpot(spot)) openComposerAt(spot);
 }
 
 function openPin(id) {
@@ -730,6 +759,7 @@ function postPin(pin) {
 
   pinLayer.add(pin);
   pinLayer.markMine(pin.id);
+  updateMyPinBtn();
   track('pin_post', { template: pin.template, zone: pin.zone, signedIn: !!account });
   if (account) ui.toast('Pin moved. Copy its link and send it to a friend.');
   else ui.toast('Pin added for this session. Sign in to save it for others.');
@@ -1080,6 +1110,7 @@ window.__chennai = {
   pins: pinLayer,
   pinUI,
   myChennai,
+  updateMyPinBtn,
   authUI,
   openPin: (id) => openPin(id),
   openFlat: () => myChennai.openFlat(),

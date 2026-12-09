@@ -2431,3 +2431,6 @@ body.pin-placing .pin-cta {
   .pin-sheet, .auth-card, .mc-card, .flat-card { max-height: 68vh; }
   .pin-card { max-height: 58vh; }
 }
+
+/* top-bar "My pin" jump button */
+.pin-jump-btn { display: inline-flex; align-items: center; gap: 6px; }

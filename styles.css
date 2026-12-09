@@ -2434,3 +2434,94 @@ body.pin-placing .pin-cta {
 
 /* top-bar "My pin" jump button */
 .pin-jump-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ------------------------------------------------------------------ walk mode */
+.walk-hud {
+  position: fixed;
+  z-index: 24;
+  left: 50%;
+  bottom: 88px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 12px 10px 16px;
+  max-width: calc(100vw - 24px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 16px;
+  background: rgba(7, 11, 9, 0.78);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.42);
+  color: #f4efe3;
+}
+.walk-hud b {
+  display: block;
+  color: #f4a63b;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.walk-hud span {
+  display: block;
+  margin-top: 2px;
+  color: rgba(244, 239, 227, 0.68);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.walk-hud .btn {
+  padding: 8px 12px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.walk-crosshair {
+  position: fixed;
+  z-index: 17;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+.walk-stick {
+  position: fixed;
+  z-index: 25;
+  left: 18px;
+  bottom: 96px;
+  width: 112px;
+  height: 112px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  background: rgba(7, 11, 9, 0.45);
+  backdrop-filter: blur(10px);
+  touch-action: none;
+}
+.walk-stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border: 1px solid rgba(244, 166, 59, 0.8);
+  border-radius: 50%;
+  background: rgba(244, 166, 59, 0.55);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 0.08s linear;
+}
+.walk-stick.active .walk-stick-knob { transition: none; }
+body.walking .pin-hint { display: none; }
+
+@media (max-width: 860px) {
+  .walk-hud {
+    top: 74px;
+    bottom: auto;
+    width: calc(100vw - 28px);
+    justify-content: space-between;
+  }
+  .walk-hud span { display: none; }
+  .walk-stick { bottom: 88px; left: 14px; }
+}

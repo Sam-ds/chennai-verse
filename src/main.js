@@ -2,18 +2,19 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, shoreX,
-} from './config.js';
-import { SLOTS, SLOT_BY_ID } from './ads.js';
-import { buildCity } from './city.js?v=6';
-import { buildLandmarks } from './landmarks.js?v=8';
-import { buildBillboards } from './billboards.js';
-import { createUI } from './ui.js?v=3';
-import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=9';
-import { buildPinLayer } from './pinLayer.js?v=4';
-import { createPinUI } from './pinUI.js?v=7';
-import { createMyChennai } from './myChennai.js?v=5';
-import { createAuthUI } from './authUI.js?v=7';
-import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=6';
+} from './config.js?v=2';
+import { SLOTS, SLOT_BY_ID } from './ads.js?v=2';
+import { buildCity } from './city.js?v=7';
+import { buildLandmarks } from './landmarks.js?v=15';
+import { buildBillboards } from './billboards.js?v=3';
+import { buildTraffic } from './traffic.js?v=2';
+import { createUI } from './ui.js?v=4';
+import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=10';
+import { buildPinLayer } from './pinLayer.js?v=6';
+import { createPinUI } from './pinUI.js?v=8';
+import { createMyChennai } from './myChennai.js?v=6';
+import { createAuthUI } from './authUI.js?v=8';
+import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=7';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=7';
 import { track } from './analytics.js';
 import { mulberry32, clamp, lerp, easeInOutCubic } from './utils.js';
@@ -179,6 +180,7 @@ scene.add(stars);
 const city = buildCity(scene);
 const landmarks = buildLandmarks(scene);
 const billboards = buildBillboards(scene, SLOTS);
+const traffic = buildTraffic(scene);
 const pinLayer = buildPinLayer(scene, loadPins());
 let pinsVisible = isSignedIn();
 pinLayer.group.visible = true;
@@ -394,6 +396,7 @@ function applyTheme(f) {
   city.setNight(f);
   landmarks.setNight(f);
   billboards.setNight(f);
+  traffic.setNight(f);
   document.body.classList.toggle('night', f > 0.55);
 }
 
@@ -443,6 +446,7 @@ if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => zoomBy(1.28));
 controls.addEventListener('start', () => { zoomTarget = null; });
 
 window.addEventListener('keydown', (e) => {
+  if (walk.active) return;
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (e.key === '+' || e.key === '=') {
@@ -470,6 +474,263 @@ function setTour(on) {
     tourIndex = Math.max(0, order.indexOf(activeView));
     tourTimer = 0;
   }
+}
+
+// ---------------------------------------------------------------------------
+// walk mode — first-person stroll through the streets
+// ---------------------------------------------------------------------------
+const WALK_EYE = 2.6;
+const walkHud = document.getElementById('walk-hud');
+const walkStick = document.getElementById('walk-stick');
+const walkStickKnob = document.getElementById('walk-stick-knob');
+const walkCrosshair = document.getElementById('walk-crosshair');
+const walkBtn = document.getElementById('btn-walk');
+const walkExitBtn = document.getElementById('walk-exit');
+
+const walk = {
+  active: false,
+  pos: new THREE.Vector3(),
+  yaw: 0,
+  pitch: 0,
+  keys: new Set(),
+  joy: { x: 0, y: 0 },
+  dragging: false,
+  lastX: 0,
+  lastY: 0,
+  moved: 0,
+  bob: 0,
+  saved: null,
+  labelsWereVisible: true,
+  dir: new THREE.Vector3(),
+};
+
+function clampWalkSpot(x, z) {
+  const nz = clamp(z, -428, 438);
+  const nx = clamp(x, -536, shoreX(nz) - 4);
+  return { x: nx, z: nz };
+}
+
+function setWalkButton(on) {
+  if (!walkBtn) return;
+  walkBtn.classList.toggle('active', on);
+  const label = walkBtn.querySelector('span');
+  if (label) label.textContent = on ? 'Exit walk' : 'Walk';
+}
+
+function enterWalk() {
+  if (walk.active) return;
+  stopPinPlacement();
+  pinUI.closeComposer();
+  pinUI.hideCard();
+  pinUI.hideTooltip();
+  if (ui) {
+    ui.hideSlot();
+    ui.hideTooltip();
+  }
+  if (myChennai) myChennai.closePanel();
+  if (flatTooltip) flatTooltip.hidden = true;
+  setTour(false);
+  rotateOn = false;
+  flight.active = false;
+
+  walk.saved = {
+    pos: camera.position.clone(),
+    target: controls.target.clone(),
+    fov: camera.fov,
+    rotateOn,
+  };
+  zoomTarget = null;
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  walk.yaw = Math.atan2(-dir.x, -dir.z);
+  walk.pitch = Math.asin(clamp(dir.y, -1, 1));
+  const spot = clampWalkSpot(controls.target.x, controls.target.z);
+  walk.pos.set(spot.x, 0, spot.z);
+  walk.keys.clear();
+  walk.joy.x = 0;
+  walk.joy.y = 0;
+  walk.bob = 0;
+  walk.dragging = false;
+
+  walk.labelsWereVisible = landmarks.labels.visible;
+  landmarks.labels.visible = false;
+
+  walk.active = true;
+  controls.enabled = false;
+  controls.autoRotate = false;
+  camera.fov = 62;
+  camera.updateProjectionMatrix();
+  camera.rotation.order = 'YXZ';
+
+  document.body.classList.add('walking');
+  if (walkHud) walkHud.hidden = false;
+  if (walkCrosshair) walkCrosshair.hidden = false;
+  if (walkStick) {
+    walkStick.hidden = !isCoarsePointer();
+    walkStick.classList.remove('active');
+  }
+  if (walkStickKnob) walkStickKnob.style.transform = '';
+  setWalkButton(true);
+  updateWalkCamera();
+  track('walk_start', { x: Math.round(spot.x), z: Math.round(spot.z) });
+  if (ui) ui.toast('Walk mode — WASD or arrows to move, drag to look.');
+}
+
+function exitWalk() {
+  if (!walk.active) return;
+  walk.active = false;
+  walk.keys.clear();
+  walk.joy.x = 0;
+  walk.joy.y = 0;
+  walk.dragging = false;
+  walkStickPointer = null;
+  document.body.classList.remove('walking');
+  if (walkHud) walkHud.hidden = true;
+  if (walkCrosshair) walkCrosshair.hidden = true;
+  if (walkStick) {
+    walkStick.hidden = true;
+    walkStick.classList.remove('active');
+  }
+  if (walkStickKnob) walkStickKnob.style.transform = '';
+  setWalkButton(false);
+
+  billboards.setWalkFocus(null);
+  landmarks.labels.visible = walk.labelsWereVisible;
+  if (walk.saved) {
+    camera.position.copy(walk.saved.pos);
+    controls.target.copy(walk.saved.target);
+    camera.fov = walk.saved.fov;
+    camera.updateProjectionMatrix();
+    camera.rotation.order = 'XYZ';
+    controls.enabled = true;
+    controls.update();
+    rotateOn = !!walk.saved.rotateOn;
+    walk.saved = null;
+  }
+  track('walk_end');
+  if (ui) ui.toast('Back to the skyline.');
+}
+
+function updateWalkCamera() {
+  camera.position.set(walk.pos.x, WALK_EYE, walk.pos.z);
+  camera.rotation.order = 'YXZ';
+  camera.rotation.set(walk.pitch, walk.yaw, 0);
+  walk.dir.set(
+    -Math.sin(walk.yaw) * Math.cos(walk.pitch),
+    Math.sin(walk.pitch),
+    -Math.cos(walk.yaw) * Math.cos(walk.pitch),
+  );
+  billboards.setWalkFocus(camera.position, walk.dir);
+}
+
+function updateWalk(dt) {
+  let fwd = 0;
+  let strafe = 0;
+  if (walk.keys.has('w') || walk.keys.has('arrowup')) fwd += 1;
+  if (walk.keys.has('s') || walk.keys.has('arrowdown')) fwd -= 1;
+  if (walk.keys.has('d') || walk.keys.has('arrowright')) strafe += 1;
+  if (walk.keys.has('a') || walk.keys.has('arrowleft')) strafe -= 1;
+  fwd += walk.joy.y;
+  strafe += walk.joy.x;
+  const mag = Math.hypot(fwd, strafe);
+  if (mag > 1) {
+    fwd /= mag;
+    strafe /= mag;
+  }
+  const moving = mag > 0.02;
+  const speed = walk.keys.has('shift') ? 34 : 18;
+  if (moving) {
+    const fx = -Math.sin(walk.yaw);
+    const fz = -Math.cos(walk.yaw);
+    const rx = Math.cos(walk.yaw);
+    const rz = -Math.sin(walk.yaw);
+    const spot = clampWalkSpot(
+      walk.pos.x + (fx * fwd + rx * strafe) * speed * dt,
+      walk.pos.z + (fz * fwd + rz * strafe) * speed * dt,
+    );
+    walk.pos.x = spot.x;
+    walk.pos.z = spot.z;
+    walk.bob += dt * 9;
+  } else {
+    walk.bob += dt * 2.5;
+  }
+  const bob = moving ? Math.sin(walk.bob) * 0.055 : 0;
+  camera.position.set(walk.pos.x, WALK_EYE + bob, walk.pos.z);
+  camera.rotation.order = 'YXZ';
+  camera.rotation.set(walk.pitch, walk.yaw, 0);
+  walk.dir.set(
+    -Math.sin(walk.yaw) * Math.cos(walk.pitch),
+    Math.sin(walk.pitch),
+    -Math.cos(walk.yaw) * Math.cos(walk.pitch),
+  );
+  billboards.setWalkFocus(camera.position, walk.dir);
+}
+
+if (walkBtn) walkBtn.addEventListener('click', () => (walk.active ? exitWalk() : enterWalk()));
+if (walkExitBtn) walkExitBtn.addEventListener('click', () => exitWalk());
+
+window.addEventListener('keydown', (e) => {
+  if (!walk.active) return;
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') {
+    e.preventDefault();
+    exitWalk();
+    return;
+  }
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
+    walk.keys.add(k);
+    if (k.startsWith('arrow')) e.preventDefault();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (!walk.active) return;
+  walk.keys.delete(e.key.toLowerCase());
+});
+
+let walkStickPointer = null;
+function setWalkStick(e) {
+  if (!walkStick || !walkStickKnob) return;
+  const r = walkStick.getBoundingClientRect();
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  let dx = (e.clientX - cx) / (r.width / 2);
+  let dy = (e.clientY - cy) / (r.height / 2);
+  const len = Math.hypot(dx, dy);
+  if (len > 1) {
+    dx /= len;
+    dy /= len;
+  }
+  walk.joy.x = dx;
+  walk.joy.y = -dy;
+  walkStickKnob.style.transform = `translate(${dx * 32}px, ${dy * 32}px)`;
+}
+
+if (walkStick) {
+  walkStick.addEventListener('pointerdown', (e) => {
+    if (!walk.active) return;
+    walkStickPointer = e.pointerId;
+    walkStick.setPointerCapture(e.pointerId);
+    walkStick.classList.add('active');
+    setWalkStick(e);
+    e.preventDefault();
+  });
+  walkStick.addEventListener('pointermove', (e) => {
+    if (walkStickPointer !== e.pointerId) return;
+    setWalkStick(e);
+  });
+  const endStick = (e) => {
+    if (walkStickPointer !== e.pointerId) return;
+    walkStickPointer = null;
+    walk.joy.x = 0;
+    walk.joy.y = 0;
+    walkStick.classList.remove('active');
+    if (walkStickKnob) walkStickKnob.style.transform = '';
+  };
+  walkStick.addEventListener('pointerup', endStick);
+  walkStick.addEventListener('pointercancel', endStick);
 }
 
 // ---------------------------------------------------------------------------
@@ -513,23 +774,43 @@ function pickAt(clientX, clientY) {
   raycaster.setFromCamera(pointer, camera);
   const pinHits = pinLayer.visibleHits();
   const pin = pinHits.length ? raycaster.intersectObjects(pinHits, false)[0] : null;
-  const board = raycaster.intersectObjects(billboards.hits, false)[0];
+  const board = raycaster
+    .intersectObjects(billboards.hits, false)
+    .find((h) => h.object.parent && h.object.parent.visible);
   const flatTargets = landmarks.flatTargets || (landmarks.flatWindow ? [landmarks.flatWindow] : []);
   const flat = flatTargets.length ? raycaster.intersectObjects(flatTargets, false)[0] : null;
+  const wonderlandTarget = landmarks.wonderlandHit;
+  const wonderland = wonderlandTarget
+    ? raycaster.intersectObject(wonderlandTarget, false)[0]
+    : null;
   const items = [];
   if (pin) items.push({ d: pin.distance, type: 'pin', id: pin.object.userData.pinId });
   if (board) items.push({ d: board.distance, type: 'board', id: board.object.userData.billboardId });
   if (flat) items.push({ d: flat.distance, type: 'flat' });
+  if (wonderland) items.push({ d: wonderland.distance, type: 'wonderland' });
   items.sort((a, b) => a.d - b.d);
   const first = items[0];
   return {
     pinId: first && first.type === 'pin' ? first.id : null,
     boardId: first && first.type === 'board' ? first.id : null,
     flat: !!(first && first.type === 'flat'),
+    wonderland: !!(first && first.type === 'wonderland'),
   };
 }
 
 canvas.addEventListener('pointermove', (e) => {
+  if (walk.active) {
+    if (walk.dragging) {
+      const dx = e.clientX - walk.lastX;
+      const dy = e.clientY - walk.lastY;
+      walk.lastX = e.clientX;
+      walk.lastY = e.clientY;
+      walk.yaw -= dx * 0.0032;
+      walk.pitch = clamp(walk.pitch - dy * 0.0032, -1.15, 1.15);
+      walk.moved += Math.abs(dx) + Math.abs(dy);
+    }
+    return;
+  }
   mouse.x = e.clientX;
   mouse.y = e.clientY;
   mouse.inside = true;
@@ -551,6 +832,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 canvas.addEventListener('pointerleave', () => {
+  walk.dragging = false;
   mouse.inside = false;
   hoverId = null;
   hoverPinId = null;
@@ -564,6 +846,16 @@ canvas.addEventListener('pointerleave', () => {
 
 canvas.addEventListener('pointerdown', (e) => {
   downPos = { x: e.clientX, y: e.clientY };
+  if (walk.active) {
+    walk.dragging = true;
+    walk.lastX = e.clientX;
+    walk.lastY = e.clientY;
+    walk.moved = 0;
+    if (canvas.setPointerCapture) {
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    }
+    return;
+  }
   if (pinMode && e.pointerType !== 'mouse') {
     longPress = { x: e.clientX, y: e.clientY, t: performance.now() };
     showPinCursor(e.clientX, e.clientY);
@@ -571,6 +863,25 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointerup', (e) => {
+  if (walk.active) {
+    walk.dragging = false;
+    if (walk.moved > 10) return;
+    const hit = pickAt(e.clientX, e.clientY);
+    if (hit.wonderland) {
+      window.location.href = './wonderland.html';
+      return;
+    }
+    if (hit.flat) {
+      myChennai.openFlat();
+      return;
+    }
+    if (hit.pinId) {
+      openPin(hit.pinId);
+      return;
+    }
+    if (hit.boardId) selectSlot(SLOT_BY_ID[hit.boardId]);
+    return;
+  }
   const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
 
   // touch: long-press to place a pin (so you can see where you're pinning)
@@ -608,6 +919,10 @@ canvas.addEventListener('pointerup', (e) => {
 
   // tap: raycast directly (touch doesn't set hover state)
   const hit = pickAt(e.clientX, e.clientY);
+  if (hit.wonderland) {
+    window.location.href = './wonderland.html';
+    return;
+  }
   if (hit.flat) {
     myChennai.openFlat();
     return;
@@ -622,6 +937,7 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 canvas.addEventListener('pointercancel', () => {
+  walk.dragging = false;
   cancelLongPress();
 });
 
@@ -968,11 +1284,17 @@ function animate() {
   city.update(elapsed);
   landmarks.update(elapsed);
   billboards.update(elapsed);
+  traffic.update(elapsed);
   pinLayer.update(elapsed);
+  const viewDistance = camera.position.length();
+  landmarks.setViewDistance(viewDistance);
+  traffic.group.visible = viewDistance < 820;
   stars.rotation.y = elapsed * 0.0035;
 
-  // camera flight
-  if (flight.active) {
+  // camera flight / walk
+  if (walk.active) {
+    updateWalk(dt);
+  } else if (flight.active) {
     flight.t += dt / flight.dur;
     const t = clamp(flight.t, 0, 1);
     const e = easeInOutCubic(t);
@@ -1002,7 +1324,7 @@ function animate() {
   }
 
   // tour
-  if (tourOn && !flight.active) {
+  if (tourOn && !flight.active && !walk.active) {
     tourTimer += dt;
     if (tourTimer > 7.5) {
       tourTimer = 0;
@@ -1013,7 +1335,7 @@ function animate() {
   }
 
   // hover raycast
-  if (mouse.inside) {
+  if (mouse.inside && !walk.active) {
     camera.updateMatrixWorld();
     raycaster.setFromCamera(pointer, camera);
     const boardHits = raycaster.intersectObjects(billboards.hits, false);
@@ -1105,6 +1427,7 @@ window.__chennai = {
   renderer,
   controls,
   billboards,
+  traffic,
   city,
   landmarks,
   pins: pinLayer,

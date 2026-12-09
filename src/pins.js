@@ -1,5 +1,5 @@
-import { ZONES } from './config.js';
-import { supabase, db, supabaseReady } from './supabase.js?v=5';
+import { ZONES } from './config.js?v=2';
+import { supabase, db, supabaseReady } from './supabase.js?v=6';
 
 export const PIN_TEMPLATES = [
   {

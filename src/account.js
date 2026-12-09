@@ -1,4 +1,4 @@
-import { supabase, db, supabaseReady } from './supabase.js?v=5';
+import { supabase, db, supabaseReady } from './supabase.js?v=6';
 
 // A synchronous cache of the signed-in profile, so existing UI code can keep
 // calling getAccount()/isSignedIn() without awaiting. Supabase is the source of
@@ -25,6 +25,30 @@ function writeCache(account) {
 
 let current = readCache();
 const listeners = new Set();
+
+// OAuth returns either a PKCE `?code=...` or (legacy implicit) a token in the
+// URL hash. Keep the URL clean once Supabase has consumed it: tokens in the
+// address bar end up in history, screenshots and shared links.
+const AUTH_QUERY_KEYS = ['code', 'state', 'error', 'error_description', 'error_code'];
+function cleanAuthUrl() {
+  try {
+    const url = new URL(window.location.href);
+    let changed = false;
+    for (const key of AUTH_QUERY_KEYS) {
+      if (url.searchParams.has(key)) {
+        url.searchParams.delete(key);
+        changed = true;
+      }
+    }
+    if (/access_token|refresh_token|provider_token|expires_in|token_type/.test(url.hash || '')) {
+      url.hash = '';
+      changed = true;
+    }
+    if (changed) {
+      window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+    }
+  } catch (e) { /* ignore */ }
+}
 
 function emit() {
   for (const cb of listeners) {
@@ -94,17 +118,30 @@ export async function initAuth() {
     return current;
   }
   try {
+    // Subscribe before reading the session so an OAuth redirect that is still
+    // being parsed is not missed (this was the cause of the occasional
+    // "sign in twice" behaviour).
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+        cleanAuthUrl();
+      }
+      hydrate(session?.user || null)
+        .then((profile) => {
+          current = profile;
+          writeCache(current);
+          emit();
+        })
+        .catch(() => { /* keep the previous cache */ });
+    });
+
     const { data } = await supabase.auth.getSession();
+    cleanAuthUrl();
     current = await hydrate(data?.session?.user || null);
     writeCache(current);
     emit();
-
-    supabase.auth.onAuthStateChange(async (_event, session) => {
-      current = await hydrate(session?.user || null);
-      writeCache(current);
-      emit();
-    });
-  } catch (e) { /* ignore */ }
+  } catch (e) {
+    cleanAuthUrl();
+  }
   return current;
 }
 

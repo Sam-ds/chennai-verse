@@ -157,18 +157,18 @@ export function makeGroundTexture() {
   canvas.width = S;
   canvas.height = S;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#e6d5b2';
+  ctx.fillStyle = '#dfe4cd';
   ctx.fillRect(0, 0, S, S);
   // fine speckle
   for (let i = 0; i < 2600; i++) {
     const x = Math.random() * S;
     const y = Math.random() * S;
     const a = Math.random() * 0.08;
-    ctx.fillStyle = Math.random() > 0.5 ? `rgba(120,98,70,${a})` : `rgba(255,255,255,${a})`;
+    ctx.fillStyle = Math.random() > 0.45 ? `rgba(92,118,72,${a})` : `rgba(255,255,255,${a})`;
     ctx.fillRect(x, y, 1.6, 1.6);
   }
   // faint paving grid
-  ctx.strokeStyle = 'rgba(120,98,70,0.08)';
+  ctx.strokeStyle = 'rgba(90,110,80,0.06)';
   ctx.lineWidth = 1;
   for (let i = 0; i <= S; i += 64) {
     ctx.beginPath();

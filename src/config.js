@@ -119,6 +119,16 @@ export const ZONES = [
     blurb: 'Sunset crowd, fried fish and filters, the Karl Schmidt Memorial and a promenade of cafes.',
     camera: { pos: [410, 125, 450], target: [250, 12, 325] },
   },
+  {
+    id: 'wonderland',
+    name: 'Wonderland',
+    short: 'Wonderland',
+    tier: 'starter',
+    color: '#b56576',
+    landmark: 'Ferris wheel · Stress Buster',
+    blurb: 'A little carnival just outside the city — ferris wheel, carousel and a stress-buster punch bag.',
+    camera: { pos: [-300, 120, 680], target: [-430, 22, 520] },
+  },
 ];
 
 export const ZONE_BY_ID = Object.fromEntries(ZONES.map((z) => [z.id, z]));

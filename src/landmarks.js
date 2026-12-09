@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { makeLabelTexture, makeSignTexture, makeGlowTexture, makeClockTexture } from './textures.js';
-import { shoreX, sandWidth } from './config.js';
+import { makeLabelTexture, makeSignTexture, makeGlowTexture, makeClockTexture } from './textures.js?v=3';
+import { shoreX, sandWidth } from './config.js?v=2';
 import { mulberry32, pick } from './utils.js';
 
 // ---------------------------------------------------------------------------
@@ -238,6 +238,30 @@ function addPalm(g, x, z, h, lean, seed) {
     g.add(pivot);
     // give the frond mass by offsetting the pivot origin along its length
     frond.position.x = 0;
+  }
+}
+
+function addTree(g, x, z, s = 1, seed = 1) {
+  const rnd = mulberry32(seed);
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.2 * s, 0.34 * s, 2.6 * s, 6),
+    mat('#7a5a3a', { rough: 1 }),
+  );
+  trunk.position.set(x, 1.3 * s, z);
+  g.add(finish(trunk));
+  const colors = ['#4f8a4a', '#5f9a56', '#3f7a45', '#6aa05a'];
+  for (let i = 0; i < 3; i++) {
+    const r = (1.05 + rnd() * 0.55) * s;
+    const crown = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(r, 0),
+      mat(colors[Math.floor(rnd() * colors.length)], { rough: 1 }),
+    );
+    crown.position.set(
+      x + (rnd() - 0.5) * 1.4 * s,
+      (2.7 + rnd() * 1.1) * s,
+      z + (rnd() - 0.5) * 1.4 * s,
+    );
+    g.add(finish(crown));
   }
 }
 
@@ -549,34 +573,52 @@ function buildFlatHome(parent, cfg) {
 // Neighbourhood hero landmarks (procedural, low-poly)
 // ---------------------------------------------------------------------------
 function buildCentral(g) {
-  // Chennai Central
+  // Chennai Central — Indo-Saracenic station
   const cx = -92, cz = -286;
-  addBox(g, 50, 2.6, 30, cx, 1.3, cz, '#8f3a28');
-  addBox(g, 46, 16, 24, cx, 10.3, cz, '#a8432f');
-  addBox(g, 30, 7, 20, cx, 21.5, cz, '#b34e36');
-  addCyl(g, 7, 9, 5, cx, 27, cz, '#c9a24a', 20);
-  addSphere(g, 7.2, cx, 31.5, cz, '#c9a24a', { seg: 16, scaleY: 0.75 });
-  addBox(g, 6, 14, 6, cx - 19, 25, cz, '#a8432f');
-  addBox(g, 6, 14, 6, cx + 19, 25, cz, '#a8432f');
-  addCone(g, 4.2, 4, cx - 19, 34, cz, '#c9a24a', 4);
-  addCone(g, 4.2, 4, cx + 19, 34, cz, '#c9a24a', 4);
-  for (let i = -3; i <= 3; i++) addBox(g, 2.4, 9, 1, cx + i * 6.4, 9.5, cz + 12.2, '#5e241a');
-  addSign(g, 'CHENNAI CENTRAL', 28, 2.8, cx, 17.5, cz + 12.6, { bg: '#16232b', fg: '#f4d06f', width: 1024, height: 100, border: false });
-
-  // Ripon Building
-  const rx = 62, rz = -296;
-  addBox(g, 42, 1.6, 18, rx, 0.8, rz, '#d9cbb5');
-  addBox(g, 40, 10, 16, rx, 6, rz, '#efe6d2');
-  for (let i = -5; i <= 5; i++) addCyl(g, 0.7, 0.7, 8, rx + i * 3.4, 5.5, rz + 8.1, '#f6efe0', 8);
-  addBox(g, 7.5, 20, 7.5, rx, 16, rz, '#efe6d2');
-  addBox(g, 5.5, 5, 5.5, rx, 27.5, rz, '#f6efe0');
-  addCone(g, 4.2, 5, rx, 32.5, rz, '#c24c2b', 4);
+  addBox(g, 58, 2.4, 36, cx, 1.2, cz, '#7d3222');
+  addBox(g, 52, 15, 26, cx, 9.9, cz, '#a8432f');
+  addBox(g, 53, 1.2, 27, cx, 17.9, cz, '#8f3a28');
+  addBox(g, 13, 12, 13, cx, 24, cz, '#b34e36');
+  addBox(g, 13.8, 1, 13.8, cx, 30.5, cz, '#8f3a28');
+  addCyl(g, 6.5, 8, 4.5, cx, 32.7, cz, '#c9a24a', 20);
+  addSphere(g, 7, cx, 37, cz, '#c9a24a', { seg: 18, scaleY: 0.8 });
+  addCyl(g, 0.35, 0.35, 3.4, cx, 42, cz, '#e8c56a', 6);
+  addSphere(g, 0.7, cx, 43.8, cz, '#e8c56a', { seg: 8 });
+  for (const dx of [-21, 21]) {
+    addBox(g, 7, 13, 7, cx + dx, 23.5, cz, '#a8432f');
+    addBox(g, 7.6, 0.8, 7.6, cx + dx, 30.4, cz, '#8f3a28');
+    addCone(g, 4.2, 5, cx + dx, 33.3, cz, '#c9a24a', 4);
+    addCyl(g, 0.25, 0.25, 2.2, cx + dx, 36.5, cz, '#e8c56a', 6);
+  }
+  for (let i = -4; i <= 4; i++) {
+    addBox(g, 1.6, 10, 1.6, cx + i * 5.6, 7, cz + 13.1, '#8f3a28');
+    addBox(g, 4, 6, 0.6, cx + i * 5.6, 5.5, cz + 13.2, '#5e241a');
+  }
+  addBox(g, 50, 1.4, 2.4, cx, 12.4, cz + 13.1, '#8f3a28');
+  addSign(g, 'CHENNAI CENTRAL', 26, 2.6, cx, 15.6, cz + 13.6, { bg: '#16232b', fg: '#f4d06f', width: 1024, height: 100, border: false });
   const clock = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.4, 4.4),
+    new THREE.PlaneGeometry(4.2, 4.2),
     new THREE.MeshBasicMaterial({ map: makeClockTexture(), transparent: true, toneMapped: false }),
   );
-  clock.position.set(rx, 25.5, rz + 3.9);
+  clock.position.set(cx, 26, cz + 6.6);
   g.add(clock);
+
+  // Ripon Building — colonnade + clock tower
+  const rx = 62, rz = -296;
+  addBox(g, 44, 1.8, 20, rx, 0.9, rz, '#d9cbb5');
+  addBox(g, 42, 11, 16, rx, 6.4, rz, '#efe6d2');
+  addBox(g, 43, 1, 17, rx, 12.4, rz, '#d9cbb5');
+  for (let i = -6; i <= 6; i++) addCyl(g, 0.7, 0.7, 8.5, rx + i * 3.1, 5.9, rz + 8.2, '#f6efe0', 8);
+  addBox(g, 8, 22, 8, rx, 17, rz, '#efe6d2');
+  addBox(g, 6, 5, 6, rx, 29.5, rz, '#f6efe0');
+  addCone(g, 4.6, 5.5, rx, 34.7, rz, '#c24c2b', 4);
+  addCyl(g, 0.25, 0.25, 2.4, rx, 37.6, rz, '#e8c56a', 6);
+  const clock2 = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.2, 4.2),
+    new THREE.MeshBasicMaterial({ map: makeClockTexture(), transparent: true, toneMapped: false }),
+  );
+  clock2.position.set(rx, 27, rz + 4.2);
+  g.add(clock2);
 }
 
 function buildAnnaSalai(g) {
@@ -609,22 +651,238 @@ function buildTNagar(g) {
 }
 
 function buildMylapore(g) {
-  // Kapaleeshwarar gopuram
+  // Kapaleeshwarar temple complex — gopuram, mandapam, tank, flower market
   const gx = 92, gz = 172;
-  let w = 16, y = 0;
-  for (let i = 0; i < 7; i++) {
-    const h = 3.2;
+
+  // raised temple ground
+  addBox(g, 66, 0.3, 76, gx + 4, 0.15, gz + 12, '#cbb48e');
+
+  // --- gopuram base + gateway
+  addBox(g, 20, 2.2, 20, gx, 1.1, gz, '#c9a97a');
+  addBox(g, 18, 1.2, 18, gx, 2.8, gz, '#e9dcc3');
+  addBox(g, 7, 8, 1.2, gx, 6, gz + 9.4, '#3a2418');
+  addBox(g, 2, 8.4, 1.6, gx - 5, 6, gz + 9.6, '#b5653a');
+  addBox(g, 2, 8.4, 1.6, gx + 5, 6, gz + 9.6, '#b5653a');
+
+  // --- eight tapering tiers with cornices, pilasters and niches
+  let w = 18, y = 3.4;
+  for (let i = 0; i < 8; i++) {
+    const h = 2.9;
     addBox(g, w, h, w, gx, y + h / 2, gz, i % 2 ? '#e9dcc3' : '#d9a24a');
-    addBox(g, w + 1.2, 0.5, w + 1.2, gx, y + h, gz, '#b5653a');
+    addBox(g, w + 1.6, 0.45, w + 1.6, gx, y + h, gz, '#a84e2f');
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      addBox(
+        g, 1.1, h * 0.9, 1.1,
+        gx + sx * (w / 2 - 0.2), y + h * 0.45, gz + sz * (w / 2 - 0.2),
+        '#b5653a',
+      );
+    }
+    addBox(g, w * 0.24, h * 0.5, 0.5, gx, y + h * 0.5, gz + w / 2 + 0.2, '#6b3a2a');
     y += h;
-    w *= 0.86;
+    w *= 0.87;
   }
-  addCyl(g, 2.6, 2.6, 6, gx, y + 3, gz, '#c9a24a', 8, { rotZ: Math.PI / 2 });
-  // temple tank
-  const tx = 112, tz = 150;
-  addBox(g, 20, 1, 14, tx, 0.5, tz, '#d9cbb5');
-  addBox(g, 17, 0.6, 11, tx, 0.9, tz, '#4c86a8');
-  for (let i = -4; i <= 4; i++) addBox(g, 0.8, 1.2, 14, tx + i * 2.2, 1.2, tz, '#e9dcc3');
+
+  // --- barrel-vault crown + three kalasams
+  const vault = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.4, 2.4, 5.6, 12, 1, false, 0, Math.PI),
+    mat('#c9a24a', { rough: 0.7, metal: 0.2 }),
+  );
+  vault.rotation.z = Math.PI / 2;
+  vault.position.set(gx, y + 1.4, gz);
+  g.add(finish(vault));
+  addCyl(g, 0.18, 0.18, 5.6, gx, y + 3.7, gz, '#e8c56a', 6, { rotZ: Math.PI / 2 });
+  for (const dx of [-1.9, 0, 1.9]) {
+    addCyl(g, 0.22, 0.3, 1.6, gx + dx, y + 4.1, gz, '#e8c56a', 6);
+    addSphere(g, 0.55, gx + dx, y + 5, gz, '#f4d06f', { seg: 10 });
+    addCone(g, 0.35, 0.9, gx + dx, y + 5.6, gz, '#e8c56a', 6);
+  }
+
+  // --- main shrine behind the gateway
+  addBox(g, 26, 7, 22, gx, 3.5, gz - 18, '#efe2c8');
+  addBox(g, 27, 0.8, 23, gx, 7.4, gz - 18, '#c9a24a');
+  addBox(g, 20, 1.2, 16, gx, 8.2, gz - 18, '#d9a24a');
+  addBox(g, 5, 3, 5, gx, 9.8, gz - 18, '#e9dcc3');
+  addCone(g, 3.2, 3.6, gx, 12.8, gz - 18, '#c9a24a', 4);
+
+  // --- pillared mandapam east of the shrine
+  const mx = gx + 23, mz = gz - 8;
+  addBox(g, 15, 0.8, 12, mx, 0.4, mz, '#d9cbb5');
+  for (const [dx, dz] of [[-5.4, -4.4], [5.4, -4.4], [-5.4, 4.4], [5.4, 4.4], [0, 0]]) {
+    addCyl(g, 0.55, 0.55, 4.2, mx + dx, 2.5, mz + dz, '#efe6d2', 8);
+  }
+  addBox(g, 16, 0.8, 13, mx, 4.9, mz, '#e9dcc3');
+  addBox(g, 9, 0.6, 7, mx, 5.6, mz, '#d9a24a');
+
+  // --- compound wall, open at the south gateway
+  const wallColor = '#e9dcc3';
+  const x0 = gx - 30, x1 = gx + 32, z0 = gz - 32, z1 = gz + 32;
+  addBox(g, 62, 2.4, 0.8, (x0 + x1) / 2, 1.2, z0, wallColor);
+  addBox(g, 0.8, 2.4, 64, x0, 1.2, (z0 + z1) / 2, wallColor);
+  addBox(g, 0.8, 2.4, 64, x1, 1.2, (z0 + z1) / 2, wallColor);
+  addBox(g, 20, 2.4, 0.8, gx - 20, 1.2, z1, wallColor);
+  addBox(g, 20, 2.4, 0.8, gx + 20, 1.2, z1, wallColor);
+  addBox(g, 2.2, 4.5, 2.2, gx - 6.5, 2.25, z1, '#c9a97a');
+  addBox(g, 2.2, 4.5, 2.2, gx + 6.5, 2.25, z1, '#c9a97a');
+
+  // --- dhwaja stambham (flagpole)
+  addCyl(g, 0.25, 0.35, 16, gx - 12, 8, gz + 20, '#e8c56a', 8);
+  addSphere(g, 0.7, gx - 12, 16.4, gz + 20, '#f4d06f', { seg: 10 });
+  addBox(g, 2.2, 1.2, 0.1, gx - 10.9, 14.5, gz + 20, '#e4572e');
+
+  // --- stepped temple tank east of the complex
+  const tx = gx + 34, tz = gz + 18;
+  addBox(g, 24, 1.4, 18, tx, 0.7, tz, '#d9cbb5');
+  addBox(g, 20, 1.2, 14, tx, 1.3, tz, '#b9a98a');
+  addBox(g, 17, 0.8, 11, tx, 1.7, tz, '#4c86a8');
+  for (let i = -4; i <= 4; i++) {
+    addBox(g, 0.7, 1.4, 18, tx + i * 2.3, 1.4, tz, '#efe6d2');
+    addBox(g, 24, 1.4, 0.7, tx, 1.4, tz + i * 2, '#efe6d2');
+  }
+  addBox(g, 8, 0.6, 6, tx - 14, 0.3, tz + 8, '#e9dcc3');
+  for (const [dx, dz] of [[-3, -2], [3, -2], [-3, 2], [3, 2]]) {
+    addCyl(g, 0.4, 0.4, 3, tx - 14 + dx, 2, tz + 8 + dz, '#f6efe0', 6);
+  }
+  addBox(g, 9, 0.6, 7, tx - 14, 3.6, tz + 8, '#d9a24a');
+
+  // --- flower market outside the gateway
+  const flowerColors = ['#e4572e', '#f2a33c', '#b56576', '#f4d06f'];
+  for (let i = 0; i < 4; i++) {
+    const fx = gx - 22 + i * 8, fz = gz + 30;
+    addBox(g, 6, 0.5, 4, fx, 0.25, fz, '#8a6a4a');
+    addBox(g, 6.4, 0.4, 4.4, fx, 2.4, fz, flowerColors[i % 4]);
+    addCyl(g, 0.15, 0.15, 2.4, fx - 2.2, 1.2, fz + 1.5, '#6b4a2a', 6);
+    addCyl(g, 0.15, 0.15, 2.4, fx + 2.2, 1.2, fz + 1.5, '#6b4a2a', 6);
+    for (let j = 0; j < 3; j++) {
+      addSphere(g, 0.55, fx - 1.6 + j * 1.6, 1.2, fz + 1.2, flowerColors[(i + j) % 4], { seg: 8 });
+    }
+  }
+
+  // --- greenery softens the compound
+  for (const [x, z, s, seed] of [
+    [gx - 27, gz - 27, 1.2, 11],
+    [gx + 29, gz - 25, 1.1, 12],
+    [gx - 28, gz + 8, 1, 13],
+    [gx + 30, gz + 4, 1.15, 14],
+    [tx + 17, tz - 11, 1, 15],
+    [tx + 17, tz + 13, 0.9, 16],
+  ]) addTree(g, x, z, s, seed);
+}
+
+function buildSchool(g, x, z, rot = 0) {
+  const b = new THREE.Group();
+  b.position.set(x, 0, z);
+  b.rotation.y = rot;
+  g.add(b);
+
+  // lawn + assembly ground
+  addBox(b, 48, 0.2, 40, 0, 0.1, 0, '#8fb96a');
+  addBox(b, 22, 0.18, 14, 11, 0.2, 12, '#c98a5e');
+
+  // main block
+  addBox(b, 30, 10, 12, 0, 5, -8, '#efe2c8');
+  addBox(b, 30.8, 0.9, 12.8, 0, 10.4, -8, '#c9583f');
+  addBox(b, 31.2, 0.5, 13.2, 0, 11, -8, '#8f3a28');
+  for (let i = -5; i <= 5; i++) {
+    for (const y of [3, 6, 9]) addBox(b, 1.4, 1.8, 0.3, i * 2.4, y, -1.9, '#7fa9c4');
+  }
+  addBox(b, 5, 5, 0.9, 0, 2.5, -1.5, '#5e3a24');
+  addBox(b, 6, 0.5, 1.6, 0, 5.2, -1.2, '#d9cbb5');
+  addSign(b, 'CITY SCHOOL', 10, 1.8, 0, 7.6, -1.3, {
+    bg: '#16232b', fg: '#f4d06f', width: 512, height: 96, border: false,
+  });
+
+  // flagpole
+  addCyl(b, 0.12, 0.12, 12, -19, 6, 3, '#e8e8e8', 6);
+  addBox(b, 2.4, 1.4, 0.08, -17.8, 10.5, 3, '#e4572e');
+  addBox(b, 2.4, 0.45, 0.09, -17.8, 11.25, 3, '#f4f1e6');
+  addBox(b, 2.4, 0.45, 0.1, -17.8, 10.8, 3, '#2a9d8f');
+
+  // trees + hedge
+  addTree(b, -21, 15, 1.25, 31);
+  addTree(b, 21, 15, 1.1, 32);
+  addTree(b, -22, -16, 1, 33);
+  addTree(b, 23, -15, 1.15, 34);
+  addBox(b, 46, 0.9, 1.1, 0, 0.55, 19.2, '#5f9a58');
+  addBox(b, 1.1, 0.9, 38, -23.2, 0.55, 0, '#5f9a58');
+}
+
+function buildHospital(g, x, z, rot = 0) {
+  const b = new THREE.Group();
+  b.position.set(x, 0, z);
+  b.rotation.y = rot;
+  g.add(b);
+
+  // campus
+  addBox(b, 44, 0.2, 38, 0, 0.1, 0, '#d9d3c4');
+  addBox(b, 12, 0.18, 12, -13, 0.2, 11, '#7d8a7a');
+
+  // main block
+  addBox(b, 26, 16, 14, 0, 8, -4, '#f6f1e6');
+  addBox(b, 27, 1.1, 15, 0, 16.6, -4, '#d6453b');
+  for (let y = 3; y < 16; y += 4) addBox(b, 26.4, 1.6, 0.3, 0, y, 3.2, '#8fb6c9');
+  addBox(b, 5, 4, 0.9, 0, 2, 3.4, '#5e6a72');
+
+  // emergency canopy
+  addBox(b, 13, 0.8, 7, 0, 4.2, 6, '#f4f1e6');
+  addCyl(b, 0.35, 0.35, 4.2, -5.4, 2.1, 9, '#d9d3c4', 6);
+  addCyl(b, 0.35, 0.35, 4.2, 5.4, 2.1, 9, '#d9d3c4', 6);
+
+  // red cross + sign
+  addBox(b, 4, 1.2, 0.5, 0, 13.2, 3.4, '#d6453b');
+  addBox(b, 1.2, 4, 0.5, 0, 13.2, 3.4, '#d6453b');
+  addSign(b, 'CITY HOSPITAL', 10, 1.6, 0, 18.2, 3.5, {
+    bg: '#16232b', fg: '#f4f1e6', width: 512, height: 88, border: false,
+  });
+
+  // ambulance bay
+  addBox(b, 3.4, 1.9, 6, 13, 1.1, 8, '#f4f1e6');
+  addBox(b, 1.6, 1, 2.6, 13, 2.7, 8, '#d6453b');
+  addBox(b, 0.5, 0.35, 0.2, 13, 2.2, 11.1, '#f4d06f');
+
+  // helipad
+  addCyl(b, 5, 5, 0.2, -13, 0.2, 11, '#6b7568', 16);
+  addCyl(b, 3, 3, 0.22, -13, 0.25, 11, '#f4f1e6', 16);
+  addBox(b, 1.4, 0.1, 0.4, -13, 0.4, 11, '#d6453b');
+
+  // trees
+  addTree(b, -19, -16, 1.15, 41);
+  addTree(b, 20, -16, 1.05, 42);
+  addTree(b, -20, 2, 1, 43);
+  addTree(b, 21, 2, 1.2, 44);
+  addBox(b, 42, 0.8, 1, 0, 0.5, 18.5, '#5f9a58');
+}
+
+function buildPetrolBunk(parent, x, z, rot = 0, name = 'CITY FUEL') {
+  const b = new THREE.Group();
+  b.position.set(x, 0, z);
+  b.rotation.y = rot;
+  parent.add(b);
+
+  // forecourt, island pumps and a broad branded canopy
+  addBox(b, 34, 0.18, 28, 0, 0.09, 0, '#9b9d92');
+  addBox(b, 27, 0.28, 20, 0, 0.3, 0, '#d9d3c4');
+  addBox(b, 30, 0.55, 17, 0, 8.6, -1, '#f4f1e6');
+  addBox(b, 30.5, 0.7, 17.5, 0, 8.25, -1, '#e4572e');
+  addBox(b, 29, 0.25, 16, 0, 7.72, -1, '#f4d06f');
+  for (const dx of [-13, 13]) {
+    addCyl(b, 0.22, 0.28, 8, dx, 4, -7, '#8a9099', 8);
+    addCyl(b, 0.22, 0.28, 8, dx, 4, 5, '#8a9099', 8);
+  }
+  for (const x0 of [-8, 0, 8]) {
+    addBox(b, 3.2, 1.8, 1.5, x0, 1.25, 0, '#f4f1e6');
+    addBox(b, 2.5, 0.45, 0.14, x0, 1.8, 0.78, '#123a4a');
+    addBox(b, 0.18, 0.7, 0.18, x0 - 0.8, 0.55, 0.35, '#d6453b');
+    addBox(b, 0.18, 0.7, 0.18, x0 + 0.8, 0.55, 0.35, '#2a9d8f');
+  }
+  addBox(b, 6, 0.8, 2, 0, 1.2, 11, '#123a4a');
+  addSign(b, name, 5.3, 0.75, 0, 1.25, 12.05, {
+    bg: '#123a4a', fg: '#f4d06f', width: 640, height: 100, border: false,
+  });
+  addBox(b, 5, 0.12, 1.5, -12, 0.7, 10, '#e4572e');
+  addBox(b, 5, 0.12, 1.5, 12, 0.7, 10, '#2a9d8f');
+  addBox(b, 4, 0.16, 2, 0, 0.5, -12, '#5f9a58');
+  addTree(b, -14, -11, 0.8, 201);
+  addTree(b, 14, -11, 0.8, 202);
 }
 
 function buildOMR(g) {
@@ -666,6 +924,375 @@ function buildBesant(g) {
     addBox(g, 7, 5, 7, x, 2.5, bz + 16, cafe[Math.abs(i) % cafe.length]);
     addBox(g, 7.4, 0.4, 2.4, x, 3.6, bz + 12.6, '#f4f1e6');
   }
+}
+
+// ---------------------------------------------------------------------------
+// Street life — small props that make the neighbourhoods feel inhabited
+// ---------------------------------------------------------------------------
+function addPerson(g, x, z, rot = 0, color = '#e4572e') {
+  const b = new THREE.Group();
+  b.position.set(x, 0, z);
+  b.rotation.y = rot;
+  g.add(b);
+  addCyl(b, 0.2, 0.26, 0.9, 0, 0.55, 0, color, 6);
+  addSphere(b, 0.24, 0, 1.16, 0, '#d9a77a', { seg: 8 });
+  addBox(b, 0.12, 0.5, 0.12, -0.15, 0.25, 0, '#3a3a3a');
+  addBox(b, 0.12, 0.5, 0.12, 0.15, 0.25, 0, '#3a3a3a');
+}
+
+function addUmbrella(g, x, z, color = '#e4572e', s = 1) {
+  addCyl(g, 0.08, 0.08, 2.2 * s, x, 1.1 * s, z, '#e8e0cf', 6);
+  addCone(g, 2.1 * s, 0.9 * s, x, 2.35 * s, z, color, 8);
+  addSphere(g, 0.12, x, 2.85 * s, z, '#f4d06f', { seg: 6 });
+}
+
+function addCart(g, x, z, rot, color, label) {
+  const b = new THREE.Group();
+  b.position.set(x, 0, z);
+  b.rotation.y = rot;
+  g.add(b);
+  addBox(b, 3.2, 0.9, 1.8, 0, 0.9, 0, color);
+  addBox(b, 3.3, 0.18, 1.9, 0, 1.4, 0, '#f4f1e6');
+  addCyl(b, 0.35, 0.35, 0.18, -1.1, 0.4, 0.9, '#2b2b2b', 10, { rotZ: Math.PI / 2 });
+  addCyl(b, 0.35, 0.35, 0.18, 1.1, 0.4, 0.9, '#2b2b2b', 10, { rotZ: Math.PI / 2 });
+  addCyl(b, 0.08, 0.08, 3, 0, 2.2, 0, '#e8e0cf', 6);
+  addCone(b, 2.2, 0.9, 0, 3.5, 0, color, 8);
+  addSign(b, label, 2.8, 0.6, 0, 1.9, 0.95, {
+    bg: '#1c2a2f', fg: '#f6e8c9', width: 512, height: 110, border: false,
+  });
+}
+
+function addShelter(g, x, z, rot, label) {
+  const b = new THREE.Group();
+  b.position.set(x, 0, z);
+  b.rotation.y = rot;
+  g.add(b);
+  addBox(b, 5.2, 0.18, 2.2, 0, 2.7, 0, '#e4572e');
+  addBox(b, 5.4, 0.3, 2.4, 0, 2.85, 0, '#f4f1e6');
+  for (const dx of [-2.2, 2.2]) {
+    addCyl(b, 0.1, 0.1, 2.6, dx, 1.3, -0.7, '#8a9099', 6);
+    addCyl(b, 0.1, 0.1, 2.6, dx, 1.3, 0.7, '#8a9099', 6);
+  }
+  addBox(b, 4.4, 0.18, 0.5, 0, 0.65, -0.5, '#c9a97a');
+  addBox(b, 0.2, 0.6, 0.5, -2.1, 0.35, -0.5, '#8a6a4a');
+  addBox(b, 0.2, 0.6, 0.5, 2.1, 0.35, -0.5, '#8a6a4a');
+  addSign(b, label, 3.2, 0.55, 0, 2.2, 0.9, {
+    bg: '#123a4a', fg: '#f4d06f', width: 512, height: 96, border: false,
+  });
+}
+
+function addSignal(g, x, z, rot = 0) {
+  const b = new THREE.Group();
+  b.position.set(x, 0, z);
+  b.rotation.y = rot;
+  g.add(b);
+  addCyl(b, 0.12, 0.16, 5.6, 0, 2.8, 0, '#3a3f48', 8);
+  addBox(b, 0.7, 1.5, 0.4, 0, 5.4, 0, '#20242a');
+  for (const [dy, c] of [[0.45, '#d6453b'], [0, '#f2c230'], [-0.45, '#2a9d8f']]) {
+    addSphere(b, 0.16, 0, 5.4 + dy, 0.22, c, { seg: 8, emissive: c, emissiveI: 0.7 });
+  }
+}
+
+function addKolam(g, x, z, r = 3) {
+  const white = new THREE.Mesh(
+    new THREE.TorusGeometry(r, 0.08, 4, 32),
+    mat('#f6f1e6', { rough: 0.9 }),
+  );
+  white.rotation.x = Math.PI / 2;
+  white.position.set(x, 0.07, z);
+  g.add(white);
+  const red = new THREE.Mesh(
+    new THREE.TorusGeometry(r * 0.62, 0.07, 4, 28),
+    mat('#b56576', { rough: 0.9 }),
+  );
+  red.rotation.x = Math.PI / 2;
+  red.position.set(x, 0.08, z);
+  g.add(red);
+  addSphere(g, 0.18, x, 0.12, z, '#f4d06f', { seg: 8 });
+}
+
+function addSolar(g, x, z, rot = 0) {
+  const b = new THREE.Group();
+  b.position.set(x, 0, z);
+  b.rotation.y = rot;
+  g.add(b);
+  addBox(b, 6, 0.12, 3, 0, 1.8, 0, '#1e3a5a', { rotX: -0.42, metal: 0.4, rough: 0.35 });
+  addCyl(b, 0.08, 0.08, 1.8, -2, 0.9, 0, '#8a9099', 6);
+  addCyl(b, 0.08, 0.08, 1.8, 2, 0.9, 0, '#8a9099', 6);
+}
+
+function addRailing(g, x1, z1, x2, z2) {
+  const dx = x2 - x1;
+  const dz = z2 - z1;
+  const len = Math.hypot(dx, dz);
+  const count = Math.max(2, Math.round(len / 6));
+  const rot = Math.atan2(dx, dz);
+  for (let i = 0; i <= count; i++) {
+    const t = i / count;
+    addCyl(g, 0.08, 0.1, 1.1, x1 + dx * t, 0.55, z1 + dz * t, '#e8e0cf', 6);
+  }
+  addBox(g, 0.08, 0.08, len, (x1 + x2) / 2, 1.05, (z1 + z2) / 2, '#e8e0cf', { rotY: rot });
+  addBox(g, 0.06, 0.06, len, (x1 + x2) / 2, 0.55, (z1 + z2) / 2, '#e8e0cf', { rotY: rot });
+}
+
+function addBunting(g, x1, x2, z, y, count = 12) {
+  addBox(g, x2 - x1, 0.05, 0.05, (x1 + x2) / 2, y, z, '#3a3f48');
+  const colors = ['#e4572e', '#f2a33c', '#2a9d8f', '#f4d06f', '#b56576'];
+  for (let i = 0; i <= count; i++) {
+    const x = x1 + ((x2 - x1) * i) / count;
+    addCone(g, 0.32, 0.7, x, y - 0.38, z, colors[i % colors.length], 3, { rotY: Math.PI / 4 });
+  }
+}
+
+function addFlagMast(g, x, z) {
+  addCyl(g, 0.18, 0.28, 26, x, 13, z, '#e8e0cf', 8);
+  addSphere(g, 0.3, x, 26.2, z, '#f4d06f', { seg: 8 });
+  addBox(g, 3.2, 0.65, 0.1, x + 1.7, 23.4, z, '#f2a33c');
+  addBox(g, 3.2, 0.65, 0.1, x + 1.7, 22.75, z, '#f6f1e6');
+  addBox(g, 3.2, 0.65, 0.1, x + 1.7, 22.1, z, '#2a9d8f');
+}
+
+function buildStreetLife(parent) {
+  const g = new THREE.Group();
+  parent.add(g);
+  // Marina — sundal carts, juice stalls, beach umbrellas
+  addCart(g, 246, 26, 0.4, '#e4572e', 'SUNDAL');
+  addCart(g, 256, 168, -0.5, '#2a9d8f', 'FRESH JUICE');
+  for (const [x, z, c] of [[298, 50, '#e4572e'], [304, 110, '#f2a33c'], [292, 180, '#2a9d8f']]) {
+    addUmbrella(g, x, z, c, 1.1);
+  }
+
+  // Central — flag mast, bus stop, platform canopy, luggage carts
+  addFlagMast(g, -92, -258);
+  addShelter(g, -26, -258, 0.12, 'MTC BUS');
+  addBox(g, 58, 0.6, 9, -92, 13.5, -306, '#8f3a28');
+  for (let i = -4; i <= 4; i++) addCyl(g, 0.18, 0.18, 13.5, -92 + i * 7, 6.75, -306, '#5e241a', 6);
+  addBox(g, 3.4, 1.3, 1.6, -70, 0.65, -264, '#8a6a4a');
+  addBox(g, 3.4, 1.3, 1.6, -112, 0.65, -264, '#8a6a4a');
+
+  // Anna Salai — bus shelter, signal, crossing, roadside trees
+  addShelter(g, -84, 22, 0.2, 'MOUNT ROAD');
+  addSignal(g, -84, -76, 0.1);
+  for (let i = 0; i < 6; i++) addBox(g, 1.4, 0.08, 2.6, -72 + i * 4.2, 0.1, -16, '#f4f1e6');
+  for (const [x, z] of [[-86, -110], [-86, -40], [-86, 55], [-86, 110]]) addTree(g, x, z, 1.1, 51 + z);
+
+  // T. Nagar — buntings, shoppers, hand carts
+  addBunting(g, -208, -112, 40, 10, 16);
+  addBunting(g, -208, -112, 52, 10, 16);
+  for (const [x, z, c] of [
+    [-198, 34, '#e4572e'], [-184, 48, '#2a9d8f'], [-168, 36, '#f2a33c'],
+    [-150, 50, '#b56576'], [-132, 40, '#4c86a8'], [-210, 56, '#d4a017'],
+  ]) addPerson(g, x, z, (x * 0.1) % 3, c);
+  addCart(g, -196, 28, 0.3, '#e4572e', 'FLOWERS');
+  addCart(g, -128, 58, -0.4, '#f2a33c', 'SNACKS');
+
+  // Mylapore — kolams, filter coffee, brass shop, tank mandapam
+  addKolam(g, 76, 208, 3.2);
+  addKolam(g, 96, 210, 2.6);
+  addKolam(g, 110, 208, 3);
+  addCart(g, 68, 204, -0.4, '#8a4b2a', 'FILTER COFFEE');
+  addBox(g, 5, 4, 4, 54, 2, 184, '#b56576');
+  addBox(g, 5.4, 0.4, 4.4, 54, 4.2, 184, '#f4d06f');
+  addSign(g, 'BRASS', 4, 0.7, 54, 3, 186.2, {
+    bg: '#2b1a12', fg: '#f4d06f', width: 384, height: 90, border: false,
+  });
+  {
+    const tx = 126, tz = 190;
+    addBox(g, 10, 0.3, 8, tx, 1.8, tz, '#e9dcc3');
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) {
+        if (i !== 0 && i !== 3 && j !== 0 && j !== 3) continue;
+        addCyl(g, 0.22, 0.22, 2.6, tx - 4.5 + i * 3, 3.25, tz - 3.3 + j * 2.2, '#f6efe0', 6);
+      }
+    }
+    addBox(g, 11, 0.5, 9, tx, 4.8, tz, '#d9a24a');
+    addCone(g, 1.6, 1.4, tx, 5.7, tz, '#c9a24a', 4);
+  }
+
+  // OMR — bus shelter, solar panels, cafeteria umbrellas
+  addShelter(g, 22, 282, 0.3, 'TIDEL BUS');
+  for (const x of [42, 54, 66]) addSolar(g, x, 332, 0.15);
+  for (const [x, z, c] of [[28, 302, '#2a9d8f'], [38, 304, '#f2a33c'], [48, 306, '#e4572e']]) {
+    addUmbrella(g, x, z, c, 0.9);
+  }
+
+  // Kathipara — direction signs and landscaped edges
+  for (const [x, z, rot, label] of [
+    [-228, 186, 0, 'AIRPORT'],
+    [-174, 236, -Math.PI / 2, 'GUINDY'],
+    [-282, 236, Math.PI / 2, 'CITY'],
+    [-228, 292, Math.PI, 'OMR'],
+  ]) {
+    addCyl(g, 0.14, 0.18, 7, x, 3.5, z, '#8a9099', 6);
+    addSign(g, label, 6, 1.2, x, 7.2, z, {
+      bg: '#1e5b3a', fg: '#f4f1e6', width: 512, height: 110, border: true, rotY: rot,
+    });
+  }
+  for (const [x, z] of [[-286, 214], [-170, 214], [-286, 268], [-170, 268]]) {
+    addTree(g, x, z, 1.25, 71 + x + z);
+  }
+
+  // Besant Nagar — promenade railing, cafe umbrellas, boats, beach sign
+  addRailing(g, 286, 292, 286, 372);
+  for (const [x, z, c] of [[236, 302, '#e4572e'], [246, 312, '#2a9d8f'], [226, 320, '#f2a33c']]) {
+    addUmbrella(g, x, z, c, 1);
+  }
+  addSign(g, "ELLIOT'S BEACH", 14, 2.2, 250, 8, 290, {
+    bg: '#123a4a', fg: '#f4d06f', width: 1024, height: 120, border: false,
+  });
+  const boatA = new THREE.Group();
+  buildBoat(boatA, 312, 342, 0.4, '#c96f3f');
+  g.add(boatA);
+  const boatB = new THREE.Group();
+  buildBoat(boatB, 320, 360, -0.2, '#3f7a8a');
+  g.add(boatB);
+  for (const [x, z, c] of [[244, 330, '#e4572e'], [232, 338, '#2a9d8f'], [256, 320, '#b56576']]) {
+    addPerson(g, x, z, (x * 0.1) % 3, c);
+  }
+
+  // small props do not need to cast shadows — keeps the shadow pass light
+  g.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = false;
+      o.receiveShadow = false;
+    }
+  });
+  return g;
+}
+
+// ---------------------------------------------------------------------------
+// Wonderland — a small carnival just outside the city
+// ---------------------------------------------------------------------------
+function buildWonderland(parent) {
+  const g = new THREE.Group();
+  parent.add(g);
+  const wx = -430, wz = 520;
+  addCyl(g, 64, 64, 0.25, wx, 0.12, wz, '#e9dcc3', 40);
+  addCyl(g, 60, 60, 0.12, wx, 0.24, wz, '#d9cbb5', 40);
+
+  // entrance arch
+  for (const dx of [-16, 16]) {
+    addBox(g, 2.6, 15, 2.6, wx + dx, 7.5, wz + 44, '#b56576');
+    addSphere(g, 1.2, wx + dx, 15.2, wz + 44, '#f4d06f', { seg: 10 });
+  }
+  addBox(g, 36, 2.2, 2.2, wx, 14, wz + 44, '#e4572e');
+  addSign(g, 'WONDERLAND', 24, 3.2, wx, 14, wz + 45.2, {
+    bg: '#2b1a12', fg: '#f4d06f', width: 1024, height: 130, border: false,
+  });
+  const gateHit = new THREE.Mesh(
+    new THREE.BoxGeometry(40, 20, 5),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+  );
+  gateHit.position.set(wx, 10, wz + 44);
+  gateHit.userData.wonderland = true;
+  g.add(gateHit);
+  addBox(g, 8, 4, 6, wx - 26, 2, wz + 40, '#f2a33c');
+  addBox(g, 8.4, 0.5, 6.4, wx - 26, 4.2, wz + 40, '#f4f1e6');
+  addSign(g, 'TICKETS', 5, 0.8, wx - 26, 3.1, wz + 43.2, {
+    bg: '#123a4a', fg: '#f4d06f', width: 512, height: 96, border: false,
+  });
+
+  // ferris wheel
+  const wheel = new THREE.Group();
+  wheel.position.set(wx - 20, 22, wz - 8);
+  g.add(wheel);
+  const ringMat = mat('#e4572e', { rough: 0.5, metal: 0.25 });
+  for (const dz of [-1.4, 1.4]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(17, 0.45, 6, 40), ringMat);
+    ring.position.z = dz;
+    wheel.add(finish(ring));
+  }
+  for (let i = 0; i < 8; i++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.28, 33, 0.28), mat('#f4d06f', { metal: 0.2 }));
+    spoke.rotation.z = (i / 8) * Math.PI;
+    wheel.add(finish(spoke));
+    const a = (i / 8) * Math.PI * 2;
+    const gondola = new THREE.Group();
+    gondola.position.set(Math.cos(a) * 17, Math.sin(a) * 17, 0);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 3), mat(['#2a9d8f', '#f2a33c', '#4c86a8', '#b56576'][i % 4]));
+    cab.position.y = -1.5;
+    gondola.add(finish(cab));
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.2, 4), mat('#f4d06f'));
+    roof.position.y = 0.2;
+    gondola.add(finish(roof));
+    wheel.add(gondola);
+  }
+  addCyl(g, 1.2, 1.2, 4, wx - 20, 22, wz - 8, '#f4d06f', 10, { rotZ: Math.PI / 2 });
+  for (const dx of [-12, 12]) {
+    addBox(g, 1.3, 22, 1.3, wx - 20 + dx, 11, wz - 8, '#8a9099');
+  }
+  addBox(g, 26, 1, 1, wx - 20, 12, wz - 8, '#8a9099');
+  addBox(g, 24, 0.8, 0.8, wx - 20, 12, wz - 8, '#8a9099', { rotZ: 0.5 });
+
+  // carousel
+  const carousel = new THREE.Group();
+  carousel.position.set(wx + 22, 0, wz + 4);
+  g.add(carousel);
+  addCyl(carousel, 10, 10, 1.2, 0, 0.6, 0, '#d9cbb5', 20);
+  addCyl(carousel, 0.5, 0.5, 9, 0, 5, 0, '#f4d06f', 8);
+  addCone(carousel, 11, 5, 0, 10, 0, '#e4572e', 12);
+  addCone(carousel, 11.3, 0.6, 0, 12.6, 0, '#f4d06f', 12);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const horse = new THREE.Group();
+    horse.position.set(Math.cos(a) * 7, 2.2, Math.sin(a) * 7);
+    horse.rotation.y = -a;
+    addBox(horse, 2.2, 0.9, 0.8, 0, 0, 0, ['#f6f1e6', '#f2a33c', '#2a9d8f', '#b56576'][i % 4]);
+    addBox(horse, 0.8, 1.1, 0.5, 1, 0.6, 0, '#d9a77a');
+    addCyl(horse, 0.1, 0.1, 2.2, -0.7, 0, 0, '#f4d06f', 6, { rotZ: Math.PI / 2 });
+    carousel.add(horse);
+  }
+
+  // big top tent
+  const tentX = wx + 36, tentZ = wz - 26;
+  addCyl(g, 13, 13, 7, tentX, 3.5, tentZ, '#f4f1e6', 16);
+  addCone(g, 15, 12, tentX, 13, tentZ, '#e4572e', 12);
+  addCone(g, 15.5, 0.8, tentX, 19.4, tentZ, '#f4d06f', 12);
+  addCyl(g, 0.2, 0.2, 3, tentX, 20.8, tentZ, '#8a9099', 6);
+  addBox(g, 4, 5, 0.5, tentX, 2.5, tentZ + 12.8, '#2b1a12');
+
+  // stress-buster boxing ring + swinging bag
+  const ringX = wx + 46, ringZ = wz + 24;
+  addBox(g, 14, 0.6, 14, ringX, 0.3, ringZ, '#d9cbb5');
+  addBox(g, 12.5, 0.2, 12.5, ringX, 0.7, ringZ, '#8fb6c9');
+  for (const [dx, dz] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) {
+    addCyl(g, 0.18, 0.18, 5, ringX + dx, 3.2, ringZ + dz, '#f4d06f', 8);
+  }
+  for (const y of [1.8, 3.2, 4.5]) {
+    addBox(g, 12.4, 0.12, 0.12, ringX, y, ringZ - 6, '#e4572e');
+    addBox(g, 12.4, 0.12, 0.12, ringX, y, ringZ + 6, '#e4572e');
+    addBox(g, 0.12, 0.12, 12.4, ringX - 6, y, ringZ, '#e4572e');
+    addBox(g, 0.12, 0.12, 12.4, ringX + 6, y, ringZ, '#e4572e');
+  }
+  const bag = new THREE.Group();
+  bag.position.set(ringX, 0, ringZ);
+  g.add(bag);
+  addCyl(bag, 0.12, 0.12, 4.2, 0, 6.9, 0, '#8a9099', 6);
+  addCyl(bag, 0.9, 1.1, 3.2, 0, 3.4, 0, '#b56576', 12);
+  addSphere(bag, 0.9, 0, 1.8, 0, '#b56576', { seg: 12, scaleY: 0.7 });
+  addSign(g, 'STRESS BUSTER', 10, 1.5, ringX, 7.8, ringZ + 7.2, {
+    bg: '#2b1a12', fg: '#f4d06f', width: 640, height: 96, border: false,
+  });
+
+  // balloons + trees
+  const balloonColors = ['#e4572e', '#f2a33c', '#2a9d8f', '#4c86a8', '#b56576'];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    addSphere(g, 0.9, wx + Math.cos(a) * 28, 7 + (i % 3) * 1.4, wz + 30 + Math.sin(a) * 18, balloonColors[i % 5], { seg: 8 });
+    addCyl(g, 0.03, 0.03, 6, wx + Math.cos(a) * 28, 4, wz + 30 + Math.sin(a) * 18, '#e8e0cf', 4);
+  }
+  for (const [x, z] of [[wx - 42, wz + 18], [wx + 48, wz - 4], [wx - 38, wz - 34], [wx + 12, wz + 40]]) {
+    addTree(g, x, z, 1.2, 81 + x + z);
+  }
+
+  g.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = false;
+      o.receiveShadow = false;
+    }
+  });
+
+  return { wheel, carousel, bag, x: wx, z: wz, group: g, hit: gateHit };
 }
 
 // ---------------------------------------------------------------------------
@@ -735,6 +1362,25 @@ export function buildLandmarks(scene) {
   buildOMR(group);
   buildKathipara(group);
   buildBesant(group);
+
+  // schools + hospitals (civic anchors in the residential districts)
+  const schoolA = new THREE.Group();
+  buildSchool(schoolA, -300, 34, 0.18);
+  group.add(schoolA);
+  const schoolB = new THREE.Group();
+  buildSchool(schoolB, 168, 244, -0.55);
+  group.add(schoolB);
+  const hospitalA = new THREE.Group();
+  buildHospital(hospitalA, -96, 232, 0.12);
+  group.add(hospitalA);
+  const hospitalB = new THREE.Group();
+  buildHospital(hospitalB, 18, 372, 0.1);
+  group.add(hospitalB);
+
+  const streetGroup = buildStreetLife(group);
+  const wonderland = buildWonderland(group);
+  buildPetrolBunk(group, -292, -246, 0.1, 'MARINA FUEL');
+  buildPetrolBunk(group, -176, 350, -0.25, 'OMR FUEL');
 
   const homes = HOMES.map((cfg) => buildFlatHome(group, cfg));
   let activeId = HOMES[0].id;
@@ -812,10 +1458,15 @@ export function buildLandmarks(scene) {
   addLabel(labels, 'Ripon Building', 62, 40, -296, '#f4a63b');
   addLabel(labels, 'Gemini Flyover', -70, 22, -40, '#f4a63b');
   addLabel(labels, 'T. Nagar', -160, 22, 52, '#d4a017');
-  addLabel(labels, 'Kapaleeshwarar Temple', 92, 36, 172, '#b56576');
+  addLabel(labels, 'Kapaleeshwarar Temple', 92, 40, 172, '#b56576');
+  addLabel(labels, 'City School', -300, 22, 34, '#6a8d3e');
+  addLabel(labels, 'City Hospital', -96, 26, 232, '#d6453b');
   addLabel(labels, 'TIDEL Park · OMR', 60, 54, 320, '#2a9d8f');
   addLabel(labels, 'Kathipara Cloverleaf', -230, 26, 240, '#6a8d3e');
   addLabel(labels, "Elliot's Beach", 238, 24, 318, '#4c86a8');
+  addLabel(labels, 'Wonderland', -430, 34, 520, '#b56576');
+  addLabel(labels, 'Marina Fuel', -292, 16, -246, '#f2a33c');
+  addLabel(labels, 'OMR Fuel', -176, 16, 350, '#2a9d8f');
 
   const nightMats = [light.lanternMat];
 
@@ -832,13 +1483,23 @@ export function buildLandmarks(scene) {
     halo.scale.setScalar(32 + Math.sin(t * 1.4) * 2.5);
     const home = activeHome();
     home.homePin.position.y = home.pinBaseY + Math.sin(t * 2) * 0.28;
+    wonderland.wheel.rotation.z = t * 0.18;
+    wonderland.carousel.rotation.y = t * 0.42;
+    wonderland.bag.rotation.z = Math.sin(t * 2.1) * 0.16;
+  }
+
+  function setViewDistance(d) {
+    if (streetGroup) streetGroup.visible = d < 700;
   }
 
   return {
     group,
     labels,
+    wonderland,
     setNight,
+    setViewDistance,
     update,
+    get wonderlandHit() { return wonderland.hit; },
     get flatWindow() { return activeHome().hit; },
     get flatWindowPos() { return activeHome().pos; },
     get flatTargets() { return activeHome().hits; },

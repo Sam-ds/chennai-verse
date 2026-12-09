@@ -2,7 +2,7 @@ import {
   REWARDS, getState, checkIn, previewDay, reset, setName,
   nextReward, isCheckedInToday,
 } from './streak.js';
-import { getAccount } from './account.js';
+import { getAccount } from './account.js?v=7';
 import { track } from './analytics.js';
 
 const $ = (id) => document.getElementById(id);

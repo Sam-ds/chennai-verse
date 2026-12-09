@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { TIERS, ZONE_BY_ID } from './config.js';
-import { makeAdTexture, makeGlowTexture } from './textures.js';
+import { TIERS, ZONE_BY_ID } from './config.js?v=2';
+import { makeAdTexture, makeGlowTexture } from './textures.js?v=3';
 
 const frameMat = new THREE.MeshStandardMaterial({
   color: '#1b1f26',
@@ -23,6 +23,7 @@ export function buildBillboards(scene, slots) {
   const hits = [];
   let hovered = null;
   let night = 0;
+  let walkFocus = null;
 
   const tierOf = (slot) => TIERS[slot.tier];
 
@@ -195,6 +196,27 @@ export function buildBillboards(scene, slots) {
     }
   }
 
+  // Walk mode: only boards near the walker (and roughly ahead) are drawn, so
+  // each one appears as you cross it rather than filling the street from afar.
+  function setWalkFocus(pos, dir) {
+    walkFocus = pos ? { pos, dir } : null;
+    for (const item of items.values()) {
+      if (!pos) {
+        item.group.visible = true;
+        continue;
+      }
+      const dx = item.group.position.x - pos.x;
+      const dz = item.group.position.z - pos.z;
+      const d2 = dx * dx + dz * dz;
+      let ahead = true;
+      if (dir) {
+        const inv = 1 / (Math.sqrt(d2) || 1);
+        ahead = (dx * dir.x + dz * dir.z) * inv > -0.35;
+      }
+      item.group.visible = d2 < 195 * 195 && ahead;
+    }
+  }
+
   function setNight(f) {
     night = f;
     for (const item of items.values()) {
@@ -240,6 +262,7 @@ export function buildBillboards(scene, slots) {
     itemsList,
     setHover,
     setNight,
+    setWalkFocus,
     update,
     drawSlot,
     getScreenPosition,

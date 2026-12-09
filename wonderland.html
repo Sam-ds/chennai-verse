@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Wonderland — Stress Buster &amp; carnival games · Chennai Pixel City</title>
+  <meta name="description" content="A little carnival outside Chennai: punch the stress-buster bag, play memory, whack-a-mole and spin the wheel. Just for fun." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230d1220'/%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='%23f4b04a' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%23e4572e'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="./wonderland.css?v=3" />
+</head>
+<body>
+  <div class="wl-wrap">
+    <header class="wl-top">
+      <a class="wl-back" href="./city.html">← Back to the city</a>
+      <div class="wl-brand"><span>🎡</span> Wonderland</div>
+      <div class="wl-stamps" id="wl-stamps" aria-label="Wonderland stamps">
+        <span class="stamp" data-stamp="stress"><i></i>Stress</span>
+        <span class="stamp" data-stamp="memory"><i></i>Memory</span>
+        <span class="stamp" data-stamp="whack"><i></i>Whack</span>
+        <span class="stamp" data-stamp="spin"><i></i>Spin</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">Outside the city · just for fun</p>
+        <h1>Step into <em>Wonderland.</em></h1>
+        <p>
+          A tiny carnival on the edge of the map. Punch the stress-buster bag,
+          test your memory, whack a mole and spin the wheel. No cash, no prizes
+          of value — just a breather from the city.
+        </p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#stress">Start with Stress Buster</a>
+          <a class="btn" href="#games">See all games</a>
+        </div>
+      </section>
+
+      <section class="game-card stress-card" id="stress" aria-labelledby="stress-title">
+        <div class="game-head">
+          <span class="tag coral">Stress Buster</span>
+          <h2 id="stress-title">Punch the day away.</h2>
+          <p>
+            Tap or click the bag. Every hit builds a combo. Empty the bag and
+            earn the Stress stamp. It is a cartoon bag — nothing gets hurt.
+          </p>
+          <div class="hero-actions" style="margin-top:18px">
+            <button class="btn" id="punch-reset" type="button">Reset bag</button>
+          </div>
+        </div>
+
+        <div class="punch-stage" id="punch-stage">
+          <div class="punch-frame">
+            <button class="punch-bag" id="punch-bag" type="button" aria-label="Punch the stress-buster bag"></button>
+          </div>
+          <div class="punch-health" aria-hidden="true"><i id="punch-health"></i></div>
+          <div class="punch-stats">
+            <div class="punch-stat"><b id="punch-score">0</b><span>Hits</span></div>
+            <div class="punch-stat"><b id="punch-combo">x1</b><span>Combo</span></div>
+            <div class="punch-stat"><b id="punch-best">0</b><span>Best combo</span></div>
+          </div>
+          <p class="punch-msg" id="punch-msg">Take a breath. Then take a swing.</p>
+        </div>
+      </section>
+
+      <section id="games" aria-label="Carnival games">
+        <div class="games-grid">
+          <article class="game-card" id="memory" aria-labelledby="memory-title">
+            <div class="game-head">
+              <span class="tag teal">Memory</span>
+              <h2 id="memory-title" style="font-size:28px">Match the city.</h2>
+              <p>Flip two cards. Find all eight pairs to earn the Memory stamp.</p>
+            </div>
+            <div class="game-body memory-grid" id="memory-grid" aria-label="Memory cards"></div>
+            <div class="game-foot">
+              <span class="mini"><span id="mem-moves">0</span> moves</span>
+              <button class="btn" id="mem-reset" type="button">Shuffle</button>
+            </div>
+          </article>
+
+          <article class="game-card" id="whack" aria-labelledby="whack-title">
+            <div class="game-head">
+              <span class="tag coral">Whack</span>
+              <h2 id="whack-title" style="font-size:28px">Whack-a-mole.</h2>
+              <p>Thirty seconds. Tap the moles. Score 15 to earn the Whack stamp.</p>
+            </div>
+            <div class="game-body whack-grid" id="whack-grid" aria-label="Whack-a-mole board"></div>
+            <div class="game-foot">
+              <span class="mini"><span id="whack-score">0</span> pts · <span id="whack-time">30</span>s</span>
+              <button class="btn" id="whack-start" type="button">Start</button>
+            </div>
+          </article>
+
+          <article class="game-card" id="spin" aria-labelledby="spin-title">
+            <div class="game-head">
+              <span class="tag blue">Spin</span>
+              <h2 id="spin-title" style="font-size:28px">Lucky spin.</h2>
+              <p>One spin for a very Chennai virtual badge. No cash, no prizes of value.</p>
+            </div>
+            <div class="game-body wheel-wrap">
+              <div class="wheel-pointer" aria-hidden="true"></div>
+              <div class="wheel" id="wheel" aria-hidden="true"></div>
+            </div>
+            <div class="game-foot" style="flex-direction:column;align-items:stretch">
+              <div class="spin-result" id="spin-result">Ready when you are.</div>
+              <button class="btn primary" id="spin-btn" type="button">Spin the wheel</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="share-lounge" id="share-lounge" hidden aria-labelledby="share-title">
+        <div>
+          <span class="tag">Wonderland postcard</span>
+          <h2 id="share-title">Your little victory card.</h2>
+          <p id="share-copy">Collect a stamp to unlock a shareable virtual postcard.</p>
+        </div>
+        <div class="share-preview-wrap">
+          <img id="share-preview" class="share-preview" alt="Your Wonderland share card" hidden>
+          <div class="share-placeholder" id="share-placeholder">Play a game<br>to make a card</div>
+        </div>
+        <div class="share-actions">
+          <button class="btn primary" id="share-download" type="button" disabled>Download card</button>
+          <button class="btn" id="share-native" type="button" disabled>Share card</button>
+        </div>
+      </section>
+
+      <footer class="wl-foot">
+        <span>Wonderland is a virtual carnival. No payments, no real-world prizes.</span>
+        <span><a href="./city.html?zone=wonderland">See it on the map</a> · <a href="./">Founding 100</a></span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="wl-toast" role="status"></div>
+  <script type="module" src="./src/wonderland.js?v=3"></script>
+</body>
+</html>

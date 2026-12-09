@@ -2,16 +2,16 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, shoreX,
-} from './config.js?v=3';
-import { SLOTS, SLOT_BY_ID } from './ads.js?v=4';
-import { buildCity } from './city.js?v=8';
-import { buildLandmarks } from './landmarks.js?v=16';
-import { buildBillboards } from './billboards.js?v=4';
-import { buildTraffic } from './traffic.js?v=3';
-import { createUI } from './ui.js?v=4';
-import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=10';
-import { buildPinLayer } from './pinLayer.js?v=7';
-import { createPinUI } from './pinUI.js?v=8';
+} from './config.js?v=7';
+import { SLOTS, SLOT_BY_ID } from './ads.js?v=7';
+import { buildCity } from './city.js?v=11';
+import { buildLandmarks } from './landmarks.js?v=22';
+import { buildBillboards } from './billboards.js?v=8';
+import { buildTraffic } from './traffic.js?v=7';
+import { createUI } from './ui.js?v=7';
+import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=13';
+import { buildPinLayer } from './pinLayer.js?v=10';
+import { createPinUI } from './pinUI.js?v=11';
 import { createMyChennai } from './myChennai.js?v=6';
 import { createAuthUI } from './authUI.js?v=8';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=7';
@@ -46,7 +46,7 @@ const renderer = new THREE.WebGLRenderer({
   antialias: true,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -797,11 +797,14 @@ function pickAt(clientX, clientY) {
   const wonderland = wonderlandTarget
     ? raycaster.intersectObject(wonderlandTarget, false)[0]
     : null;
+  const raceTarget = landmarks.raceHit;
+  const race = raceTarget ? raycaster.intersectObject(raceTarget, false)[0] : null;
   const items = [];
   if (pin) items.push({ d: pin.distance, type: 'pin', id: pin.object.userData.pinId });
   if (board) items.push({ d: board.distance, type: 'board', id: board.object.userData.billboardId });
   if (flat) items.push({ d: flat.distance, type: 'flat' });
   if (wonderland) items.push({ d: wonderland.distance, type: 'wonderland' });
+  if (race) items.push({ d: race.distance, type: 'race' });
   items.sort((a, b) => a.d - b.d);
   const first = items[0];
   return {
@@ -809,6 +812,7 @@ function pickAt(clientX, clientY) {
     boardId: first && first.type === 'board' ? first.id : null,
     flat: !!(first && first.type === 'flat'),
     wonderland: !!(first && first.type === 'wonderland'),
+    race: !!(first && first.type === 'race'),
   };
 }
 
@@ -885,6 +889,10 @@ canvas.addEventListener('pointerup', (e) => {
       window.location.href = './wonderland.html';
       return;
     }
+    if (hit.race) {
+      window.location.href = './race.html';
+      return;
+    }
     if (hit.flat) {
       myChennai.openFlat();
       return;
@@ -935,6 +943,10 @@ canvas.addEventListener('pointerup', (e) => {
   const hit = pickAt(e.clientX, e.clientY);
   if (hit.wonderland) {
     window.location.href = './wonderland.html';
+    return;
+  }
+  if (hit.race) {
+    window.location.href = './race.html';
     return;
   }
   if (hit.flat) {
@@ -1302,6 +1314,7 @@ function animate() {
   pinLayer.update(elapsed);
   const viewDistance = camera.position.length();
   landmarks.setViewDistance(viewDistance);
+  billboards.setViewDistance(viewDistance);
   traffic.group.visible = viewDistance < 820;
   stars.rotation.y = elapsed * 0.0035;
 
@@ -1412,7 +1425,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 });
 
 // ---------------------------------------------------------------------------

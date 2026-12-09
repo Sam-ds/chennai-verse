@@ -71,38 +71,244 @@ const shareDownload = $('share-download');
 const shareNative = $('share-native');
 let shareBlob = null;
 
+function roundRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
+  const words = String(text).split(/\s+/);
+  let line = '';
+  let lines = [];
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+      if (lines.length === maxLines - 1) break;
+    } else {
+      line = test;
+    }
+  }
+  if (line && lines.length < maxLines) lines.push(line);
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight));
+}
+
 function makeShareCard() {
   if (!shareLounge) return;
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
-  canvas.height = 630;
+  canvas.height = 750;
   const ctx = canvas.getContext('2d');
-  const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-  gradient.addColorStop(0, '#25151b');
-  gradient.addColorStop(0.55, '#171d2f');
-  gradient.addColorStop(1, '#123a4a');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#f4b04a';
-  for (let i = 0; i < 38; i++) {
+
+  // deep night sky
+  const bg = ctx.createLinearGradient(0, 0, 1200, 750);
+  bg.addColorStop(0, '#0a1220');
+  bg.addColorStop(0.55, '#15243a');
+  bg.addColorStop(1, '#1b2b33');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1200, 750);
+
+  // warm glow and stars
+  const glow = ctx.createRadialGradient(900, 300, 20, 900, 300, 520);
+  glow.addColorStop(0, 'rgba(244,176,74,0.2)');
+  glow.addColorStop(1, 'rgba(244,176,74,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 1200, 750);
+  for (let i = 0; i < 46; i++) {
+    const x = 40 + ((i * 197) % 1120);
+    const y = 40 + ((i * 113) % 660);
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(244,176,74,.7)' : 'rgba(246,239,224,.28)';
     ctx.beginPath();
-    ctx.arc(70 + (i * 181) % 1080, 70 + (i * 97) % 500, i % 3 + 2, 0, Math.PI * 2);
+    ctx.arc(x, y, i % 3 === 0 ? 2.2 : 1.3, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = '#f6efe0';
-  ctx.font = '700 32px Arial';
-  ctx.fillText('CHENNAI PIXEL CITY · WONDERLAND', 72, 86);
-  ctx.font = '900 76px Georgia';
-  ctx.fillText(latestAchievement.title, 72, 265);
-  ctx.font = '500 32px Arial';
-  ctx.fillStyle = 'rgba(246,239,224,.82)';
-  ctx.fillText(latestAchievement.detail, 76, 325);
+
+  // card border
+  ctx.strokeStyle = 'rgba(246,239,224,.2)';
+  ctx.lineWidth = 2;
+  roundRect(ctx, 28, 28, 1144, 694, 28);
+  ctx.stroke();
+
+  // brand
   ctx.fillStyle = '#f4b04a';
-  ctx.font = '900 42px Arial';
-  ctx.fillText(latestAchievement.score, 76, 430);
+  ctx.font = '800 20px Arial';
+  ctx.fillText('CHENNAI PIXEL CITY  ·  WONDERLAND POSTCARD', 72, 100);
+  ctx.fillStyle = 'rgba(246,239,224,.5)';
+  ctx.font = '600 16px Arial';
+  ctx.fillText(new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }), 72, 128);
+
+  // achievement title
   ctx.fillStyle = '#f6efe0';
-  ctx.font = '600 23px Arial';
-  ctx.fillText('A virtual carnival outside the city · no cash prizes', 76, 555);
+  ctx.font = '900 70px Georgia, serif';
+  wrapText(ctx, latestAchievement.title, 72, 248, 570, 76, 2);
+
+  // detail
+  ctx.fillStyle = 'rgba(246,239,224,.72)';
+  ctx.font = '500 26px Arial';
+  ctx.fillText(latestAchievement.detail, 76, 380);
+
+  // score pill
+  ctx.fillStyle = 'rgba(244,176,74,.14)';
+  roundRect(ctx, 72, 420, 250, 58, 29);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(244,176,74,.5)';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 72, 420, 250, 58, 29);
+  ctx.stroke();
+  ctx.fillStyle = '#f4b04a';
+  ctx.font = '800 22px Arial';
+  ctx.fillText(latestAchievement.score, 100, 456);
+
+  // stamp count
+  ctx.fillStyle = 'rgba(246,239,224,.55)';
+  ctx.font = '700 17px Arial';
+  ctx.fillText(`${stamps.length} OF ${STAMPS.length} WONDERLAND STAMPS`, 76, 530);
+  ctx.strokeStyle = 'rgba(246,239,224,.18)';
+  ctx.setLineDash([6, 8]);
+  ctx.beginPath();
+  ctx.moveTo(72, 560);
+  ctx.lineTo(632, 560);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(246,239,224,.5)';
+  ctx.font = '600 18px Arial';
+  ctx.fillText('A little carnival outside the city', 76, 600);
+  ctx.fillStyle = 'rgba(246,239,224,.32)';
+  ctx.font = '600 15px Arial';
+  ctx.fillText('chennai-verse  ·  wonderland', 76, 630);
+
+  // illustration panel
+  const panel = ctx.createLinearGradient(700, 90, 1140, 660);
+  panel.addColorStop(0, '#203a4d');
+  panel.addColorStop(1, '#0c1824');
+  ctx.fillStyle = panel;
+  roundRect(ctx, 700, 90, 440, 570, 26);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(246,239,224,.16)';
+  ctx.lineWidth = 2;
+  roundRect(ctx, 700, 90, 440, 570, 26);
+  ctx.stroke();
+
+  // sun
+  ctx.fillStyle = '#f4b04a';
+  ctx.beginPath();
+  ctx.arc(1040, 180, 46, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(244,176,74,.22)';
+  ctx.beginPath();
+  ctx.arc(1040, 180, 70, 0, Math.PI * 2);
+  ctx.fill();
+
+  // clouds
+  ctx.fillStyle = 'rgba(246,239,224,.14)';
+  for (const [cx, cy, s] of [[780, 190, 1], [860, 150, 0.7], [990, 250, 0.55]]) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 44 * s, 15 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // skyline
+  const buildings = [
+    [724, 450, 42, 110, '#f6efe0'], [774, 420, 52, 140, '#e4572e'],
+    [834, 465, 38, 95, '#f4d06f'], [880, 435, 46, 125, '#2a9d8f'],
+    [934, 470, 40, 90, '#f6efe0'], [982, 445, 50, 115, '#b56576'],
+    [1040, 460, 34, 100, '#f4d06f'], [1082, 430, 42, 130, '#e4572e'],
+  ];
+  for (const [x, y, w, h, c] of buildings) {
+    ctx.fillStyle = c;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(16,26,43,.55)';
+    for (let wy = y + 14; wy < y + h - 10; wy += 22) {
+      for (let wx = x + 8; wx < x + w - 8; wx += 16) ctx.fillRect(wx, wy, 7, 10);
+    }
+  }
+
+  // sea
+  ctx.fillStyle = '#2a9d8f';
+  ctx.beginPath();
+  ctx.moveTo(700, 555);
+  ctx.quadraticCurveTo(810, 535, 920, 555);
+  ctx.quadraticCurveTo(1030, 575, 1140, 550);
+  ctx.lineTo(1140, 660);
+  ctx.lineTo(700, 660);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(189,231,216,.6)';
+  ctx.lineWidth = 2;
+  for (const y of [575, 592, 610]) {
+    ctx.beginPath();
+    ctx.moveTo(720, y);
+    ctx.quadraticCurveTo(820, y - 10, 920, y);
+    ctx.quadraticCurveTo(1020, y + 10, 1120, y);
+    ctx.stroke();
+  }
+
+  // ferris wheel
+  const fx = 920, fy = 340, fr = 92;
+  ctx.strokeStyle = '#f4d06f';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(246,239,224,.75)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.lineTo(fx + Math.cos(a) * fr, fy + Math.sin(a) * fr);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const gx = fx + Math.cos(a) * fr;
+    const gy = fy + Math.sin(a) * fr;
+    ctx.fillStyle = ['#e4572e', '#2a9d8f', '#f4b04a', '#4c86a8'][i % 4];
+    roundRect(ctx, gx - 10, gy - 8, 20, 16, 4);
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#8a9099';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(fx - 52, 552);
+  ctx.lineTo(fx, fy);
+  ctx.lineTo(fx + 52, 552);
+  ctx.stroke();
+  ctx.fillStyle = '#f4d06f';
+  ctx.beginPath();
+  ctx.arc(fx, fy, 9, 0, Math.PI * 2);
+  ctx.fill();
+
+  // postage stamp
+  ctx.save();
+  ctx.translate(1082, 128);
+  ctx.rotate(0.12);
+  ctx.fillStyle = '#f6efe0';
+  roundRect(ctx, -44, -44, 88, 88, 10);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(16,26,43,.3)';
+  ctx.setLineDash([4, 4]);
+  ctx.lineWidth = 2;
+  roundRect(ctx, -36, -36, 72, 72, 7);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#e4572e';
+  ctx.font = '900 30px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('W', 0, 2);
+  ctx.fillStyle = '#101a2b';
+  ctx.font = '800 9px Arial';
+  ctx.fillText('WONDERLAND', 0, 24);
+  ctx.restore();
+  ctx.textAlign = 'left';
+
   const data = canvas.toDataURL('image/png');
   sharePreview.src = data;
   sharePreview.hidden = false;
@@ -441,7 +647,7 @@ function spin() {
     }
     playTone(520, 0.09, 'triangle');
     markStamp('spin');
-    toast('Virtual badge collected. Nothing of cash value.');
+    toast('Virtual badge collected.');
   }, 3300);
 }
 

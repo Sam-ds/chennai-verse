@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TIERS, ZONE_BY_ID } from './config.js?v=2';
+import { TIERS, ZONE_BY_ID } from './config.js?v=7';
 import { makeAdTexture, makeGlowTexture } from './textures.js?v=4';
 
 const frameMat = new THREE.MeshStandardMaterial({
@@ -229,6 +229,13 @@ export function buildBillboards(scene, slots) {
     }
   }
 
+  function setViewDistance(d) {
+    const far = d > 520;
+    for (const item of items.values()) {
+      item.marker.visible = !item.slot.advertiser && !far;
+    }
+  }
+
   function update(t) {
     for (const item of items.values()) {
       if (!item.marker.visible) continue;
@@ -263,6 +270,7 @@ export function buildBillboards(scene, slots) {
     setHover,
     setNight,
     setWalkFocus,
+    setViewDistance,
     update,
     drawSlot,
     getScreenPosition,

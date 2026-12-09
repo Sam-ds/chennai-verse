@@ -195,6 +195,18 @@ button { font: inherit; }
   pointer-events: none;
   background: radial-gradient(circle at 85% 0%, rgba(244, 176, 74, 0.12), transparent 36%);
 }
+.game-card::before {
+  content: "";
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 0;
+  height: 2px;
+  border-radius: 0 0 99px 99px;
+  background: linear-gradient(90deg, transparent, rgba(244,176,74,.65), rgba(42,157,143,.5), transparent);
+}
+.game-card { transition: transform .22s ease, border-color .22s ease; }
+.game-card:hover { transform: translateY(-3px); border-color: rgba(244,176,74,.28); }
 .game-card.live { animation: carnivalGlow 2.8s ease-in-out infinite alternate; }
 @keyframes carnivalGlow {
   from { box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28), 0 0 0 rgba(244, 176, 74, 0); }
@@ -214,7 +226,19 @@ button { font: inherit; }
 .share-lounge h2 { margin: 11px 0 6px; font-family: var(--display); font-size: 30px; line-height: 1; }
 .share-lounge p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .share-preview-wrap { min-height: 150px; display: grid; place-items: center; }
-.share-preview { display: block; width: 100%; max-width: 340px; border-radius: 14px; box-shadow: 0 16px 35px rgba(0,0,0,.3); }
+.share-preview {
+  display: block;
+  width: 100%;
+  max-width: 390px;
+  padding: 7px;
+  border: 1px solid rgba(246,239,224,.2);
+  border-radius: 16px;
+  background: #f6efe0;
+  box-shadow: 0 22px 45px rgba(0,0,0,.38);
+  transform: rotate(-1.2deg);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.share-preview:hover { transform: rotate(0deg) scale(1.015); box-shadow: 0 28px 55px rgba(0,0,0,.45); }
 .share-placeholder { width: 100%; padding: 42px 12px; border: 1px dashed rgba(246,239,224,.22); border-radius: 14px; color: rgba(246,239,224,.42); text-align: center; font-size: 11px; line-height: 1.5; }
 .share-actions { display: flex; flex-direction: column; gap: 8px; }
 .share-actions .btn { white-space: nowrap; }

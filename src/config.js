@@ -129,6 +129,26 @@ export const ZONES = [
     blurb: 'A little carnival just outside the city — ferris wheel, carousel and a stress-buster punch bag.',
     camera: { pos: [-300, 120, 680], target: [-430, 22, 520] },
   },
+  {
+    id: 'zoo',
+    name: 'Vandalur Zoo',
+    short: 'Zoo',
+    tier: 'starter',
+    color: '#e4572e',
+    landmark: 'Arignar Anna Zoological Park',
+    blurb: 'Elephants, giraffes, tigers and a safari bus at one of India’s largest zoological parks.',
+    camera: { pos: [240, 100, 710], target: [120, 18, 600] },
+  },
+  {
+    id: 'race',
+    name: 'Chennai Circuit',
+    short: 'Circuit',
+    tier: 'starter',
+    color: '#e4572e',
+    landmark: 'Race track · pit lane',
+    blurb: 'A little racing circuit outside the city — grandstand, pit garages and a playable lap race.',
+    camera: { pos: [40, 280, 1040], target: [-120, 10, 720] },
+  },
 ];
 
 export const ZONE_BY_ID = Object.fromEntries(ZONES.map((z) => [z.id, z]));

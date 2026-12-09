@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Chennai Circuit — race the city · Chennai Pixel City</title>
+  <meta name="description" content="A small top-down race at the Chennai Circuit outside the city. Three laps, keyboard or touch controls." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23101a2b'/%3E%3Cpath d='M8 30V18H14V30H8ZM17 30V11H24V30H17ZM27 30V16H34V30H27Z' fill='%23f6efe0'/%3E%3Cpath d='M4 31C11 27 16 34 22 30C28 26 33 32 36 30V35H4V31Z' fill='%232a9d8f'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="./race.css?v=3" />
+</head>
+<body>
+  <canvas id="race-canvas"></canvas>
+
+  <header class="race-top">
+    <a class="race-back" href="./city.html">← Back to the city</a>
+    <div class="race-brand"><span>🏁</span> Chennai Circuit</div>
+    <div class="race-best" id="race-best">Best lap —</div>
+    <button class="race-reset" id="race-reset" type="button">Reset</button>
+  </header>
+
+  <div class="race-hud" id="race-hud">
+    <div class="hud-stat"><b id="hud-lap">1 / 1</b><span>Lap</span></div>
+    <div class="hud-stat"><b id="hud-time">0:00.0</b><span>Time</span></div>
+    <div class="hud-stat"><b id="hud-best">—</b><span>Best lap</span></div>
+    <div class="hud-stat"><b id="hud-speed">0</b><span>km/h</span></div>
+  </div>
+
+  <div class="race-overlay" id="race-overlay">
+    <div class="race-card">
+      <p class="eyebrow">Chennai Pixel City · Race</p>
+      <h1>Chennai Circuit</h1>
+      <p id="race-copy">One easy lap around the little circuit outside the city. Arrow keys or WASD to drive, Space to brake.</p>
+      <button class="race-btn primary" id="race-start" type="button">Start race</button>
+      <p class="race-fine">A virtual race. No downloads, no real cars.</p>
+    </div>
+  </div>
+
+  <div class="touch-controls" id="touch-controls" aria-hidden="true">
+    <div class="touch-pad">
+      <button type="button" data-key="left" aria-label="Steer left">◀</button>
+      <button type="button" data-key="right" aria-label="Steer right">▶</button>
+    </div>
+    <div class="touch-pad">
+      <button type="button" data-key="brake" aria-label="Brake">BRAKE</button>
+      <button type="button" data-key="gas" aria-label="Accelerate">GAS</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/race.js?v=3"></script>
+</body>
+</html>

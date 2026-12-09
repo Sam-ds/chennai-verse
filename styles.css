@@ -2358,6 +2358,38 @@ body.pin-placing .pin-cta {
   animation: loadBar 1.4s ease-in-out infinite;
 }
 
+/* refreshed loading layout: a compact brand card over the moving city grid */
+.loader {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(42, 157, 143, 0.18), transparent 25%),
+    radial-gradient(circle at 50% 45%, rgba(244, 176, 74, 0.12), transparent 42%),
+    #08101d;
+}
+.loader-inner {
+  width: min(360px, calc(100vw - 42px));
+  padding: 34px 28px 28px;
+  border: 1px solid rgba(246, 239, 224, 0.13);
+  border-radius: 26px;
+  background: linear-gradient(160deg, rgba(20, 34, 52, 0.82), rgba(7, 14, 25, 0.9));
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.48), inset 0 1px rgba(255,255,255,.06);
+  backdrop-filter: blur(18px);
+}
+.loader-logo { width: 82px; height: 82px; margin-bottom: 22px; }
+.loader-logo svg { width: 82px; height: 82px; }
+.loader h2 { font-size: 19px; letter-spacing: 0.12em; }
+.loader p { margin: 10px 0 20px; letter-spacing: 0.12em; color: rgba(246,239,224,.62); }
+.loader-bar { width: 100%; height: 5px; border-radius: 99px; background: rgba(246,239,224,.1); }
+.loader-bar span { border-radius: inherit; }
+.loader-inner::after {
+  content: "MARINA  ·  MYLAPORE  ·  OMR  ·  CENTRAL";
+  display: block;
+  margin-top: 16px;
+  color: rgba(246,239,224,.38);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .13em;
+}
+
 /* long-press pin indicator (mobile) */
 .pin-cursor {
   position: fixed;

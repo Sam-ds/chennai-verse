@@ -2168,3 +2168,16 @@ body.pin-placing .pin-cta {
   transform: translateX(-50%) translateY(-6px);
   pointer-events: none;
 }
+
+/* account control in the top-right */
+.account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.account-btn span {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

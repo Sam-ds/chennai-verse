@@ -2288,19 +2288,18 @@ body.pin-placing .pin-cta {
   content: "";
   position: absolute;
   inset: -60% -20%;
-  background-image:
-    linear-gradient(rgba(243, 234, 216, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(243, 234, 216, 0.06) 1px, transparent 1px);
-  background-size: 42px 42px;
-  transform: perspective(520px) rotateX(58deg) translateY(-10%);
-  transform-origin: 50% 0;
-  animation: loaderGrid 5s linear infinite;
-  opacity: 0.55;
+  background:
+    radial-gradient(ellipse at 18% 72%, rgba(42,157,143,.22), transparent 25%),
+    radial-gradient(ellipse at 82% 28%, rgba(244,176,74,.18), transparent 24%),
+    linear-gradient(160deg, transparent 30%, rgba(246,239,224,.045) 30.2%, transparent 30.5%);
+  transform: scale(1.15);
+  animation: loaderAtmosphere 7s ease-in-out infinite alternate;
+  opacity: 0.9;
   pointer-events: none;
 }
-@keyframes loaderGrid {
-  from { background-position: 0 0; }
-  to { background-position: 0 42px; }
+@keyframes loaderAtmosphere {
+  from { transform: scale(1.15) translate3d(-2%, 1%, 0); }
+  to { transform: scale(1.2) translate3d(2%, -1%, 0); }
 }
 .loader-inner { position: relative; z-index: 1; }
 .loader-logo {

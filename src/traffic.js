@@ -34,6 +34,8 @@ const tailMat = new THREE.MeshStandardMaterial({
   emissiveIntensity: 0.28,
   roughness: 0.4,
 });
+const headLights = [];
+const tailLights = [];
 
 function addBox(g, w, h, d, x, y, z, color, opts = {}) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), opts.material || mat(color, opts));
@@ -70,6 +72,16 @@ function addLights(g, zFront, zBack, y = 0.8, spread = 0.55) {
   for (const x of [-spread, spread]) {
     addBox(g, 0.26, 0.18, 0.1, x, y, zFront, '#fff6d8', { material: headMat });
     addBox(g, 0.24, 0.16, 0.1, x, y, zBack, '#d6453b', { material: tailMat });
+    const head = new THREE.PointLight('#fff0bd', 0, 17, 2);
+    head.position.set(x, y + 0.05, zFront + 0.3);
+    head.castShadow = false;
+    g.add(head);
+    headLights.push(head);
+    const tail = new THREE.PointLight('#e4574a', 0, 5, 2);
+    tail.position.set(x, y, zBack - 0.15);
+    tail.castShadow = false;
+    g.add(tail);
+    tailLights.push(tail);
   }
 }
 
@@ -246,6 +258,8 @@ export function buildTraffic(scene) {
   function setNight(f) {
     headMat.emissiveIntensity = 0.28 + f * 2.4;
     tailMat.emissiveIntensity = 0.22 + f * 1.8;
+    for (const light of headLights) light.intensity = f * 2.2;
+    for (const light of tailLights) light.intensity = f * 0.55;
   }
 
   update(0);

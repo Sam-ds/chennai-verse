@@ -157,18 +157,31 @@ export function makeGroundTexture() {
   canvas.width = S;
   canvas.height = S;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#dfe4cd';
+  ctx.fillStyle = '#c2c9ad';
   ctx.fillRect(0, 0, S, S);
-  // fine speckle
-  for (let i = 0; i < 2600; i++) {
+  // broad, soft patches of grass and dry earth so the city floor reads as
+  // ground rather than a flat white sheet.
+  for (let i = 0; i < 16; i++) {
     const x = Math.random() * S;
     const y = Math.random() * S;
-    const a = Math.random() * 0.08;
-    ctx.fillStyle = Math.random() > 0.45 ? `rgba(92,118,72,${a})` : `rgba(255,255,255,${a})`;
+    const r = 46 + Math.random() * 120;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const green = Math.random() > 0.42;
+    g.addColorStop(0, green ? 'rgba(104,128,82,0.2)' : 'rgba(150,136,108,0.16)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // fine speckle
+  for (let i = 0; i < 3200; i++) {
+    const x = Math.random() * S;
+    const y = Math.random() * S;
+    const a = Math.random() * 0.1;
+    ctx.fillStyle = Math.random() > 0.4 ? `rgba(76,100,60,${a})` : `rgba(232,226,205,${a})`;
     ctx.fillRect(x, y, 1.6, 1.6);
   }
   // faint paving grid
-  ctx.strokeStyle = 'rgba(90,110,80,0.06)';
+  ctx.strokeStyle = 'rgba(84,100,72,0.07)';
   ctx.lineWidth = 1;
   for (let i = 0; i <= S; i += 64) {
     ctx.beginPath();

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { TIERS, ZONE_BY_ID } from './config.js?v=2';
-import { makeAdTexture, makeGlowTexture } from './textures.js?v=3';
+import { makeAdTexture, makeGlowTexture } from './textures.js?v=4';
 
 const frameMat = new THREE.MeshStandardMaterial({
   color: '#1b1f26',

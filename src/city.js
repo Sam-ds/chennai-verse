@@ -8,7 +8,7 @@ import { SLOTS } from './ads.js?v=2';
 import {
   mulberry32, rand, randInt, pick, clamp, shade, polylineDist, sampleAlong,
 } from './utils.js';
-import { makeGroundTexture, makeGlassTexture } from './textures.js?v=3';
+import { makeGroundTexture, makeGlassTexture } from './textures.js?v=4';
 
 // ---------------------------------------------------------------------------
 // geometry helpers
@@ -164,7 +164,7 @@ export function buildCity(scene) {
   const groundTex = makeGroundTexture();
   groundTex.repeat.set(1 / 70, 1 / 70);
   const landMat = new THREE.MeshStandardMaterial({
-    color: '#f7f8f0',
+    color: '#eff1e6',
     map: groundTex,
     roughness: 0.98,
     metalness: 0,

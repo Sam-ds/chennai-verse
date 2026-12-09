@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeLabelTexture, makeSignTexture, makeGlowTexture, makeClockTexture } from './textures.js?v=3';
+import { makeLabelTexture, makeSignTexture, makeGlowTexture, makeClockTexture } from './textures.js?v=4';
 import { shoreX, sandWidth } from './config.js?v=2';
 import { mulberry32, pick } from './utils.js';
 

@@ -4,13 +4,13 @@ import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, shoreX,
 } from './config.js?v=3';
 import { SLOTS, SLOT_BY_ID } from './ads.js?v=4';
-import { buildCity } from './city.js?v=7';
-import { buildLandmarks } from './landmarks.js?v=15';
-import { buildBillboards } from './billboards.js?v=3';
+import { buildCity } from './city.js?v=8';
+import { buildLandmarks } from './landmarks.js?v=16';
+import { buildBillboards } from './billboards.js?v=4';
 import { buildTraffic } from './traffic.js?v=3';
 import { createUI } from './ui.js?v=4';
 import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=10';
-import { buildPinLayer } from './pinLayer.js?v=6';
+import { buildPinLayer } from './pinLayer.js?v=7';
 import { createPinUI } from './pinUI.js?v=8';
 import { createMyChennai } from './myChennai.js?v=6';
 import { createAuthUI } from './authUI.js?v=8';

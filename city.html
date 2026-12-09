@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b1220">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1220'/%3E%3Crect x='7' y='7' width='7' height='7' fill='%23f4a63b'/%3E%3Crect x='18' y='7' width='7' height='7' fill='%23e4572e'/%3E%3Crect x='7' y='18' width='7' height='7' fill='%232a9d8f'/%3E%3Crect x='18' y='18' width='7' height='7' fill='%23f4efe4'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=22">
+  <link rel="stylesheet" href="./styles.css?v=23">
   <script type="importmap">
     {
       "imports": {
@@ -25,13 +25,20 @@
     <div class="brand">
       <div class="logo" aria-hidden="true">
         <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="16" cy="7.5" r="6.5" fill="#e8a33a" opacity="0.18"/>
-          <path d="M13.2 8h5.6l2 16.5H11.2L13.2 8z" fill="#f3ead8"/>
-          <path d="M12.5 12.2h7l.45 3.2h-7.9l.45-3.2z" fill="#e2603b"/>
-          <path d="M11.7 19.6h8.6l.45 3.2h-9.5l.45-3.2z" fill="#e2603b"/>
-          <rect x="13.2" y="4.6" width="5.6" height="3.4" rx="0.7" fill="#e8a33a"/>
-          <path d="M12.3 4.6L16 1.4l3.7 3.2H12.3z" fill="#c24c2b"/>
-          <rect x="9.2" y="24.5" width="13.6" height="2.8" rx="0.9" fill="#2a9d8f"/>
+          <rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="#0b1220" stroke="rgba(243,234,216,0.18)" stroke-width="1"/>
+          <circle cx="23.5" cy="9" r="3" fill="#e8a33a"/>
+          <rect x="6" y="16.5" width="4.5" height="9.5" rx="0.6" fill="#f3ead8"/>
+          <rect x="11.5" y="11.5" width="5" height="14.5" rx="0.6" fill="#e8a33a"/>
+          <rect x="17.5" y="14.5" width="4" height="11.5" rx="0.6" fill="#2a9d8f"/>
+          <rect x="22.5" y="18.5" width="3.5" height="7.5" rx="0.6" fill="#e2603b"/>
+          <rect x="7.6" y="18.5" width="1.4" height="1.4" fill="#0b1220"/>
+          <rect x="7.6" y="21.5" width="1.4" height="1.4" fill="#0b1220"/>
+          <rect x="13" y="13.5" width="1.5" height="1.5" fill="#0b1220"/>
+          <rect x="13" y="17" width="1.5" height="1.5" fill="#0b1220"/>
+          <rect x="13" y="20.5" width="1.5" height="1.5" fill="#0b1220"/>
+          <rect x="18.8" y="16.5" width="1.4" height="1.4" fill="#0b1220"/>
+          <rect x="18.8" y="19.5" width="1.4" height="1.4" fill="#0b1220"/>
+          <rect x="23.4" y="20.5" width="1.2" height="1.2" fill="#0b1220"/>
         </svg>
       </div>
       <div class="brand-text">
@@ -159,8 +166,8 @@
       <div class="pin-templates" id="pin-templates" aria-label="What are you up to?"></div>
       <label for="pin-name">Name <span>(optional)</span></label>
       <input id="pin-name" maxlength="24" placeholder="Your name" autocomplete="off">
-      <label for="pin-note">One line <span>(optional)</span></label>
-      <input id="pin-note" maxlength="80" placeholder="What are you up to?" autocomplete="off">
+      <label for="pin-note">One line <span>(optional)</span> <em class="field-count" id="pin-note-count">0/60</em></label>
+      <input id="pin-note" maxlength="60" placeholder="What are you up to?" autocomplete="off">
       <div class="human-check">
         <p class="human-title">Human check</p>
         <div class="slide-track" id="slide-track">
@@ -338,7 +345,7 @@
   </div>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=32"></script>
+  <script type="module" src="./src/main.js?v=33"></script>
 
 
 </body></html>

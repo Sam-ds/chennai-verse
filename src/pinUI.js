@@ -11,6 +11,13 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
   const locationEl = $('pin-location');
   const nameInput = $('pin-name');
   const noteInput = $('pin-note');
+  const noteCount = $('pin-note-count');
+  const NOTE_MAX = 60;
+
+  function updateNoteCount() {
+    if (noteCount) noteCount.textContent = `${noteInput.value.length}/${NOTE_MAX}`;
+  }
+  noteInput.addEventListener('input', updateNoteCount);
   const postBtn = $('pin-post');
   const statusEl = $('pin-status');
   const mathQ = $('pin-math-q');
@@ -150,6 +157,7 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
     selectTemplate('chilling');
     nameInput.value = '';
     noteInput.value = '';
+    updateNoteCount();
     honeypot.value = '';
     newMath();
     resetSlide();
@@ -200,7 +208,7 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
       return;
     }
     const name = nameInput.value.trim().slice(0, 24);
-    const note = noteInput.value.trim().slice(0, 80);
+    const note = noteInput.value.trim().slice(0, NOTE_MAX);
     rememberPost();
     const pin = {
       id: `pin-${Date.now()}`,

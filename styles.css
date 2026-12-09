@@ -2255,3 +2255,14 @@ body.pin-placing .pin-cta {
   scrollbar-width: thin;
   scrollbar-color: rgba(243, 234, 216, 0.2) transparent;
 }
+
+/* pin one-line character counter */
+.field-count {
+  float: right;
+  font-style: normal;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--muted-2);
+}

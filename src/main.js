@@ -10,7 +10,7 @@ import { buildBillboards } from './billboards.js';
 import { createUI } from './ui.js?v=3';
 import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=8';
 import { buildPinLayer } from './pinLayer.js?v=3';
-import { createPinUI } from './pinUI.js?v=4';
+import { createPinUI } from './pinUI.js?v=5';
 import { createMyChennai } from './myChennai.js?v=4';
 import { createAuthUI } from './authUI.js?v=7';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=6';
@@ -1015,7 +1015,7 @@ if (pinParam) {
       id: pinParam,
       template: template.id,
       name: (params.get('n') || 'Anonymous').slice(0, 24),
-      note: (params.get('note') || '').slice(0, 80),
+      note: (params.get('note') || '').slice(0, 60),
       avatarUrl: (params.get('av') || '').slice(0, 500),
       x,
       z,

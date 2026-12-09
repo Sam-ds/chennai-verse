@@ -475,6 +475,7 @@ let lastPreviewName = '';
 let pinMode = false;
 let downPos = { x: 0, y: 0 };
 let longPress = null;
+let pinPlaceTimer = null;
 const pinCursor = document.getElementById('pin-cursor');
 const pinHintText = document.getElementById('pin-hint-text');
 
@@ -563,11 +564,19 @@ canvas.addEventListener('pointerup', (e) => {
   if (pinMode && e.pointerType !== 'mouse') {
     const held = longPress ? performance.now() - longPress.t : 0;
     const wasActive = !!longPress;
-    cancelLongPress();
     if (wasActive && held >= 350 && moved <= 18) {
-      placePinAt(e.clientX, e.clientY);
-    } else if (wasActive) {
-      ui.toast('Press and hold on the map to place your pin.');
+      // keep the ring on the chosen spot for a beat so it's clear, then open the composer
+      showPinCursor(e.clientX, e.clientY);
+      longPress = null;
+      if (pinPlaceTimer) clearTimeout(pinPlaceTimer);
+      pinPlaceTimer = setTimeout(() => {
+        pinPlaceTimer = null;
+        if (pinCursor) pinCursor.hidden = true;
+        placePinAt(e.clientX, e.clientY);
+      }, 450);
+    } else {
+      cancelLongPress();
+      if (wasActive) ui.toast('Press and hold on the map to place your pin.');
     }
     return;
   }
@@ -621,6 +630,11 @@ function startPinPlacement() {
 
 function stopPinPlacement() {
   pinMode = false;
+  if (pinPlaceTimer) {
+    clearTimeout(pinPlaceTimer);
+    pinPlaceTimer = null;
+  }
+  if (pinCursor) pinCursor.hidden = true;
   pinUI.hideHint();
   document.body.classList.remove('pin-placing');
 }

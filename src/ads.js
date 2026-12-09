@@ -393,6 +393,26 @@ export const SLOTS = [
     x: 220, z: 366, type: 'pole', y: 7, rotY: 0.78, advertiser: 'besantBakes',
     desc: 'Small beach-road board near the memorial approach.',
   }),
+  slot({
+    id: 'road-marina-01', zone: 'marina', tier: 'starter', size: [8, 4],
+    x: 252, z: 138, type: 'pole', y: 7, rotY: 0.55, advertiser: null,
+    desc: 'Beach promenade starter board beside the evening crowd.',
+  }),
+  slot({
+    id: 'road-central-04', zone: 'central', tier: 'starter', size: [8, 4],
+    x: -146, z: -292, type: 'pole', y: 7, rotY: 0.2, advertiser: null,
+    desc: 'Compact board on the Poonamallee High Road approach.',
+  }),
+  slot({
+    id: 'road-mylapore-03', zone: 'mylapore', tier: 'starter', size: [8, 4],
+    x: 78, z: 252, type: 'pole', y: 7, rotY: 0.78, advertiser: null,
+    desc: 'Small local board at the temple-tank walking loop.',
+  }),
+  slot({
+    id: 'road-kathipara-03', zone: 'kathipara', tier: 'starter', size: [8, 4],
+    x: -324, z: 232, type: 'pole', y: 7, rotY: 0.5, advertiser: null,
+    desc: 'Starter board on the airport-side approach road.',
+  }),
 ];
 
 export const SLOT_BY_ID = Object.fromEntries(SLOTS.map((s) => [s.id, s]));

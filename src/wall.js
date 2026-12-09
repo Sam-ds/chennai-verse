@@ -1,5 +1,5 @@
 import { ZONES, ZONE_BY_ID } from './config.js?v=2';
-import { SLOTS } from './ads.js?v=2';
+import { SLOTS } from './ads.js?v=3';
 import { PRICING_BY_ID } from './pricing.js';
 import { drawSponsorAd } from './adArt.js?v=2';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=7';

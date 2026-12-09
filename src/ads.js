@@ -319,6 +319,80 @@ export const SLOTS = [
     x: 150, z: 262, type: 'pole', y: 10, rotY: 0.75, advertiser: null,
     desc: 'Starter board at the Adyar–Besant junction.',
   }),
+
+  // --- Roadside walk inventory --------------------------------------------
+  // Smaller, eye-level boards placed beside streets and crossings. These are
+  // deliberately separate from the hero hoardings so walkers discover them.
+  slot({
+    id: 'road-anna-01', zone: 'annasalai', tier: 'standard', size: [9, 4.5],
+    x: -47, z: -112, type: 'pole', y: 8, rotY: 0.9, advertiser: null,
+    desc: 'Eye-level roadside board beside the Anna Salai footpath.',
+  }),
+  slot({
+    id: 'road-anna-02', zone: 'annasalai', tier: 'starter', size: [8, 4],
+    x: -65, z: 118, type: 'pole', y: 7, rotY: 0.78, advertiser: 'autoAnna',
+    desc: 'Local starter board beside a Mount Road signal.',
+  }),
+  slot({
+    id: 'road-tnagar-01', zone: 'tnagar', tier: 'starter', size: [8, 4],
+    x: -184, z: 142, type: 'pole', y: 7, rotY: 0.9, advertiser: null,
+    desc: 'Walk-by board on the North Mada / Usman Road corner.',
+  }),
+  slot({
+    id: 'road-tnagar-02', zone: 'tnagar', tier: 'standard', size: [10, 5],
+    x: -222, z: 68, type: 'pole', y: 8, rotY: 0.95, advertiser: 'kumaran',
+    desc: 'Retail lane board facing Ranganathan Street foot traffic.',
+  }),
+  slot({
+    id: 'road-omr-01', zone: 'omr', tier: 'standard', size: [10, 5],
+    x: -18, z: 274, type: 'pole', y: 8, rotY: 0.62, advertiser: null,
+    desc: 'Tech-corridor board beside the TIDEL bus stop.',
+  }),
+  slot({
+    id: 'road-omr-02', zone: 'omr', tier: 'starter', size: [8, 4],
+    x: -116, z: 374, type: 'pole', y: 7, rotY: 0.65, advertiser: 'nalaTech',
+    desc: 'Compact board along the inbound OMR pedestrian edge.',
+  }),
+  slot({
+    id: 'road-central-01', zone: 'central', tier: 'standard', size: [10, 5],
+    x: -54, z: -315, type: 'pole', y: 8, rotY: 0.15, advertiser: null,
+    desc: 'Station approach board near the Central Square crossing.',
+  }),
+  slot({
+    id: 'road-central-02', zone: 'central', tier: 'starter', size: [8, 4],
+    x: 28, z: -258, type: 'pole', y: 7, rotY: 0.35, advertiser: 'metro',
+    desc: 'Compact board on the Ripon / Park Town walking route.',
+  }),
+  slot({
+    id: 'road-mylapore-01', zone: 'mylapore', tier: 'starter', size: [8, 4],
+    x: 62, z: 126, type: 'pole', y: 7, rotY: 0.75, advertiser: null,
+    desc: 'Temple-lane board beside the kolam-lined street.',
+  }),
+  slot({
+    id: 'road-mylapore-02', zone: 'mylapore', tier: 'standard', size: [9, 4.5],
+    x: 132, z: 236, type: 'pole', y: 8, rotY: 0.8, advertiser: 'filterCoffee',
+    desc: 'Walk-by board near the tank and flower market.',
+  }),
+  slot({
+    id: 'road-kathipara-01', zone: 'kathipara', tier: 'standard', size: [10, 5],
+    x: -270, z: 206, type: 'pole', y: 9, rotY: 0.55, advertiser: null,
+    desc: 'Approach-road board visible from the cloverleaf footpath.',
+  }),
+  slot({
+    id: 'road-kathipara-02', zone: 'kathipara', tier: 'starter', size: [8, 4],
+    x: -198, z: 304, type: 'pole', y: 7, rotY: 0.5, advertiser: 'guindyGreens',
+    desc: 'Starter board at the Guindy link-road turn.',
+  }),
+  slot({
+    id: 'road-besant-01', zone: 'besant', tier: 'standard', size: [9, 4.5],
+    x: 250, z: 270, type: 'pole', y: 8, rotY: 0.72, advertiser: null,
+    desc: 'Promenade board beside the Elliot’s cafe walk.',
+  }),
+  slot({
+    id: 'road-besant-02', zone: 'besant', tier: 'starter', size: [8, 4],
+    x: 220, z: 366, type: 'pole', y: 7, rotY: 0.78, advertiser: 'besantBakes',
+    desc: 'Small beach-road board near the memorial approach.',
+  }),
 ];
 
 export const SLOT_BY_ID = Object.fromEntries(SLOTS.map((s) => [s.id, s]));

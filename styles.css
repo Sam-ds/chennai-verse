@@ -2279,3 +2279,81 @@ body.pin-placing .pin-cta {
   font-size: 16px;
   line-height: 1;
 }
+
+/* ==========================================================================
+   LOADER — "laying out the grid"
+   ========================================================================== */
+.loader { overflow: hidden; }
+.loader::before {
+  content: "";
+  position: absolute;
+  inset: -60% -20%;
+  background-image:
+    linear-gradient(rgba(243, 234, 216, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(243, 234, 216, 0.06) 1px, transparent 1px);
+  background-size: 42px 42px;
+  transform: perspective(520px) rotateX(58deg) translateY(-10%);
+  transform-origin: 50% 0;
+  animation: loaderGrid 5s linear infinite;
+  opacity: 0.55;
+  pointer-events: none;
+}
+@keyframes loaderGrid {
+  from { background-position: 0 0; }
+  to { background-position: 0 42px; }
+}
+.loader-inner { position: relative; z-index: 1; }
+.loader-logo {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  margin-bottom: 20px;
+  display: grid;
+  place-items: center;
+}
+.loader-logo::before {
+  content: "";
+  position: absolute;
+  inset: -22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(232, 163, 58, 0.4), transparent 68%);
+  animation: loaderGlow 2.6s ease-in-out infinite;
+}
+.loader-logo svg {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  animation: loaderFloat 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.5));
+}
+@keyframes loaderGlow {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50% { opacity: 0.95; transform: scale(1.12); }
+}
+@keyframes loaderFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.loader h2 {
+  background: linear-gradient(100deg, #f3ead8 25%, #e8a33a 50%, #f3ead8 75%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: loaderShimmer 3s linear infinite;
+}
+@keyframes loaderShimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.loader-bar {
+  position: relative;
+  width: 190px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.loader-bar span {
+  background: linear-gradient(90deg, transparent, var(--accent), #ffd98a, var(--accent), transparent);
+  box-shadow: 0 0 12px rgba(232, 163, 58, 0.7);
+  animation: loadBar 1.4s ease-in-out infinite;
+}

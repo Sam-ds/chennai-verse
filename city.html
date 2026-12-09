@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b1220">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1220'/%3E%3Crect x='7' y='7' width='7' height='7' fill='%23f4a63b'/%3E%3Crect x='18' y='7' width='7' height='7' fill='%23e4572e'/%3E%3Crect x='7' y='18' width='7' height='7' fill='%232a9d8f'/%3E%3Crect x='18' y='18' width='7' height='7' fill='%23f4efe4'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=24">
+  <link rel="stylesheet" href="./styles.css?v=25">
   <script type="importmap">
     {
       "imports": {
@@ -336,8 +336,23 @@
 
   <div class="loader" id="loader">
     <div class="loader-inner">
-      <div class="mark big" aria-hidden="true">
-        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <div class="loader-logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="#0b1220" stroke="rgba(243,234,216,0.18)" stroke-width="1"/>
+          <circle cx="23.5" cy="9" r="3" fill="#e8a33a"/>
+          <rect x="6" y="16.5" width="4.5" height="9.5" rx="0.6" fill="#f3ead8"/>
+          <rect x="11.5" y="11.5" width="5" height="14.5" rx="0.6" fill="#e8a33a"/>
+          <rect x="17.5" y="14.5" width="4" height="11.5" rx="0.6" fill="#2a9d8f"/>
+          <rect x="22.5" y="18.5" width="3.5" height="7.5" rx="0.6" fill="#e2603b"/>
+          <rect x="7.6" y="18.5" width="1.4" height="1.4" fill="#0b1220"/>
+          <rect x="7.6" y="21.5" width="1.4" height="1.4" fill="#0b1220"/>
+          <rect x="13" y="13.5" width="1.5" height="1.5" fill="#0b1220"/>
+          <rect x="13" y="17" width="1.5" height="1.5" fill="#0b1220"/>
+          <rect x="13" y="20.5" width="1.5" height="1.5" fill="#0b1220"/>
+          <rect x="18.8" y="16.5" width="1.4" height="1.4" fill="#0b1220"/>
+          <rect x="18.8" y="19.5" width="1.4" height="1.4" fill="#0b1220"/>
+          <rect x="23.4" y="20.5" width="1.2" height="1.2" fill="#0b1220"/>
+        </svg>
       </div>
       <h2>Chennai Pixel City</h2>
       <p>Laying out the grid…</p>
@@ -346,7 +361,7 @@
   </div>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=37"></script>
+  <script type="module" src="./src/main.js?v=38"></script>
 
 
 </body></html>

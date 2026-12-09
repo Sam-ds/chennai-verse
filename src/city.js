@@ -8,7 +8,7 @@ import { SLOTS } from './ads.js';
 import {
   mulberry32, rand, randInt, pick, clamp, shade, polylineDist, sampleAlong,
 } from './utils.js';
-import { makeGroundTexture, makeGlassTexture } from './textures.js';
+import { makeGroundTexture, makeGlassTexture } from './textures.js?v=2';
 
 // ---------------------------------------------------------------------------
 // geometry helpers
@@ -152,19 +152,22 @@ export function buildCity(scene) {
   const anchors = SLOTS.map((s) => ({ x: s.x, z: s.z, id: s.id, host: s.type === 'roof' }));
 
   // ---------- land ---------------------------------------------------------
+  // Bound the plate to the city so zooming out doesn't reveal an endless void.
+  const LAND_X = -640;
+  const LAND_Z = 540;
   const landShape = new THREE.Shape();
-  landShape.moveTo(-1400, 1300);
-  for (let z = -1300; z <= 1300; z += 20) {
+  landShape.moveTo(LAND_X, LAND_Z);
+  for (let z = -LAND_Z; z <= LAND_Z; z += 20) {
     landShape.lineTo(shoreX(z), -z);
   }
-  landShape.lineTo(-1400, -1300);
+  landShape.lineTo(LAND_X, -LAND_Z);
   landShape.closePath();
   const landGeo = new THREE.ShapeGeometry(landShape);
   landGeo.rotateX(-Math.PI / 2);
   const groundTex = makeGroundTexture();
   groundTex.repeat.set(1 / 70, 1 / 70);
   const landMat = new THREE.MeshStandardMaterial({
-    color: '#ffffff',
+    color: '#f2ebdb',
     map: groundTex,
     roughness: 0.98,
     metalness: 0,
@@ -173,6 +176,14 @@ export function buildCity(scene) {
   land.position.y = 0;
   land.receiveShadow = true;
   scene.add(land);
+
+  // dark table under/around the plate so the surround reads as a diorama
+  const tableGeo = new THREE.PlaneGeometry(7000, 7000);
+  tableGeo.rotateX(-Math.PI / 2);
+  const tableMat = new THREE.MeshStandardMaterial({ color: '#14120e', roughness: 1, metalness: 0 });
+  const table = new THREE.Mesh(tableGeo, tableMat);
+  table.position.y = -1.6;
+  scene.add(table);
 
   // ---------- ocean --------------------------------------------------------
   const waterGeo = new THREE.PlaneGeometry(3000, 4600, 100, 140);

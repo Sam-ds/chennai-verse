@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeLabelTexture, makeSignTexture, makeGlowTexture } from './textures.js';
+import { makeLabelTexture, makeSignTexture, makeGlowTexture, makeClockTexture } from './textures.js';
 import { shoreX, sandWidth } from './config.js';
 import { mulberry32, pick } from './utils.js';
 
@@ -546,6 +546,129 @@ function buildFlatHome(parent, cfg) {
 }
 
 // ---------------------------------------------------------------------------
+// Neighbourhood hero landmarks (procedural, low-poly)
+// ---------------------------------------------------------------------------
+function buildCentral(g) {
+  // Chennai Central
+  const cx = -92, cz = -286;
+  addBox(g, 50, 2.6, 30, cx, 1.3, cz, '#8f3a28');
+  addBox(g, 46, 16, 24, cx, 10.3, cz, '#a8432f');
+  addBox(g, 30, 7, 20, cx, 21.5, cz, '#b34e36');
+  addCyl(g, 7, 9, 5, cx, 27, cz, '#c9a24a', 20);
+  addSphere(g, 7.2, cx, 31.5, cz, '#c9a24a', { seg: 16, scaleY: 0.75 });
+  addBox(g, 6, 14, 6, cx - 19, 25, cz, '#a8432f');
+  addBox(g, 6, 14, 6, cx + 19, 25, cz, '#a8432f');
+  addCone(g, 4.2, 4, cx - 19, 34, cz, '#c9a24a', 4);
+  addCone(g, 4.2, 4, cx + 19, 34, cz, '#c9a24a', 4);
+  for (let i = -3; i <= 3; i++) addBox(g, 2.4, 9, 1, cx + i * 6.4, 9.5, cz + 12.2, '#5e241a');
+  addSign(g, 'CHENNAI CENTRAL', 28, 2.8, cx, 17.5, cz + 12.6, { bg: '#16232b', fg: '#f4d06f', width: 1024, height: 100, border: false });
+
+  // Ripon Building
+  const rx = 62, rz = -296;
+  addBox(g, 42, 1.6, 18, rx, 0.8, rz, '#d9cbb5');
+  addBox(g, 40, 10, 16, rx, 6, rz, '#efe6d2');
+  for (let i = -5; i <= 5; i++) addCyl(g, 0.7, 0.7, 8, rx + i * 3.4, 5.5, rz + 8.1, '#f6efe0', 8);
+  addBox(g, 7.5, 20, 7.5, rx, 16, rz, '#efe6d2');
+  addBox(g, 5.5, 5, 5.5, rx, 27.5, rz, '#f6efe0');
+  addCone(g, 4.2, 5, rx, 32.5, rz, '#c24c2b', 4);
+  const clock = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.4, 4.4),
+    new THREE.MeshBasicMaterial({ map: makeClockTexture(), transparent: true, toneMapped: false }),
+  );
+  clock.position.set(rx, 25.5, rz + 3.9);
+  g.add(clock);
+}
+
+function buildAnnaSalai(g) {
+  // Gemini flyover
+  const fx = -70, fz = -40;
+  addBox(g, 14, 1.6, 96, fx, 11, fz, '#6b7078');
+  addBox(g, 14.6, 1.4, 96, fx, 12.2, fz, '#8a9099');
+  for (let z = -88; z <= 8; z += 16) {
+    addCyl(g, 1.1, 1.1, 10, fx - 4, 5, fz + z, '#9aa0a6', 8);
+    addCyl(g, 1.1, 1.1, 10, fx + 4, 5, fz + z, '#9aa0a6', 8);
+  }
+  // LIC slab tower
+  const lx = -104, lz = -76;
+  addBox(g, 16, 34, 12, lx, 17, lz, '#c9c2b2');
+  addBox(g, 16.5, 1.2, 12.5, lx, 34.5, lz, '#a9a290');
+  addBox(g, 18, 0.8, 14, lx, 0.4, lz, '#b7b0a0');
+  for (let y = 6; y < 32; y += 6) addBox(g, 16.2, 1.6, 0.2, lx, y, lz + 6.1, '#8fb6c9');
+}
+
+function buildTNagar(g) {
+  const bx = -160, bz = 52;
+  const names = ['SILKS', 'JEWELLERS', 'SAREES', 'GOLD'];
+  const awn = ['#e4572e', '#2a9d8f', '#f2a33c', '#b56576'];
+  for (let i = -3; i <= 3; i++) {
+    const x = bx + i * 12;
+    addBox(g, 10, 12, 14, x, 6, bz - 10, '#e9dcc3');
+    addBox(g, 10.4, 0.5, 3.2, x, 4.6, bz - 2.2, awn[Math.abs(i) % awn.length]);
+    addSign(g, names[Math.abs(i) % names.length], 8, 1.4, x, 9.6, bz - 2.9, { bg: '#8a1f1f', fg: '#f4d06f', width: 512, height: 96, border: false });
+  }
+}
+
+function buildMylapore(g) {
+  // Kapaleeshwarar gopuram
+  const gx = 92, gz = 172;
+  let w = 16, y = 0;
+  for (let i = 0; i < 7; i++) {
+    const h = 3.2;
+    addBox(g, w, h, w, gx, y + h / 2, gz, i % 2 ? '#e9dcc3' : '#d9a24a');
+    addBox(g, w + 1.2, 0.5, w + 1.2, gx, y + h, gz, '#b5653a');
+    y += h;
+    w *= 0.86;
+  }
+  addCyl(g, 2.6, 2.6, 6, gx, y + 3, gz, '#c9a24a', 8, { rotZ: Math.PI / 2 });
+  // temple tank
+  const tx = 112, tz = 150;
+  addBox(g, 20, 1, 14, tx, 0.5, tz, '#d9cbb5');
+  addBox(g, 17, 0.6, 11, tx, 0.9, tz, '#4c86a8');
+  for (let i = -4; i <= 4; i++) addBox(g, 0.8, 1.2, 14, tx + i * 2.2, 1.2, tz, '#e9dcc3');
+}
+
+function buildOMR(g) {
+  const ox = 60, oz = 320;
+  const glassMat = new THREE.MeshStandardMaterial({ color: '#6ea6be', roughness: 0.15, metalness: 0.5, emissive: new THREE.Color('#123244'), emissiveIntensity: 0.2 });
+  for (const [dx, dz, w, h, d] of [[0, 0, 18, 46, 16], [-22, 12, 14, 34, 12], [22, -8, 12, 30, 12]]) {
+    addBox(g, w, h, d, ox + dx, h / 2, oz + dz, '#9fc3d2', { material: glassMat });
+    addBox(g, w + 1, 1.2, d + 1, ox + dx, h, oz + dz, '#e9dcc3');
+  }
+  addBox(g, 54, 4, 30, ox, 2, oz, '#d9cbb5');
+  addSign(g, 'TIDEL PARK', 18, 2.4, ox, 40, oz + 8.2, { bg: '#123a4a', fg: '#f4d06f', width: 1024, height: 110, border: false });
+}
+
+function buildKathipara(g) {
+  const kx = -230, kz = 240;
+  addTorus(g, 26, 2.4, kx, 11, kz, '#8a9099');
+  for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+    const px = kx + Math.cos(a) * 26, pz = kz + Math.sin(a) * 26;
+    addCyl(g, 1.2, 1.2, 11, px, 5.5, pz, '#9aa0a6', 8);
+  }
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    addBox(g, 8, 1.4, 34, kx + dx * 40, 11, kz + dz * 40, '#6b7078', { rotY: dz !== 0 ? Math.PI / 2 : 0 });
+  }
+  addCyl(g, 10, 10, 1, kx, 0.5, kz, '#4f8a4a', 16);
+  addSphere(g, 3, kx, 2, kz, '#3f7a4d', { seg: 8 });
+}
+
+function buildBesant(g) {
+  // Karl Schmidt Memorial pavilion
+  const bx = 238, bz = 318;
+  addBox(g, 12, 1.4, 12, bx, 0.7, bz, '#e9dcc3');
+  for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) addCyl(g, 0.6, 0.6, 8, bx + dx, 5, bz + dz, '#f6efe0', 8);
+  addBox(g, 10, 1.2, 10, bx, 9.4, bz, '#f6efe0');
+  addSphere(g, 4.2, bx, 12, bz, '#d9a24a', { seg: 14, scaleY: 0.7 });
+  // cafe strip
+  const cafe = ['#e4572e', '#2a9d8f', '#f2a33c', '#b56576', '#4c86a8'];
+  for (let i = -2; i <= 2; i++) {
+    const x = bx - 24 + i * 9;
+    addBox(g, 7, 5, 7, x, 2.5, bz + 16, cafe[Math.abs(i) % cafe.length]);
+    addBox(g, 7.4, 0.4, 2.4, x, 3.6, bz + 12.6, '#f4f1e6');
+  }
+}
+
+// ---------------------------------------------------------------------------
 export function buildLandmarks(scene) {
   const group = new THREE.Group();
   group.name = 'landmarks';
@@ -603,6 +726,15 @@ export function buildLandmarks(scene) {
   const crowd = new THREE.Group();
   addCrowd(crowd, 4242);
   group.add(crowd);
+
+  // other neighbourhoods
+  buildCentral(group);
+  buildAnnaSalai(group);
+  buildTNagar(group);
+  buildMylapore(group);
+  buildOMR(group);
+  buildKathipara(group);
+  buildBesant(group);
 
   const homes = HOMES.map((cfg) => buildFlatHome(group, cfg));
   let activeId = HOMES[0].id;
@@ -676,6 +808,14 @@ export function buildLandmarks(scene) {
   scene.add(labels);
   addLabel(labels, 'Marina Lighthouse', 294, 40, -62, '#f4a63b');
   addLabel(labels, 'Marina Beach', 262, 22, 130, '#f4a63b');
+  addLabel(labels, 'Chennai Central', -92, 42, -286, '#e4572e');
+  addLabel(labels, 'Ripon Building', 62, 40, -296, '#f4a63b');
+  addLabel(labels, 'Gemini Flyover', -70, 22, -40, '#f4a63b');
+  addLabel(labels, 'T. Nagar', -160, 22, 52, '#d4a017');
+  addLabel(labels, 'Kapaleeshwarar Temple', 92, 36, 172, '#b56576');
+  addLabel(labels, 'TIDEL Park · OMR', 60, 54, 320, '#2a9d8f');
+  addLabel(labels, 'Kathipara Cloverleaf', -230, 26, 240, '#6a8d3e');
+  addLabel(labels, "Elliot's Beach", 238, 24, 318, '#4c86a8');
 
   const nightMats = [light.lanternMat];
 

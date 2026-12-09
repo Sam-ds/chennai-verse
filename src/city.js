@@ -189,15 +189,17 @@ export function buildCity(scene) {
     uniforms: waterUniforms,
     vertexShader: /* glsl */`
       uniform float uTime;
+      uniform float uNight;
       varying vec3 vWorld;
       varying float vWave;
       void main() {
         vec3 p = position;
+        float amp = 1.0 - uNight;
         float w1 = sin(p.x * 0.055 + uTime * 0.8) * 0.55;
         float w2 = sin(p.z * 0.08 - uTime * 1.1) * 0.4;
         float w3 = sin((p.x + p.z) * 0.028 + uTime * 0.5) * 0.35;
-        p.y += w1 + w2 + w3;
-        vWave = w1 + w2;
+        p.y += (w1 + w2 + w3) * amp;
+        vWave = (w1 + w2) * amp;
         vec4 world = modelMatrix * vec4(p, 1.0);
         vWorld = world.xyz;
         gl_Position = projectionMatrix * viewMatrix * world;
@@ -686,23 +688,7 @@ export function buildCity(scene) {
     counter.translate(x, 1.1, z + 2.1);
     solids.add(counter, '#f6f1e6');
   }
-  // beach statues on the promenade
-  for (const [z, col] of [[58, '#4a4a4a'], [106, '#3f4a52'], [156, '#5a4a3a']]) {
-    const x = shoreX(z) - sandWidth(z) - 13;
-    const ped = new THREE.BoxGeometry(3.4, 2.4, 3.4);
-    ped.translate(x, 1.2, z);
-    solids.add(ped, '#e7dcc6');
-    const body = new THREE.CylinderGeometry(0.75, 1.05, 3.4, 6);
-    body.translate(x, 4.1, z);
-    solids.add(body, col);
-    const head = new THREE.SphereGeometry(0.65, 8, 6);
-    head.translate(x, 6.2, z);
-    solids.add(head, col);
-    const arm = new THREE.BoxGeometry(2.2, 0.4, 0.4);
-    arm.rotateZ(0.5);
-    arm.translate(x + 0.7, 5.1, z);
-    solids.add(arm, col);
-  }
+  // (beach statues removed)
 
   // ---------- T. Nagar bunting --------------------------------------------
   for (const z of [6, 42, 78, 114]) {

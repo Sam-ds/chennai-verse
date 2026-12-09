@@ -491,8 +491,8 @@ function buildFlatHome(parent, cfg) {
   const homePin = new THREE.Group();
   homePin.position.set(wx, wy + 6.2, wz + 0.55);
   const pinMat = new THREE.MeshStandardMaterial({
-    color: '#e8a33a',
-    emissive: new THREE.Color('#e8a33a'),
+    color: '#2a9d8f',
+    emissive: new THREE.Color('#2a9d8f'),
     emissiveIntensity: 0.55,
     roughness: 0.4,
     metalness: 0.2,
@@ -506,7 +506,7 @@ function buildFlatHome(parent, cfg) {
   pinTip.rotation.x = Math.PI;
   homePin.add(pinTip);
   const homeLabel = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: makeSignTexture('YOUR HOME', { bg: '#e8a33a', fg: '#16130f', width: 512, height: 144, border: false }),
+    map: makeSignTexture('YOUR HOME', { bg: '#2a9d8f', fg: '#0b0e0c', width: 512, height: 144, border: false }),
     transparent: true,
     depthTest: true,
     toneMapped: false,

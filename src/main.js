@@ -492,6 +492,8 @@ const walk = {
   pos: new THREE.Vector3(),
   yaw: 0,
   pitch: 0,
+  yawTarget: 0,
+  pitchTarget: 0,
   keys: new Set(),
   joy: { x: 0, y: 0 },
   dragging: false,
@@ -544,6 +546,8 @@ function enterWalk() {
   camera.getWorldDirection(dir);
   walk.yaw = Math.atan2(-dir.x, -dir.z);
   walk.pitch = Math.asin(clamp(dir.y, -1, 1));
+  walk.yawTarget = walk.yaw;
+  walk.pitchTarget = walk.pitch;
   const spot = clampWalkSpot(controls.target.x, controls.target.z);
   walk.pos.set(spot.x, 0, spot.z);
   walk.keys.clear();
@@ -624,12 +628,22 @@ function updateWalkCamera() {
 }
 
 function updateWalk(dt) {
+  const turnInput = (walk.keys.has('e') || walk.keys.has('arrowright') ? 1 : 0)
+    - (walk.keys.has('q') || walk.keys.has('arrowleft') ? 1 : 0);
+  if (turnInput) walk.yawTarget += turnInput * dt * 1.9;
+  const lookEase = 1 - Math.exp(-dt * 14);
+  const yawDelta = Math.atan2(
+    Math.sin(walk.yawTarget - walk.yaw),
+    Math.cos(walk.yawTarget - walk.yaw),
+  );
+  walk.yaw += yawDelta * lookEase;
+  walk.pitch += (walk.pitchTarget - walk.pitch) * lookEase;
   let fwd = 0;
   let strafe = 0;
   if (walk.keys.has('w') || walk.keys.has('arrowup')) fwd += 1;
   if (walk.keys.has('s') || walk.keys.has('arrowdown')) fwd -= 1;
-  if (walk.keys.has('d') || walk.keys.has('arrowright')) strafe += 1;
-  if (walk.keys.has('a') || walk.keys.has('arrowleft')) strafe -= 1;
+  if (walk.keys.has('d')) strafe += 1;
+  if (walk.keys.has('a')) strafe -= 1;
   fwd += walk.joy.y;
   strafe += walk.joy.x;
   const mag = Math.hypot(fwd, strafe);
@@ -679,7 +693,7 @@ window.addEventListener('keydown', (e) => {
     exitWalk();
     return;
   }
-  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
+  if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
     walk.keys.add(k);
     if (k.startsWith('arrow')) e.preventDefault();
   }
@@ -805,8 +819,8 @@ canvas.addEventListener('pointermove', (e) => {
       const dy = e.clientY - walk.lastY;
       walk.lastX = e.clientX;
       walk.lastY = e.clientY;
-      walk.yaw -= dx * 0.0032;
-      walk.pitch = clamp(walk.pitch - dy * 0.0032, -1.15, 1.15);
+      walk.yawTarget -= dx * 0.0032;
+      walk.pitchTarget = clamp(walk.pitchTarget - dy * 0.0032, -1.15, 1.15);
       walk.moved += Math.abs(dx) + Math.abs(dy);
     }
     return;

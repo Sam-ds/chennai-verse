@@ -13,7 +13,7 @@ const ICONS = {
   flat: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="1"/><path d="M8 8h2M14 8h2M8 12h2M14 12h2M10 21v-4h4v4"/></svg>',
 };
 
-export function createMyChennai({ onLookOutside, onToast, onNameChange, onRewardsChange, onShareHome, getHomes, getActiveHome, onChooseHome } = {}) {
+export function createMyChennai({ onLookOutside, onToast, onNameChange, onRewardsChange, onShareHome, getHomes, getActiveHome, onChooseHome, onGoToPin } = {}) {
   const panel = $('my-chennai');
   const room = $('flat-room');
   const checkinBtn = $('mc-checkin');
@@ -231,6 +231,10 @@ export function createMyChennai({ onLookOutside, onToast, onNameChange, onReward
 
   previewBtn.addEventListener('click', () => {
     openRoom(true);
+  });
+
+  $('mc-goto-pin').addEventListener('click', () => {
+    if (onGoToPin) onGoToPin();
   });
 
   $('mc-demo-day').addEventListener('click', () => {

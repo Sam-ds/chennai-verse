@@ -11,7 +11,7 @@ import { createUI } from './ui.js?v=3';
 import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=9';
 import { buildPinLayer } from './pinLayer.js?v=4';
 import { createPinUI } from './pinUI.js?v=7';
-import { createMyChennai } from './myChennai.js?v=4';
+import { createMyChennai } from './myChennai.js?v=5';
 import { createAuthUI } from './authUI.js?v=7';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=6';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=7';
@@ -270,6 +270,7 @@ const myChennai = createMyChennai({
   onNameChange: (name) => landmarks.setFlatName(name),
   onRewardsChange: (unlocked) => landmarks.setRewards(unlocked),
   onShareHome: (share) => shareHome(share),
+  onGoToPin: () => goToMyPin(),
   getHomes: () => landmarks.getHomes(),
   getActiveHome: () => landmarks.getActiveHome().id,
   onChooseHome: (id) => chooseHome(id),
@@ -610,6 +611,18 @@ canvas.addEventListener('pointercancel', () => {
 // ---------------------------------------------------------------------------
 // community pins
 // ---------------------------------------------------------------------------
+function goToMyPin() {
+  const account = getAccount();
+  const mine = pinLayer.all().find((p) => p.mine || (account && p.authorId === account.id));
+  if (myChennai) myChennai.closePanel();
+  if (!mine) {
+    ui.toast('You haven’t dropped a pin yet — tap “Drop a pin” to add one.');
+    return;
+  }
+  openPin(mine.id);
+  track('goto_my_pin');
+}
+
 function requestPinPlacement() {
   startPinPlacement();
 }

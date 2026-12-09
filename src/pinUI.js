@@ -1,6 +1,7 @@
 import {
   PIN_TEMPLATES, PIN_TIMES_KEY, templateFor, timeAgo,
 } from './pins.js';
+import { getAccount } from './account.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 
@@ -268,6 +269,23 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
     }
     $('pc-zone').textContent = pin.zone || 'Chennai';
     $('pc-time').textContent = timeAgo(pin.createdAt);
+    const account = getAccount();
+    const mine = !!pin.mine || !!(account && pin.authorId === account.id);
+    const pinBtn = $('pc-pin');
+    const shareBtn = $('pc-share');
+    if (mine) {
+      pinBtn.textContent = 'Move pin';
+      pinBtn.classList.remove('primary');
+      pinBtn.classList.add('ghost');
+      shareBtn.classList.remove('ghost');
+      shareBtn.classList.add('primary');
+    } else {
+      pinBtn.textContent = 'Pin yourself';
+      pinBtn.classList.remove('ghost');
+      pinBtn.classList.add('primary');
+      shareBtn.classList.remove('primary');
+      shareBtn.classList.add('ghost');
+    }
     card.hidden = false;
     card.classList.remove('pop');
     void card.offsetWidth;

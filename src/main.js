@@ -10,7 +10,7 @@ import { buildBillboards } from './billboards.js';
 import { createUI } from './ui.js?v=3';
 import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=8';
 import { buildPinLayer } from './pinLayer.js?v=4';
-import { createPinUI } from './pinUI.js?v=6';
+import { createPinUI } from './pinUI.js?v=7';
 import { createMyChennai } from './myChennai.js?v=4';
 import { createAuthUI } from './authUI.js?v=7';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=6';
@@ -680,6 +680,7 @@ function openPin(id) {
 function postPin(pin) {
   const account = getAccount();
   const active = pinUI.activePin ? pinUI.activePin() : null;
+  pin.mine = true;
 
   // one pin per person: drop the previous one first
   if (account) {

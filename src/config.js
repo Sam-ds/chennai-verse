@@ -390,10 +390,10 @@ export const STYLE_CONFIG = {
 // ---------------------------------------------------------------------------
 export const THEME = {
   day: {
-    skyTop: '#8fc8e8',
-    skyMid: '#cfe9f2',
-    skyBottom: '#f4eedd',
-    fog: '#dfe9e4',
+    skyTop: '#3e86b0',
+    skyMid: '#82bdd3',
+    skyBottom: '#d9e5dc',
+    fog: '#c5dadd',
     fogNear: 950,
     fogFar: 2500,
     sun: '#fff0cf',

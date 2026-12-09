@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, shoreX,
-} from './config.js?v=2';
+} from './config.js?v=3';
 import { SLOTS, SLOT_BY_ID } from './ads.js?v=4';
 import { buildCity } from './city.js?v=7';
 import { buildLandmarks } from './landmarks.js?v=15';

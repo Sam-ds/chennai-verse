@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Chennai Pixel City — a million pixels of namma Chennai</title>
+  <meta name="description" content="An interactive 3D billboard grid across Chennai. Reserve a virtual board on Marina Beach, Anna Salai, T. Nagar, OMR and more.">
+  <meta name="theme-color" content="#0b1220">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1220'/%3E%3Crect x='7' y='7' width='7' height='7' fill='%23f4a63b'/%3E%3Crect x='18' y='7' width='7' height='7' fill='%23e4572e'/%3E%3Crect x='7' y='18' width='7' height='7' fill='%232a9d8f'/%3E%3Crect x='18' y='18' width='7' height='7' fill='%23f4efe4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./assets/fonts/fonts.css">
+  <link rel="stylesheet" href="./styles.css?v=16">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "three/addons/": "./vendor/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div class="vignette"></div>
+
+  <header id="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="brand-text">
+        <h1>Chennai Pixel City</h1>
+        <p><span class="ta" lang="ta">சென்னை</span> · A million pixels of namma Chennai</p>
+      </div>
+    </div>
+    <div class="head-right">
+      <div class="stats" aria-label="Grid statistics">
+        <div class="stat">
+          <span id="stat-slots">0 / 32</span>
+          <small>slots reserved</small>
+        </div>
+        <div class="stat">
+          <span id="stat-value">₹0</span>
+          <small>annual boards</small>
+        </div>
+      </div>
+      <button class="btn ghost" id="how-btn" type="button">How it works</button>
+    </div>
+  </header>
+
+  <aside class="panel zones" id="zones" aria-label="Neighbourhoods">
+    <div class="panel-head">
+      <h2>Neighbourhoods</h2>
+      <span>32 boards</span>
+    </div>
+    <div id="zone-list"></div>
+    <button class="overview-link" id="overview-btn" type="button">
+      <span class="ring"></span> Whole city
+    </button>
+  </aside>
+
+  <aside class="panel detail" id="detail" hidden="" aria-live="polite">
+    <button class="icon-btn close" id="detail-close" type="button" aria-label="Close">✕</button>
+    <div class="detail-media">
+      <img id="detail-thumb" alt="Billboard artwork preview">
+      <span class="media-badge" id="detail-badge">Available</span>
+    </div>
+    <div class="detail-body">
+      <div class="eyebrow">
+        <span class="dot" id="detail-dot"></span>
+        <span id="detail-zone">Marina Beach</span>
+        <span class="sep">/</span>
+        <span id="detail-tier">Mega</span>
+      </div>
+      <h2 id="detail-title">Your brand, here</h2>
+      <p class="detail-desc" id="detail-desc"></p>
+      <div class="price-row">
+        <span class="price" id="detail-price">₹75,000</span>
+        <span class="price-sub">/ year</span>
+        <span class="price-strike" id="detail-strike">₹1,50,000 public</span>
+        <span class="size" id="detail-size">26 × 13 ft</span>
+      </div>
+
+      <a class="btn primary" id="detail-visit" target="_blank" rel="noopener" hidden="">Visit sponsor ↗</a>
+      <button class="btn ghost wide" id="detail-share" type="button" hidden="">Download share card</button>
+
+      <form class="claim" id="claim" hidden="">
+        <div class="field">
+          <label for="claim-name">Brand name</label>
+          <input id="claim-name" name="name" maxlength="24" placeholder="Your brand" autocomplete="off" required="">
+        </div>
+        <div class="field">
+          <label for="claim-tagline">Tagline</label>
+          <input id="claim-tagline" name="tagline" maxlength="42" placeholder="One line that sells it" autocomplete="off">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="claim-color">Brand colour</label>
+            <input id="claim-color" name="color" type="color" value="#0e7490">
+          </div>
+          <div class="field">
+            <label for="claim-url">Website</label>
+            <input id="claim-url" name="url" placeholder="brand.in" autocomplete="off">
+          </div>
+        </div>
+        <p class="hint">Live preview — this is exactly how your board renders.</p>
+        <button class="btn primary wide" id="claim-submit" type="submit">Reserve this slot</button>
+        <p class="fine">Demo checkout. Payments and real uploads come in a later phase.</p>
+      </form>
+    </div>
+  </aside>
+
+  <nav class="dock" id="dock" aria-label="View controls">
+    <button class="dock-btn zoom" id="btn-zoom-out" type="button" title="Zoom out (−)" aria-label="Zoom out">−</button>
+    <button class="dock-btn zoom" id="btn-zoom-in" type="button" title="Zoom in (+)" aria-label="Zoom in">+</button>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <button class="dock-btn" id="btn-night" type="button" title="Toggle day / night">🌙 <span>Night</span></button>
+    <button class="dock-btn" id="btn-tour" type="button" title="Fly through every neighbourhood">▶ <span>Tour</span></button>
+    <button class="dock-btn" id="btn-rotate" type="button" title="Slowly orbit the city">↻ <span>Orbit</span></button>
+    <button class="dock-btn active" id="btn-labels" type="button" title="Landmark labels">◎ <span>Labels</span></button>
+    <button class="dock-btn" id="btn-reset" type="button" title="Reset the camera">⟲ <span>Reset</span></button>
+    <button class="dock-btn" id="btn-mychennai" type="button" title="My Chennai · streak &amp; virtual flat">🏠 <span>My Chennai</span></button>
+    <button class="dock-btn" id="btn-account" type="button" title="Account">👤 <span>Join</span></button>
+    <button class="dock-btn pin-cta" id="btn-pin" type="button" title="Drop a community pin">📍 <span>Pin yourself</span></button>
+    <a class="dock-btn cta" href="./" title="Founding 100 offer">★ <span>Founding 100</span></a>
+  </nav>
+
+  <div class="pin-gate" id="pin-gate" hidden>
+    <span class="pin-gate-count" id="gate-count">14 people pinned</span>
+    <span class="pin-gate-copy">Join to see who.</span>
+    <button id="gate-join" type="button">Join</button>
+    <button class="pin-gate-close" id="gate-close" type="button" aria-label="Dismiss">✕</button>
+  </div>
+
+  <div class="pin-hint" id="pin-hint" hidden="">
+    <span><b>Pin mode</b> · click a spot on the map to place your pin</span>
+    <button id="pin-cancel" type="button">Cancel</button>
+  </div>
+
+  <div class="pin-tooltip" id="pin-tooltip" hidden=""></div>
+
+  <div class="pin-modal" id="pin-composer" hidden="">
+    <div class="pin-sheet" role="dialog" aria-modal="true" aria-labelledby="pin-title">
+      <button class="icon-btn close" id="pin-close" type="button" aria-label="Close">✕</button>
+      <p class="eyebrow">Community pin</p>
+      <h2 id="pin-title">Drop a pin.</h2>
+      <p class="pin-location" id="pin-location">📍 Marina Beach</p>
+      <div class="pin-templates" id="pin-templates" aria-label="What are you up to?"></div>
+      <label for="pin-name">Name <span>(optional)</span></label>
+      <input id="pin-name" maxlength="24" placeholder="Your name" autocomplete="off">
+      <label for="pin-note">One line <span>(optional)</span></label>
+      <input id="pin-note" maxlength="80" placeholder="What are you up to?" autocomplete="off">
+      <div class="human-check">
+        <p class="human-title">Human check</p>
+        <div class="slide-track" id="slide-track">
+          <i id="slide-fill"></i>
+          <span class="slide-knob" id="slide-knob">→</span>
+          <span class="slide-label" id="slide-label">Slide to verify</span>
+        </div>
+        <label for="pin-math">What is <b id="pin-math-q">7 + 4</b>?</label>
+        <input id="pin-math" inputmode="numeric" autocomplete="off" placeholder="Answer">
+        <input id="pin-hp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      </div>
+      <button class="btn primary wide" id="pin-post" type="button" disabled="">Post pin</button>
+      <p class="fine" id="pin-status">On-device check. No payment details are collected.</p>
+    </div>
+  </div>
+
+  <aside class="pin-card" id="pin-card" hidden="">
+    <button class="icon-btn close" id="pin-card-close" type="button" aria-label="Close">✕</button>
+    <p class="eyebrow"><span class="dot" id="pc-dot"></span><span id="pc-template">Chilling here</span></p>
+    <div class="pin-head">
+      <img class="pin-avatar" id="pc-avatar" alt="" hidden>
+      <div class="pin-head-copy">
+        <h3 id="pc-name">Arun</h3>
+        <p id="pc-note">Sunset by the lighthouse.</p>
+      </div>
+    </div>
+    <div class="pin-place">
+      <span class="pin-place-pin" aria-hidden="true">📍</span>
+      <span class="pin-place-label">Pinned at</span>
+      <b id="pc-zone">Marina Beach</b>
+      <span id="pc-time">2h ago</span>
+    </div>
+    <div class="pin-actions">
+      <button class="btn ghost" id="pc-share" type="button">Copy link</button>
+      <button class="btn primary" id="pc-pin" type="button">Pin yourself</button>
+    </div>
+  </aside>
+
+  <div class="mc-modal" id="my-chennai" hidden="">
+    <div class="mc-card" role="dialog" aria-modal="true" aria-labelledby="mc-title">
+      <button class="mc-close" id="mc-close" type="button" aria-label="Close">✕</button>
+      <p class="eyebrow">My Chennai</p>
+      <h2 id="mc-title">Your virtual residency.</h2>
+      <p class="mc-sub">Check in daily, keep a streak, unlock a virtual bike, car and flat. No real property, no cash value.</p>
+
+      <div class="mc-streak">
+        <div class="mc-streak-top">
+          <div class="mc-streak-num"><b id="mc-streak">0</b><span>day streak</span></div>
+          <div class="mc-streak-meta"><span>Best <b id="mc-best">0</b></span></div>
+        </div>
+        <div class="mc-dots" id="mc-dots" aria-hidden="true"></div>
+        <button class="btn primary wide" id="mc-checkin" type="button">Check in today</button>
+        <p class="fine" id="mc-checkin-note">One check-in a day. Missing a day resets the streak.</p>
+      </div>
+
+      <p class="mc-next" id="mc-next">Next: virtual bike at day 3.</p>
+
+      <label for="mc-name">Name on the door</label>
+      <input id="mc-name" maxlength="20" placeholder="Your name" autocomplete="off">
+
+      <div class="mc-rewards" id="mc-rewards"></div>
+
+      <p class="mc-next" id="mc-home-label">Your home: Marina Residency · 3B</p>
+      <div class="mc-homes" id="mc-homes" aria-label="Choose your home"></div>
+
+      <div class="mc-actions">
+        <button class="btn ghost" id="mc-visit" type="button" disabled="">Flat unlocks at day 14</button>
+        <button class="btn ghost" id="mc-preview" type="button">Preview the flat</button>
+      </div>
+
+      <details class="mc-demo">
+        <summary>Demo controls</summary>
+        <div class="mc-demo-actions">
+          <button class="btn ghost" id="mc-demo-day" type="button">Add a day</button>
+          <button class="btn ghost" id="mc-reset" type="button">Reset streak</button>
+        </div>
+        <p class="fine">For the preview only. Real check-ins use one per day.</p>
+      </details>
+
+      <p class="fine">Virtual rewards. Not a real flat, car, bike or address.</p>
+    </div>
+  </div>
+
+  <div class="flat-modal" id="flat-room" hidden="">
+    <div class="flat-card" role="dialog" aria-modal="true" aria-labelledby="flat-title">
+      <button class="flat-close" id="flat-close" type="button" aria-label="Close">✕</button>
+      <div class="flat-scene">
+        <div class="flat-window">
+          <img src="./assets/hero-marina.jpg" alt="Chennai outside the flat window">
+          <span class="flat-window-shine"></span>
+        </div>
+        <div class="flat-sill"></div>
+        <div class="flat-sofa"></div>
+        <div class="flat-rug"></div>
+        <div class="flat-plant"><i></i><i></i><i></i></div>
+        <div class="flat-lamp"></div>
+        <div class="flat-shelf"><span></span><span></span><span></span></div>
+        <div class="flat-nameplate" id="flat-name">Your name</div>
+        <div class="flat-stamp">VIRTUAL FLAT</div>
+      </div>
+      <div class="flat-info">
+        <p class="eyebrow" id="flat-eyebrow">Marina Residency · Flat 3B</p>
+        <h2 id="flat-title">Your virtual flat.</h2>
+        <p class="fine" id="flat-streak">Preview · unlocks at day 14</p>
+        <p class="fine" id="flat-note">A virtual flat. Not a real address.</p>
+        <p class="fine flat-garage" id="flat-garage" hidden></p>
+        <div class="flat-actions">
+          <button class="btn primary" id="flat-look" type="button">Look outside</button>
+          <button class="btn ghost" id="flat-share" type="button">Share my home</button>
+          <button class="btn ghost" id="flat-close2" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flat-tooltip" id="flat-tooltip" hidden="">Marina Residency · your window</div>
+
+  <div class="auth-modal" id="signup" hidden="">
+    <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="signup-title">
+      <button class="auth-close" id="signup-close" type="button" aria-label="Close">✕</button>
+      <div id="signup-prompt">
+        <p class="eyebrow">Join the city</p>
+        <h2 id="signup-title">Sign in to see who’s around.</h2>
+        <p class="auth-sub">One tap with Google. Your name and pins are stored, so you can see other people and they can see you.</p>
+        <button class="btn primary wide" id="su-google" type="button">Continue with Google</button>
+        <p class="fine" id="su-status"></p>
+      </div>
+      <div class="auth-account" id="signup-account" hidden="">
+        <img class="auth-avatar" id="su-avatar" alt="" hidden>
+        <p class="fine">Signed in as</p>
+        <b id="su-account-name">You</b>
+        <span id="su-account-email">you@example.com</span>
+        <button class="btn ghost wide" id="su-signout" type="button">Sign out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip" role="status" hidden=""></div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <div class="modal" id="how" hidden="">
+    <div class="modal-card">
+      <button class="icon-btn close" id="how-close" type="button" aria-label="Close">✕</button>
+      <p class="eyebrow"><span class="dot" style="--c:#f4a63b"></span> The grid</p>
+      <h2>Put your brand on Chennai.</h2>
+      <p class="modal-lede">Every glowing board in this city is a virtual, tiered board. Pick a
+        neighbourhood, type your brand, and watch it land on the skyline. This is a preview — no
+        payment is taken.</p>
+      <div class="steps">
+        <div><b>01</b><span>Choose a neighbourhood and orbit down to its boards.</span></div>
+        <div><b>02</b><span>Preview your brand live on the billboard in 3D.</span></div>
+        <div><b>03</b><span>Reserve the slot. Payments get wired in the next phase.</span></div>
+      </div>
+      <div class="tier-list" id="tier-list"></div>
+      <p class="fine">Private preview build — Marina Beach is the first detailed hero.
+        Sponsor artwork, Razorpay/Stripe checkout and Tripo3D landmark models arrive later.</p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="clear-claims" type="button">Clear demo reservations</button>
+        <button class="btn ghost" id="how-done" type="button">Back to the city</button>
+        <a class="btn primary" href="./">Founding offer ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="loader" id="loader">
+    <div class="loader-inner">
+      <div class="mark big" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <h2>Chennai Pixel City</h2>
+      <p>Laying out the grid…</p>
+      <div class="loader-bar"><span></span></div>
+    </div>
+  </div>
+
+  <script src="./vendor/supabase.js"></script>
+  <script type="module" src="./src/main.js?v=29"></script>
+
+
+</body></html>

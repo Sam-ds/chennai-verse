@@ -1,0 +1,1053 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, shoreX,
+} from './config.js';
+import { SLOTS, SLOT_BY_ID } from './ads.js';
+import { buildCity } from './city.js';
+import { buildLandmarks } from './landmarks.js?v=6';
+import { buildBillboards } from './billboards.js';
+import { createUI } from './ui.js?v=2';
+import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=8';
+import { buildPinLayer } from './pinLayer.js?v=3';
+import { createPinUI } from './pinUI.js?v=4';
+import { createMyChennai } from './myChennai.js?v=4';
+import { createAuthUI } from './authUI.js?v=5';
+import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=6';
+import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=7';
+import { track } from './analytics.js';
+import { mulberry32, clamp, lerp, easeInOutCubic } from './utils.js';
+
+const STORE_KEY = 'chennai-pixel-city-claims-v1';
+const BASE_ADVERTISERS = new Map(SLOTS.map((s) => [s.id, s.advertiser]));
+
+// ---------------------------------------------------------------------------
+// saved demo claims
+// ---------------------------------------------------------------------------
+try {
+  const raw = localStorage.getItem(STORE_KEY);
+  if (raw) {
+    const saved = JSON.parse(raw);
+    for (const [id, ad] of Object.entries(saved)) {
+      if (SLOT_BY_ID[id] && ad && ad.name) {
+        SLOT_BY_ID[id].advertiser = { ...ad, key: 'custom' };
+      }
+    }
+  }
+} catch (e) { /* private mode */ }
+
+// ---------------------------------------------------------------------------
+// renderer / scene / camera
+// ---------------------------------------------------------------------------
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  powerPreference: 'high-performance',
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = THEME.day.exposure;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(THEME.day.skyBottom);
+scene.fog = new THREE.Fog(THEME.day.fog, THEME.day.fogNear, THEME.day.fogFar);
+
+const camera = new THREE.PerspectiveCamera(
+  42,
+  window.innerWidth / window.innerHeight,
+  1,
+  7000,
+);
+camera.position.set(900, 820, 1180);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 0, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.rotateSpeed = 0.62;
+controls.zoomSpeed = 0.9;
+controls.panSpeed = 0.8;
+controls.minDistance = 55;
+controls.maxDistance = 1300;
+controls.maxPolarAngle = Math.PI * 0.465;
+controls.minPolarAngle = 0.1;
+controls.autoRotateSpeed = 0.32;
+controls.screenSpacePanning = false;
+controls.update();
+
+// ---------------------------------------------------------------------------
+// lights
+// ---------------------------------------------------------------------------
+const hemi = new THREE.HemisphereLight(
+  new THREE.Color(THEME.day.hemiSky),
+  new THREE.Color(THEME.day.hemiGround),
+  THEME.day.hemiI,
+);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(new THREE.Color(THEME.day.sun), THEME.day.sunI);
+sun.position.set(...THEME.day.sunPos);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -680;
+sun.shadow.camera.right = 680;
+sun.shadow.camera.top = 680;
+sun.shadow.camera.bottom = -680;
+sun.shadow.camera.near = 40;
+sun.shadow.camera.far = 2400;
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.9;
+scene.add(sun);
+scene.add(sun.target);
+
+const fill = new THREE.DirectionalLight(new THREE.Color(THEME.day.fill), THEME.day.fillI);
+fill.position.set(-420, 320, -260);
+scene.add(fill);
+
+// ---------------------------------------------------------------------------
+// sky + stars
+// ---------------------------------------------------------------------------
+const skyUniforms = {
+  uTop: { value: new THREE.Color(THEME.day.skyTop) },
+  uMid: { value: new THREE.Color(THEME.day.skyMid) },
+  uBottom: { value: new THREE.Color(THEME.day.skyBottom) },
+};
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(3200, 32, 20),
+  new THREE.ShaderMaterial({
+    uniforms: skyUniforms,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    vertexShader: /* glsl */`
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */`
+      uniform vec3 uTop;
+      uniform vec3 uMid;
+      uniform vec3 uBottom;
+      varying vec3 vDir;
+      void main() {
+        float h = vDir.y;
+        vec3 col = mix(uBottom, uMid, smoothstep(-0.06, 0.3, h));
+        col = mix(col, uTop, smoothstep(0.22, 0.92, h));
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  }),
+);
+sky.renderOrder = -10;
+scene.add(sky);
+
+const starRnd = mulberry32(12345);
+const starPos = [];
+for (let i = 0; i < 700; i++) {
+  const a = starRnd() * Math.PI * 2;
+  const y = 0.1 + starRnd() * 0.88;
+  const r = Math.sqrt(1 - y * y);
+  starPos.push(Math.cos(a) * r * 2700, y * 2700, Math.sin(a) * r * 2700);
+}
+const starsGeo = new THREE.BufferGeometry();
+starsGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+const starsMat = new THREE.PointsMaterial({
+  color: new THREE.Color('#d9e7ff'),
+  size: 2.1,
+  sizeAttenuation: false,
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+  fog: false,
+  toneMapped: false,
+});
+const stars = new THREE.Points(starsGeo, starsMat);
+scene.add(stars);
+
+// ---------------------------------------------------------------------------
+// world
+// ---------------------------------------------------------------------------
+const city = buildCity(scene);
+const landmarks = buildLandmarks(scene);
+const billboards = buildBillboards(scene, SLOTS);
+const pinLayer = buildPinLayer(scene, loadPins());
+let pinsVisible = isSignedIn();
+pinLayer.group.visible = true;
+pinLayer.setOthersVisible(pinsVisible);
+const sessionPins = [];
+
+async function refreshPins() {
+  const list = await fetchPins();
+  for (const p of list) pinLayer.add(p);
+  const count = pinLayer.all().length;
+  const gc = document.getElementById('gate-count');
+  if (gc) gc.textContent = `${count} ${count === 1 ? 'person' : 'people'} pinned`;
+}
+
+function persistSessionPins() {
+  if (!sessionPins.length) return;
+  const account = getAccount();
+  if (!account) return;
+  for (const pin of sessionPins) {
+    pin.authorId = account.id;
+    pin.authorName = account.name;
+    savePin(pin).catch(() => {});
+  }
+  sessionPins.length = 0;
+  ui.toast('Your session pins are saved and now visible to others.');
+}
+
+// Canvas artwork uses Archivo; re-render once the webfont is ready.
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => {
+    if (!selectedId) {
+      for (const item of billboards.itemsList()) billboards.drawSlot(item.slot);
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// ui
+// ---------------------------------------------------------------------------
+let ui;
+const handlers = {
+  getBillboardItem: (id) => billboards.items.get(id),
+  onZone: (id) => viewZone(id),
+  onOverview: () => viewZone('overview'),
+  onNight: (on) => { nightTarget = on ? 1 : 0; },
+  onTour: (on) => setTour(on),
+  onRotate: (on) => { rotateOn = on; },
+  onLabels: (on) => { landmarks.labels.visible = on; },
+  onReset: () => viewZone('overview', 1.6),
+  onPreview: (data) => previewAd(data),
+  onClaim: (slot, data) => claimSlot(slot, data),
+  onShareCard: (slot) => shareBoard(slot),
+  onClose: (slot) => closeSlot(slot),
+  onClearClaims: () => clearClaims(),
+};
+
+ui = createUI({ zones: ZONES, slots: SLOTS, tiers: TIERS, handlers });
+
+const pinUI = createPinUI({
+  onPost: (pin) => postPin(pin),
+  onShare: (pin) => sharePin(pin),
+  onRequestPlacement: () => requestPinPlacement(),
+  onCancelPlacement: () => stopPinPlacement(),
+  onToast: (msg) => ui.toast(msg),
+});
+
+const HOME_KEY = 'chennai-pixel-city-home-v1';
+function loadHomeChoice() {
+  try { return localStorage.getItem(HOME_KEY) || ''; } catch (e) { return ''; }
+}
+function saveHomeChoice(id) {
+  try { localStorage.setItem(HOME_KEY, id); } catch (e) { /* ignore */ }
+}
+function chooseHome(id) {
+  if (!landmarks.setActiveHome(id)) return;
+  saveHomeChoice(id);
+  saveHome(id);
+  const h = landmarks.getActiveHome();
+  myChennai.setHomeInfo({ label: h.name, flat: h.flat });
+  myChennai.refresh();
+  lookOutsideFlat();
+  ui.toast(`Home set: ${h.name} · ${h.flat}`);
+  track('home_choose', { id });
+}
+
+const myChennai = createMyChennai({
+  onLookOutside: () => lookOutsideFlat(),
+  onToast: (msg) => ui.toast(msg),
+  onNameChange: (name) => landmarks.setFlatName(name),
+  onRewardsChange: (unlocked) => landmarks.setRewards(unlocked),
+  onShareHome: (share) => shareHome(share),
+  getHomes: () => landmarks.getHomes(),
+  getActiveHome: () => landmarks.getActiveHome().id,
+  onChooseHome: (id) => chooseHome(id),
+});
+const savedHome = loadHomeChoice();
+if (savedHome) landmarks.setActiveHome(savedHome);
+{
+  const h = landmarks.getActiveHome();
+  myChennai.setHomeInfo({ label: h.name, flat: h.flat });
+}
+myChennai.refresh();
+
+let pendingPinId = null;
+const authUI = createAuthUI({
+  getPinCount: () => pinLayer.all().length,
+  onAuthChange: (signedIn) => {
+    pinsVisible = signedIn;
+    pinLayer.group.visible = true;
+    pinLayer.setOthersVisible(signedIn);
+    if (signedIn) {
+      persistSessionPins();
+      refreshPins();
+    }
+    if (!signedIn) {
+      stopPinPlacement();
+      pinUI.closeComposer();
+      pinUI.hideCard();
+      pinUI.hideTooltip();
+    }
+  },
+  onAfterSignup: (reason) => {
+    if (reason === 'pin') startPinPlacement();
+    if (reason === 'pin-link' && pendingPinId) {
+      const id = pendingPinId;
+      pendingPinId = null;
+      openPin(id);
+    }
+  },
+  onToast: (msg) => ui.toast(msg),
+});
+
+initAuth().then((account) => {
+  if (account && account.homeId && !loadHomeChoice()) {
+    landmarks.setActiveHome(account.homeId);
+    const h = landmarks.getActiveHome();
+    myChennai.setHomeInfo({ label: h.name, flat: h.flat });
+    myChennai.refresh();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// theme blending
+// ---------------------------------------------------------------------------
+let nightFactor = 0;
+let nightTarget = 0;
+let rotateOn = false;
+let tourOn = false;
+let tourTimer = 0;
+let tourIndex = 0;
+let activeView = 'marina';
+
+const dayC = {
+  skyTop: new THREE.Color(THEME.day.skyTop),
+  skyMid: new THREE.Color(THEME.day.skyMid),
+  skyBottom: new THREE.Color(THEME.day.skyBottom),
+  fog: new THREE.Color(THEME.day.fog),
+  sun: new THREE.Color(THEME.day.sun),
+  hemiSky: new THREE.Color(THEME.day.hemiSky),
+  hemiGround: new THREE.Color(THEME.day.hemiGround),
+  fill: new THREE.Color(THEME.day.fill),
+};
+const nightC = {
+  skyTop: new THREE.Color(THEME.night.skyTop),
+  skyMid: new THREE.Color(THEME.night.skyMid),
+  skyBottom: new THREE.Color(THEME.night.skyBottom),
+  fog: new THREE.Color(THEME.night.fog),
+  sun: new THREE.Color(THEME.night.sun),
+  hemiSky: new THREE.Color(THEME.night.hemiSky),
+  hemiGround: new THREE.Color(THEME.night.hemiGround),
+  fill: new THREE.Color(THEME.night.fill),
+};
+const daySunPos = new THREE.Vector3(...THEME.day.sunPos);
+const nightSunPos = new THREE.Vector3(...THEME.night.sunPos);
+
+function applyTheme(f) {
+  skyUniforms.uTop.value.copy(dayC.skyTop).lerp(nightC.skyTop, f);
+  skyUniforms.uMid.value.copy(dayC.skyMid).lerp(nightC.skyMid, f);
+  skyUniforms.uBottom.value.copy(dayC.skyBottom).lerp(nightC.skyBottom, f);
+
+  scene.fog.color.copy(dayC.fog).lerp(nightC.fog, f);
+  scene.fog.near = lerp(THEME.day.fogNear, THEME.night.fogNear, f);
+  scene.fog.far = lerp(THEME.day.fogFar, THEME.night.fogFar, f);
+  scene.background.copy(scene.fog.color);
+
+  sun.color.copy(dayC.sun).lerp(nightC.sun, f);
+  sun.intensity = lerp(THEME.day.sunI, THEME.night.sunI, f);
+  sun.position.lerpVectors(daySunPos, nightSunPos, f);
+
+  hemi.color.copy(dayC.hemiSky).lerp(nightC.hemiSky, f);
+  hemi.groundColor.copy(dayC.hemiGround).lerp(nightC.hemiGround, f);
+  hemi.intensity = lerp(THEME.day.hemiI, THEME.night.hemiI, f);
+
+  fill.color.copy(dayC.fill).lerp(nightC.fill, f);
+  fill.intensity = lerp(THEME.day.fillI, THEME.night.fillI, f);
+
+  renderer.toneMappingExposure = lerp(THEME.day.exposure, THEME.night.exposure, f);
+  starsMat.opacity = f * 0.9;
+
+  city.setNight(f);
+  landmarks.setNight(f);
+  billboards.setNight(f);
+  document.body.classList.toggle('night', f > 0.55);
+}
+
+applyTheme(0);
+
+// ---------------------------------------------------------------------------
+// camera flights
+// ---------------------------------------------------------------------------
+const flight = {
+  active: false,
+  t: 0,
+  dur: 1,
+  fromPos: new THREE.Vector3(),
+  toPos: new THREE.Vector3(),
+  fromTarget: new THREE.Vector3(),
+  toTarget: new THREE.Vector3(),
+};
+
+function flyTo(pos, target, dur = 1.7) {
+  flight.fromPos.copy(camera.position);
+  flight.fromTarget.copy(controls.target);
+  flight.toPos.set(pos[0], pos[1], pos[2]);
+  flight.toTarget.set(target[0], target[1], target[2]);
+  flight.t = 0;
+  flight.dur = dur;
+  flight.active = true;
+  controls.enabled = false;
+}
+
+// ---------------------------------------------------------------------------
+// +/- zoom buttons (and + / - keys)
+// ---------------------------------------------------------------------------
+let zoomTarget = null;
+
+function zoomBy(factor) {
+  const offset = camera.position.clone().sub(controls.target);
+  const distance = offset.length();
+  const base = zoomTarget != null ? zoomTarget : distance;
+  zoomTarget = clamp(base * factor, controls.minDistance, controls.maxDistance);
+}
+
+const zoomInBtn = document.getElementById('btn-zoom-in');
+const zoomOutBtn = document.getElementById('btn-zoom-out');
+if (zoomInBtn) zoomInBtn.addEventListener('click', () => zoomBy(0.78));
+if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => zoomBy(1.28));
+
+controls.addEventListener('start', () => { zoomTarget = null; });
+
+window.addEventListener('keydown', (e) => {
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.key === '+' || e.key === '=') {
+    e.preventDefault();
+    zoomBy(0.8);
+  } else if (e.key === '-' || e.key === '_') {
+    e.preventDefault();
+    zoomBy(1.25);
+  }
+});
+
+function viewZone(id, dur = 1.7) {
+  const preset = id === 'overview' ? OVERVIEW_CAMERA : ZONE_BY_ID[id] && ZONE_BY_ID[id].camera;
+  if (!preset) return;
+  (window.__log = window.__log || []).push({ fn: 'view', id, t: performance.now() });
+  activeView = id;
+  ui.setActiveZone(id);
+  flyTo(preset.pos, preset.target, dur);
+  if (window.__chennai) track('view_zone', { zone: id });
+}
+function setTour(on) {
+  tourOn = on;
+  if (on) {
+    const order = ['overview', ...ZONES.map((z) => z.id)];
+    tourIndex = Math.max(0, order.indexOf(activeView));
+    tourTimer = 0;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// selection / hover
+// ---------------------------------------------------------------------------
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2(0, 0);
+const mouse = { x: 0, y: 0, inside: false };
+const flatTooltip = document.getElementById('flat-tooltip');
+if (flatTooltip) flatTooltip.textContent = 'Your home · Marina Residency 3B';
+let hoverId = null;
+let hoverPinId = null;
+let hoverFlat = false;
+let selectedId = null;
+let lastPreviewName = '';
+let pinMode = false;
+let downPos = { x: 0, y: 0 };
+
+canvas.addEventListener('pointermove', (e) => {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+  mouse.inside = true;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  if (hoverFlat && flatTooltip) {
+    flatTooltip.style.left = `${e.clientX}px`;
+    flatTooltip.style.top = `${e.clientY - 14}px`;
+  } else if (hoverPinId) {
+    const pin = pinLayer.find(hoverPinId);
+    if (pin) pinUI.showTooltip(pin, e.clientX, e.clientY - 14);
+  } else if (hoverId) {
+    ui.showTooltip(SLOT_BY_ID[hoverId], e.clientX, e.clientY - 18);
+  }
+});
+
+canvas.addEventListener('pointerleave', () => {
+  mouse.inside = false;
+  hoverId = null;
+  hoverPinId = null;
+  hoverFlat = false;
+  billboards.setHover(null);
+  pinLayer.setHover(null);
+  ui.hideTooltip();
+  pinUI.hideTooltip();
+  if (flatTooltip) flatTooltip.hidden = true;
+});
+
+canvas.addEventListener('pointerdown', (e) => {
+  downPos = { x: e.clientX, y: e.clientY };
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+  if (moved > 7) return;
+  if (pinMode) {
+    placePinAt(e.clientX, e.clientY);
+    return;
+  }
+  if (hoverFlat) {
+    myChennai.openFlat();
+    return;
+  }
+  if (hoverPinId) {
+    openPin(hoverPinId);
+    return;
+  }
+  if (hoverId) {
+    selectSlot(SLOT_BY_ID[hoverId]);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// community pins
+// ---------------------------------------------------------------------------
+function requestPinPlacement() {
+  startPinPlacement();
+}
+
+function startPinPlacement() {
+  pinMode = true;
+  pinUI.hideCard();
+  if (ui) ui.hideSlot();
+  pinUI.showHint();
+  document.body.classList.add('pin-placing');
+  track('pin_mode_start');
+}
+
+function stopPinPlacement() {
+  pinMode = false;
+  pinUI.hideHint();
+  document.body.classList.remove('pin-placing');
+}
+
+function placePinAt(clientX, clientY) {
+  pointer.x = (clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+  camera.updateMatrixWorld();
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObject(city.land, false);
+  if (!hits.length) {
+    ui.toast('Pick a spot on land inside the city.');
+    return;
+  }
+  const p = hits[0].point;
+  const x = p.x;
+  const z = p.z;
+  if (x < -540 || z < -430 || z > 440 || x > shoreX(z) - 3) {
+    ui.toast('Pick a spot on land inside the city.');
+    return;
+  }
+  stopPinPlacement();
+  pinUI.openComposer({ x, z, zone: zoneForPoint(x, z) });
+  track('pin_place', { x: Math.round(x), z: Math.round(z) });
+}
+
+function openPin(id) {
+  const pin = pinLayer.find(id);
+  if (!pin) return;
+  if (ui) ui.hideSlot();
+  pinUI.openCard(pin);
+  const p = pinLayer.getPosition(id);
+  if (p) {
+    const narrow = window.innerWidth < 1020;
+    const camPos = new THREE.Vector3(
+      pin.x + (narrow ? 40 : 46),
+      narrow ? 52 : 58,
+      pin.z + (narrow ? 48 : 56),
+    );
+    flyTo([camPos.x, camPos.y, camPos.z], [pin.x, 10, pin.z], 1.25);
+  }
+  track('pin_open', { template: pin.template, zone: pin.zone });
+}
+
+function postPin(pin) {
+  const account = getAccount();
+  const active = pinUI.activePin ? pinUI.activePin() : null;
+
+  // one pin per person: drop the previous one first
+  if (account) {
+    pin.authorId = account.id;
+    pin.authorName = account.name;
+    pin.avatarUrl = account.avatar || '';
+    for (const old of pinLayer.all().filter((p) => p.authorId === account.id)) {
+      pinLayer.remove(old.id);
+      if (active && active.id === old.id) pinUI.hideCard();
+    }
+    savePin(pin).catch(() => {});
+  } else {
+    for (const old of sessionPins.slice()) {
+      pinLayer.remove(old.id);
+      if (active && active.id === old.id) pinUI.hideCard();
+    }
+    sessionPins.length = 0;
+    sessionPins.push(pin);
+  }
+
+  pinLayer.add(pin);
+  pinLayer.markMine(pin.id);
+  track('pin_post', { template: pin.template, zone: pin.zone, signedIn: !!account });
+  if (account) ui.toast('Pin moved. Copy its link and send it to a friend.');
+  else ui.toast('Pin added for this session. Sign in to save it for others.');
+  openPin(pin.id);
+}
+
+function lookOutsideFlat() {
+  const p = landmarks.flatWindowPos;
+  if (!p) return;
+  const camPos = new THREE.Vector3(p.x + 34, p.y + 14, p.z + 58);
+  flyTo([camPos.x, camPos.y, camPos.z], [p.x, p.y - 2, p.z], 1.3);
+  track('flat_look_outside_view');
+}
+
+function sharePin(pin) {
+  const query = new URLSearchParams({
+    pin: pin.id,
+    t: pin.template,
+    n: pin.name || '',
+    note: pin.note || '',
+    px: String(pin.x),
+    pz: String(pin.z),
+    pzone: pin.zone || '',
+    av: pin.avatarUrl || '',
+    ts: String(pin.createdAt || Date.now()),
+  });
+  const url = `${window.location.origin}${window.location.pathname}?${query.toString()}`;
+  const done = () => {
+    ui.toast('Pin link copied. Send it to a friend.');
+    track('pin_share', { template: pin.template, zone: pin.zone });
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => {
+      window.prompt('Copy this pin link', url);
+    });
+  } else {
+    window.prompt('Copy this pin link', url);
+  }
+}
+
+function shareHome(share) {
+  const info = share || (myChennai.getHomeShare && myChennai.getHomeShare()) || {};
+  const active = landmarks.getActiveHome ? landmarks.getActiveHome() : null;
+  const query = new URLSearchParams({ home: '1' });
+  if (info.name) query.set('n', info.name);
+  if (active && active.id) query.set('h', active.id);
+  if (info.bike) query.set('bike', '1');
+  if (info.car) query.set('car', '1');
+  const url = `${window.location.origin}${window.location.pathname}?${query.toString()}`;
+  const done = () => {
+    ui.toast('Home link copied. Send it to a friend.');
+    track('home_share', { named: !!info.name, bike: !!info.bike, car: !!info.car });
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => {
+      window.prompt('Copy this home link', url);
+    });
+  } else {
+    window.prompt('Copy this home link', url);
+  }
+}
+
+function selectSlot(slot) {
+  if (!slot) return;
+  if (pinUI) {
+    pinUI.hideCard();
+    pinUI.hideTooltip();
+  }
+  (window.__log = window.__log || []).push({ fn: 'select', id: slot.id, t: performance.now() });
+  track('open_board', { slot: slot.id, tier: slot.tier, zone: slot.zoneId, claimed: !!slot.advertiser });
+  if (selectedId && selectedId !== slot.id) {
+    const prev = SLOT_BY_ID[selectedId];
+    if (prev) billboards.drawSlot(prev);
+  }
+  selectedId = slot.id;
+  ui.showSlot(slot);
+
+  const p = billboards.getScreenPosition(slot.id);
+  const n = billboards.getNormal(slot.id);
+  if (p && n) {
+    const narrow = window.innerWidth < 1020;
+    const dist = narrow ? 118 : 84;
+    const camPos = p.clone()
+      .add(n.multiplyScalar(dist))
+      .add(new THREE.Vector3(0, narrow ? 36 : 26, 0));
+    flyTo([camPos.x, camPos.y, camPos.z], [p.x, p.y - (narrow ? 16 : 0), p.z], 1.25);
+  }
+}
+
+function closeSlot(slot) {
+  selectedId = null;
+  if (slot) billboards.drawSlot(slot);
+}
+
+// ---------------------------------------------------------------------------
+// claims + live preview
+// ---------------------------------------------------------------------------
+function previewAd(data) {
+  if (!selectedId) return;
+  const slot = SLOT_BY_ID[selectedId];
+  if (!slot || slot.advertiser) return;
+  const ad = data.name
+    ? {
+        name: data.name,
+        tagline: data.tagline || 'Your tagline here.',
+        color: data.color || '#0e7490',
+        url: data.url,
+        domain: data.url,
+        key: 'preview',
+      }
+    : null;
+  billboards.drawSlot(slot, ad);
+  if (ad && ad.name !== lastPreviewName) {
+    lastPreviewName = ad.name;
+    track('preview_brand', { slot: slot.id, tier: slot.tier, zone: slot.zoneId });
+  }
+  if (ui) ui.setThumb(billboards.items.get(slot.id).texObj.canvas.toDataURL('image/jpeg', 0.85));
+}
+
+function saveClaims() {
+  const custom = {};
+  for (const s of SLOTS) {
+    if (s.advertiser && s.advertiser.key === 'custom') {
+      const { name, tagline, color, url, domain } = s.advertiser;
+      custom[s.id] = { name, tagline, color, url, domain };
+    }
+  }
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(custom));
+  } catch (e) { /* ignore */ }
+}
+
+function claimSlot(slot, data) {
+  const rawUrl = (data.url || '').trim();
+  const url = rawUrl
+    ? (/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`)
+    : 'https://example.com';
+  const domain = rawUrl.replace(/^https?:\/\//i, '').replace(/\/.*$/, '') || 'yourbrand.in';
+  slot.advertiser = {
+    name: data.name,
+    tagline: data.tagline || 'A new board on the Chennai grid.',
+    color: data.color || '#0e7490',
+    url,
+    domain,
+    key: 'custom',
+  };
+  billboards.drawSlot(slot);
+  saveClaims();
+  ui.updateStats();
+  ui.setActiveZone(activeView);
+  track('reserve_demo', {
+    slot: slot.id,
+    tier: slot.tier,
+    zone: slot.zoneId,
+    value: slot.price,
+    brand: slot.advertiser.name,
+  });
+}
+
+function shareBoard(slot) {
+  if (!slot || !slot.advertiser) return;
+  const item = billboards.items.get(slot.id);
+  if (!item) return;
+  const zone = ZONE_BY_ID[slot.zoneId];
+  const tier = TIERS[slot.tier];
+  const canvas = buildShareCard(item.texObj.canvas, slot.advertiser, {
+    zoneName: zone ? zone.name : 'Chennai',
+    tierLabel: tier.label,
+    tierColor: tier.color,
+  });
+  downloadCanvas(canvas, `${slugify(slot.advertiser.name)}-chennai-board.png`);
+  track('share_card', { slot: slot.id, tier: slot.tier });
+  ui.toast('Share card downloaded — post it and tag us.');
+}
+
+function clearClaims() {
+  for (const s of SLOTS) {
+    s.advertiser = BASE_ADVERTISERS.get(s.id);
+    billboards.drawSlot(s);
+  }
+  try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+  selectedId = null;
+  ui.updateStats();
+  ui.toast('Demo reservations cleared. Original sponsors restored.');
+}
+
+// ---------------------------------------------------------------------------
+// render loop
+// ---------------------------------------------------------------------------
+const clock = new THREE.Clock();
+let elapsed = 0;
+let firstFrame = true;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  // theme blend
+  if (Math.abs(nightFactor - nightTarget) > 0.0005) {
+    nightFactor += (nightTarget - nightFactor) * Math.min(1, dt * 3.6);
+    if (Math.abs(nightFactor - nightTarget) < 0.003) nightFactor = nightTarget;
+    applyTheme(nightFactor);
+  }
+
+  city.update(elapsed);
+  landmarks.update(elapsed);
+  billboards.update(elapsed);
+  pinLayer.update(elapsed);
+  stars.rotation.y = elapsed * 0.0035;
+
+  // camera flight
+  if (flight.active) {
+    flight.t += dt / flight.dur;
+    const t = clamp(flight.t, 0, 1);
+    const e = easeInOutCubic(t);
+    camera.position.lerpVectors(flight.fromPos, flight.toPos, e);
+    controls.target.lerpVectors(flight.fromTarget, flight.toTarget, e);
+    camera.lookAt(controls.target);
+    if (t >= 1) {
+      flight.active = false;
+      controls.enabled = true;
+      controls.update();
+    }
+  } else {
+    controls.autoRotate = rotateOn;
+    if (zoomTarget != null) {
+      const offset = camera.position.clone().sub(controls.target);
+      const distance = offset.length();
+      const next = lerp(distance, zoomTarget, Math.min(1, dt * 9));
+      if (Math.abs(next - zoomTarget) < 0.6) {
+        offset.setLength(zoomTarget);
+        zoomTarget = null;
+      } else {
+        offset.setLength(next);
+      }
+      camera.position.copy(controls.target).add(offset);
+    }
+    controls.update();
+  }
+
+  // tour
+  if (tourOn && !flight.active) {
+    tourTimer += dt;
+    if (tourTimer > 7.5) {
+      tourTimer = 0;
+      const order = ['overview', ...ZONES.map((z) => z.id)];
+      tourIndex = (tourIndex + 1) % order.length;
+      viewZone(order[tourIndex], 2.2);
+    }
+  }
+
+  // hover raycast
+  if (mouse.inside) {
+    camera.updateMatrixWorld();
+    raycaster.setFromCamera(pointer, camera);
+    const boardHits = raycaster.intersectObjects(billboards.hits, false);
+    const pinHits = raycaster.intersectObjects(pinLayer.visibleHits(), false);
+    const flatHits = landmarks.flatTargets
+      ? raycaster.intersectObjects(landmarks.flatTargets, false)
+      : [];
+    const board = boardHits[0];
+    const pin = pinHits[0];
+    const flat = flatHits[0];
+    let boardId = null;
+    let pinId = null;
+    let flatHovered = false;
+
+    if (flat && (!board || flat.distance < board.distance) && (!pin || flat.distance < pin.distance)) {
+      flatHovered = true;
+    } else if (board && (!pin || board.distance <= pin.distance)) {
+      boardId = board.object.userData.billboardId;
+    } else if (pin) {
+      pinId = pin.object.userData.pinId;
+    }
+
+    if (flatHovered !== hoverFlat) {
+      hoverFlat = flatHovered;
+      if (flatTooltip) flatTooltip.hidden = !flatHovered;
+    }
+    if (hoverFlat && flatTooltip) {
+      flatTooltip.style.left = `${mouse.x}px`;
+      flatTooltip.style.top = `${mouse.y - 14}px`;
+    }
+
+    if (pinId !== hoverPinId) {
+      hoverPinId = pinId;
+      pinLayer.setHover(pinId);
+      if (pinId) {
+        const found = pinLayer.find(pinId);
+        if (found) pinUI.showTooltip(found, mouse.x, mouse.y - 14);
+      } else {
+        pinUI.hideTooltip();
+      }
+    }
+    if (boardId !== hoverId) {
+      hoverId = boardId;
+      billboards.setHover(boardId);
+      if (boardId) ui.showTooltip(SLOT_BY_ID[boardId], mouse.x, mouse.y - 18);
+      else ui.hideTooltip();
+    }
+    if (pinId) ui.hideTooltip();
+  }
+
+  renderer.render(scene, camera);
+
+  if (firstFrame) {
+    firstFrame = false;
+    setTimeout(() => ui.hideLoader(), 650);
+  }
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+});
+
+// ---------------------------------------------------------------------------
+// boot
+// ---------------------------------------------------------------------------
+const params = new URLSearchParams(window.location.search);
+const requested = params.get('zone');
+const initialView = (requested === 'overview' || (requested && ZONE_BY_ID[requested]))
+  ? requested
+  : 'marina';
+
+ui.setActiveZone(initialView);
+applyTheme(0);
+viewZone(initialView, 3.2);
+animate();
+track('view_city', {
+  view: initialView,
+  width: window.innerWidth,
+  height: window.innerHeight,
+});
+
+// expose a tiny bit for debugging / screenshots
+window.__chennai = {
+  scene,
+  camera,
+  renderer,
+  controls,
+  billboards,
+  city,
+  landmarks,
+  pins: pinLayer,
+  pinUI,
+  myChennai,
+  authUI,
+  openPin: (id) => openPin(id),
+  openFlat: () => myChennai.openFlat(),
+  raycastAt: (x, y) => {
+    const ndc = new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const flat = raycaster.intersectObjects(landmarks.flatTargets || [landmarks.flatWindow], false)[0];
+    const board = raycaster.intersectObjects(billboards.hits, false)[0];
+    const pin = raycaster.intersectObjects(pinLayer.visibleHits(), false)[0];
+    return {
+      flat: flat ? +flat.distance.toFixed(2) : null,
+      board: board ? +board.distance.toFixed(2) : null,
+      pin: pin ? +pin.distance.toFixed(2) : null,
+    };
+  },
+  startPinMode: () => requestPinPlacement(),
+  getPins: () => pinLayer.all(),
+  getFlight: () => ({
+    active: flight.active,
+    t: flight.t,
+    toPos: flight.toPos.toArray(),
+    toTarget: flight.toTarget.toArray(),
+  }),
+  getState: () => ({ selectedId, hoverId, activeView, tourOn, rotateOn, nightFactor, pinMode }),
+  openSlot: (id) => selectSlot(SLOT_BY_ID[id]),
+  zoom: (factor) => zoomBy(factor),
+  setView: (id) => viewZone(id, 0.01),
+  setNight: (on) => {
+    nightTarget = on ? 1 : 0;
+    nightFactor = nightTarget;
+    applyTheme(nightFactor);
+    ui.setNightUI(on);
+  },
+};
+
+// deep links: ?pin=<id> focuses a pin; ?mode=pin opens placement mode.
+const pinParam = params.get('pin');
+const modeParam = params.get('mode');
+if (pinParam) {
+  let pin = pinLayer.find(pinParam);
+  if (!pin) {
+    const template = templateFor(params.get('t') || 'chilling');
+    const rawX = Number(params.get('px'));
+    const rawZ = Number(params.get('pz'));
+    const x = Number.isFinite(rawX) && rawX > -600 && rawX < 460 ? rawX : 250;
+    const z = Number.isFinite(rawZ) && rawZ > -500 && rawZ < 500 ? rawZ : 100;
+    pin = {
+      id: pinParam,
+      template: template.id,
+      name: (params.get('n') || 'Anonymous').slice(0, 24),
+      note: (params.get('note') || '').slice(0, 80),
+      avatarUrl: (params.get('av') || '').slice(0, 500),
+      x,
+      z,
+      zone: (params.get('pzone') || zoneForPoint(x, z)).slice(0, 40),
+      createdAt: Number(params.get('ts')) || Date.now(),
+      shared: true,
+    };
+    pinLayer.add(pin);
+    track('pin_shared_open', { template: pin.template, zone: pin.zone });
+  }
+  if (isSignedIn()) {
+    setTimeout(() => openPin(pin.id), 2000);
+  } else {
+    pendingPinId = pin.id;
+    setTimeout(() => authUI.openSignup({ reason: 'pin-link' }), 1600);
+  }
+} else if (modeParam === 'pin') {
+  setTimeout(() => startPinPlacement(), 1600);
+} else if (params.get('join')) {
+  setTimeout(() => authUI.openSignup({ reason: 'join' }), 1600);
+} else if (params.get('home')) {
+  const homeName = (params.get('n') || '').slice(0, 24);
+  const homeId = params.get('h') || '';
+  const homeBike = params.get('bike') === '1';
+  const homeCar = params.get('car') === '1';
+  setTimeout(() => {
+    if (homeId) landmarks.setActiveHome(homeId);
+    const ah = landmarks.getActiveHome();
+    myChennai.setHomeInfo({ label: ah.name, flat: ah.flat });
+    if (homeName) landmarks.setFlatName(homeName);
+    landmarks.setRewards({ bike: homeBike, car: homeCar });
+    lookOutsideFlat();
+    setTimeout(() => myChennai.openSharedHome(homeName), 1100);
+  }, 1600);
+}

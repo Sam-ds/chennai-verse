@@ -3,6 +3,15 @@ import { formatCompactINR, formatINR } from './utils.js';
 
 const $ = (id) => document.getElementById(id);
 
+function safeUrl(value) {
+  try {
+    const url = new URL(String(value || ''), window.location.origin);
+    return (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : '#';
+  } catch (e) {
+    return '#';
+  }
+}
+
 export function createUI({ zones, slots, handlers }) {
   const zoneList = $('zone-list');
   const detail = $('detail');
@@ -104,7 +113,7 @@ export function createUI({ zones, slots, handlers }) {
       $('detail-title').textContent = slot.advertiser.name;
       $('detail-desc').textContent = slot.advertiser.tagline || slot.desc;
       visit.hidden = false;
-      visit.href = slot.advertiser.url || '#';
+      visit.href = safeUrl(slot.advertiser.url);
       visit.textContent = `Visit ${slot.advertiser.domain || 'sponsor'} ↗`;
       $('detail-share').hidden = false;
       form.hidden = true;
@@ -187,9 +196,16 @@ export function createUI({ zones, slots, handlers }) {
     const tier = TIERS[slot.tier];
     const zone = zones.find((z) => z.id === slot.zoneId);
     tooltip.hidden = false;
-    tooltip.innerHTML = slot.advertiser
-      ? `<strong>${slot.advertiser.name}</strong><span>${zone ? zone.name : ''} · ${tier.label}</span>`
-      : `<strong>Your brand, here</strong><span>${zone ? zone.name : ''} · ${formatINR(tier.founding ?? slot.price)}/yr founding</span>`;
+    const strong = document.createElement('strong');
+    const span = document.createElement('span');
+    if (slot.advertiser) {
+      strong.textContent = slot.advertiser.name || '';
+      span.textContent = `${zone ? zone.name : ''} · ${tier.label}`;
+    } else {
+      strong.textContent = 'Your brand, here';
+      span.textContent = `${zone ? zone.name : ''} · ${formatINR(tier.founding ?? slot.price)}/yr founding`;
+    }
+    tooltip.replaceChildren(strong, span);
     const half = 125;
     const left = Math.max(half + 10, Math.min(window.innerWidth - half - 10, x));
     tooltip.style.left = `${left}px`;

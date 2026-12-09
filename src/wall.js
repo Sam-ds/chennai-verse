@@ -13,6 +13,15 @@ const WALL_TIMES_KEY = 'chennai-pixel-city-wall-times-v1';
 const CITY_CLAIMS_KEY = 'chennai-pixel-city-claims-v1';
 const $ = (id) => document.getElementById(id);
 
+function safeUrl(value) {
+  try {
+    const url = new URL(String(value || ''), window.location.origin);
+    return (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : '#';
+  } catch (e) {
+    return '#';
+  }
+}
+
 const TIER_FOR_SLOT = {
   mega: 'mega',
   premium: 'premium',
@@ -377,7 +386,7 @@ function openTile(id) {
     $('wp-brand-tagline').textContent = brand.tagline || '';
     const visit = $('wp-visit');
     visit.hidden = !brand.url;
-    visit.href = brand.url || '#';
+    visit.href = safeUrl(brand.url);
     visit.textContent = `Visit ${brand.domain || 'sponsor'} ↗`;
     const city = $('wp-city');
     city.hidden = !tile.hero;

@@ -7,7 +7,7 @@ import { SLOTS, SLOT_BY_ID } from './ads.js';
 import { buildCity } from './city.js';
 import { buildLandmarks } from './landmarks.js?v=6';
 import { buildBillboards } from './billboards.js';
-import { createUI } from './ui.js?v=2';
+import { createUI } from './ui.js?v=3';
 import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=8';
 import { buildPinLayer } from './pinLayer.js?v=3';
 import { createPinUI } from './pinUI.js?v=4';

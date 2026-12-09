@@ -208,11 +208,17 @@ if (pinTeaser) {
       item.style.setProperty('--pc', template.color);
       item.innerHTML = `
         <div class="pin-mini-top"><span class="dot"></span>${template.short}</div>
-        <h3>${pin.name}</h3>
-        <p>${pin.note}</p>
-        <div class="pin-mini-meta"><span>${pin.zone}</span><span>${timeAgo(pin.createdAt)}</span></div>
+        <h3></h3>
+        <p></p>
+        <div class="pin-mini-meta"><span></span><span></span></div>
         <span class="pin-arrow">See it on the map ↗</span>
       `;
+      // user-supplied fields via textContent (never innerHTML) to prevent XSS
+      item.querySelector('h3').textContent = pin.name || '';
+      item.querySelector('p').textContent = pin.note || '';
+      const metaSpans = item.querySelectorAll('.pin-mini-meta span');
+      metaSpans[0].textContent = pin.zone || '';
+      metaSpans[1].textContent = timeAgo(pin.createdAt);
       pinTeaser.appendChild(item);
     }
   }

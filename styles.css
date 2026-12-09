@@ -2153,3 +2153,18 @@ body.pin-placing .pin-cta {
   width: 54px; height: 54px; border-radius: 50%; object-fit: cover;
   margin-bottom: 6px; border: 1px solid rgba(255, 255, 255, 0.16);
 }
+
+/* dim + auto-fade for the signed-out pin gate */
+.pin-gate {
+  opacity: 0.55;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.pin-gate:hover,
+.pin-gate:focus-within {
+  opacity: 1;
+}
+.pin-gate.fade {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-6px);
+  pointer-events: none;
+}

@@ -16,6 +16,27 @@ export function createAuthUI({ getPinCount, onAuthChange, onAfterSignup, onToast
 
   let pendingReason = null;
   let gateDismissed = false;
+  let gateTimer = null;
+
+  function clearGateTimer() {
+    if (gateTimer) {
+      clearTimeout(gateTimer);
+      gateTimer = null;
+    }
+  }
+
+  function scheduleGateHide() {
+    clearGateTimer();
+    if (!gate || signedIn || gateDismissed || gate.hidden) return;
+    gate.classList.remove('fade');
+    gateTimer = setTimeout(() => {
+      gate.classList.add('fade');
+      gateTimer = setTimeout(() => {
+        gateDismissed = true;
+        render();
+      }, 700);
+    }, 6000);
+  }
   let signedIn = false;
 
   function render() {
@@ -47,7 +68,15 @@ export function createAuthUI({ getPinCount, onAuthChange, onAfterSignup, onToast
     if (gateCount) {
       gateCount.textContent = `${count} ${count === 1 ? 'person' : 'people'} pinned`;
     }
-    if (gate) gate.hidden = signedIn || gateDismissed;
+    if (gate) {
+      gate.hidden = signedIn || gateDismissed;
+      if (gate.hidden) {
+        clearGateTimer();
+        gate.classList.remove('fade');
+      } else if (!gateTimer) {
+        scheduleGateHide();
+      }
+    }
 
     if (accountBtn) {
       const span = accountBtn.querySelector('span');
@@ -89,6 +118,16 @@ export function createAuthUI({ getPinCount, onAuthChange, onAfterSignup, onToast
     gateDismissed = true;
     render();
   });
+
+  if (gate) {
+    gate.addEventListener('pointerenter', () => {
+      clearGateTimer();
+      gate.classList.remove('fade');
+    });
+    gate.addEventListener('pointerleave', () => {
+      if (!gate.hidden && !signedIn && !gateDismissed) scheduleGateHide();
+    });
+  }
 
   if (googleBtn) {
     googleBtn.addEventListener('click', async () => {

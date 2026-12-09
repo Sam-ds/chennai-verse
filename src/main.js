@@ -4,7 +4,7 @@ import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, shoreX,
 } from './config.js';
 import { SLOTS, SLOT_BY_ID } from './ads.js';
-import { buildCity } from './city.js?v=5';
+import { buildCity } from './city.js?v=6';
 import { buildLandmarks } from './landmarks.js?v=6';
 import { buildBillboards } from './billboards.js';
 import { createUI } from './ui.js?v=3';

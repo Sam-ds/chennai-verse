@@ -521,14 +521,21 @@ export function buildCity(scene) {
     for (const road of roadList) {
       if (polylineDist(s.x, s.z, road.points) < road.width / 2 + diag * 0.8) ok = false;
     }
-    if (!ok) continue;
-    addBuilding({
-      x: s.x, z: s.z, w, d, h,
-      rot: 0,
-      color: pick(rnd, ['#e9dcc3', '#dfd1b8', '#e6d8bd', '#d9cbb5', '#efe3cd']),
-      glass: false,
-      style: 'downtown',
-    });
+    if (ok) {
+      addBuilding({
+        x: s.x, z: s.z, w, d, h,
+        rot: 0,
+        color: pick(rnd, ['#e9dcc3', '#dfd1b8', '#e6d8bd', '#d9cbb5', '#efe3cd']),
+        glass: false,
+        style: 'downtown',
+      });
+    } else {
+      // Always give the board a host so it never floats in the sky.
+      // Plain box + fixed colour (no RNG) so the rest of the city layout stays identical.
+      const body = new THREE.BoxGeometry(w, h, d);
+      body.translate(s.x, h / 2, s.z);
+      solids.add(body, '#e3d5bb');
+    }
   }
 
   for (const district of DISTRICTS) {

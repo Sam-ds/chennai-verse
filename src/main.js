@@ -12,7 +12,7 @@ import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.
 import { buildPinLayer } from './pinLayer.js?v=3';
 import { createPinUI } from './pinUI.js?v=4';
 import { createMyChennai } from './myChennai.js?v=4';
-import { createAuthUI } from './authUI.js?v=6';
+import { createAuthUI } from './authUI.js?v=7';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=6';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=7';
 import { track } from './analytics.js';

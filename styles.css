@@ -2181,3 +2181,28 @@ body.pin-placing .pin-cta {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* account avatar in the header */
+.account-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.account-emoji { font-size: 13px; line-height: 1; }
+.account-name {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* narrow header: keep brand + account chip, drop the stats/how button */
+@media (max-width: 720px) {
+  .stats { display: none; }
+  #how-btn { display: none; }
+}
+@media (max-width: 520px) {
+  .account-name { display: none; }
+}

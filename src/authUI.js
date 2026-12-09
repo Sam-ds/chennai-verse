@@ -79,8 +79,20 @@ export function createAuthUI({ getPinCount, onAuthChange, onAfterSignup, onToast
     }
 
     if (accountBtn) {
-      const span = accountBtn.querySelector('span');
-      if (span) span.textContent = signedIn ? account.name : 'Join';
+      const nameEl = $('account-name');
+      const avatarEl = $('account-avatar');
+      const emojiEl = $('account-emoji');
+      if (nameEl) nameEl.textContent = signedIn ? account.name : 'Join';
+      if (avatarEl) {
+        if (signedIn && account.avatar) {
+          avatarEl.src = account.avatar;
+          avatarEl.hidden = false;
+        } else {
+          avatarEl.removeAttribute('src');
+          avatarEl.hidden = true;
+        }
+      }
+      if (emojiEl) emojiEl.hidden = !!(signedIn && account.avatar);
     }
     if (pinBtn) {
       const span = pinBtn.querySelector('span');

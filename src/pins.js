@@ -262,15 +262,15 @@ export async function fetchPins() {
 }
 
 export async function savePin(pin) {
-  if (supabaseReady) {
+  // Only signed-in pins ever touch the database. Anonymous (session) pins are
+  // never inserted, so no `author_id = null` rows can be created.
+  if (supabaseReady && pin.authorId) {
     try {
       // one pin per person: replace any existing pin owned by this user
-      if (pin.authorId) {
-        await db.from('pins').delete().eq('author_id', pin.authorId);
-      }
+      await db.from('pins').delete().eq('author_id', pin.authorId);
       const { error } = await db.from('pins').insert({
         id: pin.id,
-        author_id: pin.authorId || null,
+        author_id: pin.authorId,
         template: pin.template,
         name: pin.name || '',
         note: pin.note || '',

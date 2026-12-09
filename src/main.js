@@ -8,7 +8,7 @@ import { buildCity } from './city.js?v=6';
 import { buildLandmarks } from './landmarks.js?v=7';
 import { buildBillboards } from './billboards.js';
 import { createUI } from './ui.js?v=3';
-import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=8';
+import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=9';
 import { buildPinLayer } from './pinLayer.js?v=4';
 import { createPinUI } from './pinUI.js?v=7';
 import { createMyChennai } from './myChennai.js?v=4';

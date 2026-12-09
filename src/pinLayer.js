@@ -25,7 +25,7 @@ export function buildPinLayer(scene, pins) {
 
   const orbGeo = new THREE.SphereGeometry(0.95, 12, 10);
   const orbitGeo = new THREE.TorusGeometry(1.75, 0.055, 5, 24);
-  const hitGeo = new THREE.SphereGeometry(2.5, 8, 6);
+  const hitGeo = new THREE.SphereGeometry(4.5, 8, 6);
   const hitMat = new THREE.MeshBasicMaterial({
     transparent: true,
     opacity: 0,

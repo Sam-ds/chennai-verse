@@ -9,7 +9,7 @@ import { buildLandmarks } from './landmarks.js?v=6';
 import { buildBillboards } from './billboards.js';
 import { createUI } from './ui.js?v=3';
 import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=8';
-import { buildPinLayer } from './pinLayer.js?v=3';
+import { buildPinLayer } from './pinLayer.js?v=4';
 import { createPinUI } from './pinUI.js?v=6';
 import { createMyChennai } from './myChennai.js?v=4';
 import { createAuthUI } from './authUI.js?v=7';
@@ -474,6 +474,46 @@ let selectedId = null;
 let lastPreviewName = '';
 let pinMode = false;
 let downPos = { x: 0, y: 0 };
+let longPress = null;
+const pinCursor = document.getElementById('pin-cursor');
+const pinHintText = document.getElementById('pin-hint-text');
+
+function isCoarsePointer() {
+  return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+}
+function showPinCursor(x, y) {
+  if (!pinCursor) return;
+  pinCursor.hidden = false;
+  pinCursor.style.left = `${x}px`;
+  pinCursor.style.top = `${y}px`;
+}
+function cancelLongPress() {
+  longPress = null;
+  if (pinCursor) pinCursor.hidden = true;
+}
+
+function pickAt(clientX, clientY) {
+  pointer.x = (clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+  camera.updateMatrixWorld();
+  raycaster.setFromCamera(pointer, camera);
+  const pinHits = pinLayer.visibleHits();
+  const pin = pinHits.length ? raycaster.intersectObjects(pinHits, false)[0] : null;
+  const board = raycaster.intersectObjects(billboards.hits, false)[0];
+  const flatTargets = landmarks.flatTargets || (landmarks.flatWindow ? [landmarks.flatWindow] : []);
+  const flat = flatTargets.length ? raycaster.intersectObjects(flatTargets, false)[0] : null;
+  const items = [];
+  if (pin) items.push({ d: pin.distance, type: 'pin', id: pin.object.userData.pinId });
+  if (board) items.push({ d: board.distance, type: 'board', id: board.object.userData.billboardId });
+  if (flat) items.push({ d: flat.distance, type: 'flat' });
+  items.sort((a, b) => a.d - b.d);
+  const first = items[0];
+  return {
+    pinId: first && first.type === 'pin' ? first.id : null,
+    boardId: first && first.type === 'board' ? first.id : null,
+    flat: !!(first && first.type === 'flat'),
+  };
+}
 
 canvas.addEventListener('pointermove', (e) => {
   mouse.x = e.clientX;
@@ -489,6 +529,10 @@ canvas.addEventListener('pointermove', (e) => {
     if (pin) pinUI.showTooltip(pin, e.clientX, e.clientY - 14);
   } else if (hoverId) {
     ui.showTooltip(SLOT_BY_ID[hoverId], e.clientX, e.clientY - 18);
+  }
+  if (longPress) {
+    if (Math.hypot(e.clientX - longPress.x, e.clientY - longPress.y) > 12) cancelLongPress();
+    else showPinCursor(e.clientX, e.clientY);
   }
 });
 
@@ -506,26 +550,52 @@ canvas.addEventListener('pointerleave', () => {
 
 canvas.addEventListener('pointerdown', (e) => {
   downPos = { x: e.clientX, y: e.clientY };
+  if (pinMode && e.pointerType !== 'mouse') {
+    longPress = { x: e.clientX, y: e.clientY, t: performance.now() };
+    showPinCursor(e.clientX, e.clientY);
+  }
 });
 
 canvas.addEventListener('pointerup', (e) => {
   const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-  if (moved > 7) return;
+
+  // touch: long-press to place a pin (so you can see where you're pinning)
+  if (pinMode && e.pointerType !== 'mouse') {
+    const held = longPress ? performance.now() - longPress.t : 0;
+    const wasActive = !!longPress;
+    cancelLongPress();
+    if (wasActive && held >= 350 && moved <= 18) {
+      placePinAt(e.clientX, e.clientY);
+    } else if (wasActive) {
+      ui.toast('Press and hold on the map to place your pin.');
+    }
+    return;
+  }
+
+  const threshold = e.pointerType === 'mouse' ? 7 : 16;
+  if (moved > threshold) return;
   if (pinMode) {
     placePinAt(e.clientX, e.clientY);
     return;
   }
-  if (hoverFlat) {
+
+  // tap: raycast directly (touch doesn't set hover state)
+  const hit = pickAt(e.clientX, e.clientY);
+  if (hit.flat) {
     myChennai.openFlat();
     return;
   }
-  if (hoverPinId) {
-    openPin(hoverPinId);
+  if (hit.pinId) {
+    openPin(hit.pinId);
     return;
   }
-  if (hoverId) {
-    selectSlot(SLOT_BY_ID[hoverId]);
+  if (hit.boardId) {
+    selectSlot(SLOT_BY_ID[hit.boardId]);
   }
+});
+
+canvas.addEventListener('pointercancel', () => {
+  cancelLongPress();
 });
 
 // ---------------------------------------------------------------------------
@@ -540,6 +610,11 @@ function startPinPlacement() {
   pinUI.hideCard();
   if (ui) ui.hideSlot();
   pinUI.showHint();
+  if (pinHintText) {
+    pinHintText.innerHTML = isCoarsePointer()
+      ? '<b>Pin mode</b> · press and hold a spot to place your pin'
+      : '<b>Pin mode</b> · click a spot on the map to place your pin';
+  }
   document.body.classList.add('pin-placing');
   track('pin_mode_start');
 }

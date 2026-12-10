@@ -788,6 +788,10 @@ function hideVisitPrompt() {
 
 function updateVisitPrompt() {
   if (!visitPrompt) return;
+  if (nearestExperience()) {
+    hideVisitPrompt();
+    return;
+  }
   const focus = walk.active ? camera.position : controls.target;
   const spot = nearestVisit(focus.x, focus.z);
   if (!spot) {
@@ -887,6 +891,98 @@ if (visitNative) visitNative.addEventListener('click', copyVisitLink);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && visitModal && !visitModal.hidden) closeVisitModal();
 });
+
+// ---------------------------------------------------------------------------
+// nearby experiences — Wonderland and the circuit only open when you arrive
+// ---------------------------------------------------------------------------
+const EXPERIENCES = {
+  wonderland: {
+    id: 'wonderland', name: 'Wonderland', icon: '🎡', page: './wonderland.html',
+    x: -430, z: 520, radius: 95, copy: 'You’re here. Play games?', action: 'Enter',
+  },
+  circuit: {
+    id: 'circuit', name: 'Chennai Circuit', icon: '🏁', page: './race.html',
+    x: -120, z: 720, radius: 135, copy: 'You’re here. Get in to race?', action: 'Get in',
+  },
+};
+const experiencePrompt = document.getElementById('experience-prompt');
+const experienceIcon = document.getElementById('experience-icon');
+const experienceName = document.getElementById('experience-name');
+const experienceCopy = document.getElementById('experience-copy');
+const experienceEnter = document.getElementById('experience-enter');
+const experienceClose = document.getElementById('experience-close');
+let experienceSpot = null;
+let dismissedExperience = null;
+
+function focusPoint() {
+  return walk.active ? camera.position : controls.target;
+}
+
+function nearestExperience() {
+  const p = focusPoint();
+  let best = null;
+  let bestD = Infinity;
+  for (const spot of Object.values(EXPERIENCES)) {
+    const d = Math.hypot(p.x - spot.x, p.z - spot.z);
+    if (d <= spot.radius && d < bestD) {
+      best = spot;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+function nearExperience(id) {
+  const spot = EXPERIENCES[id];
+  if (!spot) return false;
+  const p = focusPoint();
+  return Math.hypot(p.x - spot.x, p.z - spot.z) <= spot.radius;
+}
+
+function hideExperiencePrompt() {
+  if (experiencePrompt) experiencePrompt.hidden = true;
+  experienceSpot = null;
+}
+
+function updateExperiencePrompt() {
+  if (!experiencePrompt) return;
+  const spot = nearestExperience();
+  if (!spot) {
+    dismissedExperience = null;
+    hideExperiencePrompt();
+    return;
+  }
+  if (dismissedExperience === spot.id || visitBlocked()) {
+    hideExperiencePrompt();
+    return;
+  }
+  if (!experienceSpot || experienceSpot.id !== spot.id) {
+    experienceSpot = spot;
+    if (experienceIcon) experienceIcon.textContent = spot.icon;
+    if (experienceName) experienceName.textContent = spot.name;
+    if (experienceCopy) experienceCopy.textContent = spot.copy;
+    if (experienceEnter) experienceEnter.textContent = spot.action;
+    experiencePrompt.hidden = false;
+    hideVisitPrompt();
+  }
+}
+
+if (experienceEnter) {
+  experienceEnter.addEventListener('click', () => {
+    if (experienceSpot) window.location.href = experienceSpot.page;
+  });
+}
+if (experienceClose) {
+  experienceClose.addEventListener('click', () => {
+    if (experienceSpot) dismissedExperience = experienceSpot.id;
+    hideExperiencePrompt();
+  });
+}
+
+const wonderlandDock = document.getElementById('btn-wonderland');
+if (wonderlandDock) wonderlandDock.addEventListener('click', () => viewZone('wonderland'));
+const raceDock = document.getElementById('btn-race');
+if (raceDock) raceDock.addEventListener('click', () => viewZone('race'));
 
 // ---------------------------------------------------------------------------
 // selection / hover
@@ -1031,11 +1127,13 @@ canvas.addEventListener('pointerup', (e) => {
     if (walk.moved > 10) return;
     const hit = pickAt(e.clientX, e.clientY);
     if (hit.wonderland) {
-      window.location.href = './wonderland.html';
+      if (nearExperience('wonderland')) window.location.href = './wonderland.html';
+      else ui.toast('Get closer to the Wonderland gate to play the games.');
       return;
     }
     if (hit.race) {
-      window.location.href = './race.html';
+      if (nearExperience('circuit')) window.location.href = './race.html';
+      else ui.toast('Get closer to the circuit entrance to race.');
       return;
     }
     if (hit.bazaar) {
@@ -1091,11 +1189,13 @@ canvas.addEventListener('pointerup', (e) => {
   // tap: raycast directly (touch doesn't set hover state)
   const hit = pickAt(e.clientX, e.clientY);
   if (hit.wonderland) {
-    window.location.href = './wonderland.html';
+    if (nearExperience('wonderland')) window.location.href = './wonderland.html';
+    else ui.toast('Get closer to the Wonderland gate to play the games.');
     return;
   }
   if (hit.race) {
-    window.location.href = './race.html';
+    if (nearExperience('circuit')) window.location.href = './race.html';
+    else ui.toast('Get closer to the circuit entrance to race.');
     return;
   }
   if (hit.bazaar) {
@@ -1569,6 +1669,7 @@ function animate() {
   }
 
   updateVisitPrompt();
+  updateExperiencePrompt();
 
   // tour
   if (tourOn && !flight.active && !walk.active) {
@@ -1695,6 +1796,7 @@ window.__chennai = {
   myChennai,
   updateMyPinBtn,
   updateVisitPrompt,
+  updateExperiencePrompt,
   authUI,
   openPin: (id) => openPin(id),
   openFlat: () => myChennai.openFlat(),

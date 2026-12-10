@@ -156,8 +156,8 @@
     <button class="dock-btn" id="btn-reset" type="button" title="Reset the camera">⟲ <span>Reset</span></button>
     <button class="dock-btn" id="btn-mychennai" type="button" title="My Chennai · streak &amp; virtual flat">🏠 <span>My Chennai</span></button>
     <button class="dock-btn pin-cta" id="btn-pin" type="button" title="Drop a community pin">📍 <span>Pin yourself</span></button>
-    <a class="dock-btn" href="./wonderland.html" title="Wonderland · Stress Buster and carnival games">🎡 <span>Wonderland</span></a>
-    <a class="dock-btn" href="./race.html" title="Chennai Circuit · race the cars">🏁 <span>Race</span></a>
+    <button class="dock-btn" id="btn-wonderland" type="button" title="Fly to Wonderland">🎡 <span>Wonderland</span></button>
+    <button class="dock-btn" id="btn-race" type="button" title="Fly to Chennai Circuit">🏁 <span>Race</span></button>
     <a class="dock-btn" href="./shops.html" title="Virtual Bazaar · open a virtual shop">🛍️ <span>Shops</span></a>
     <a class="dock-btn cta" href="./" title="Founding 50 offer">★ <span>Founding 50</span></a>
   </nav>
@@ -196,6 +196,16 @@
     </div>
     <button class="btn primary" id="visit-share" type="button">Share visit</button>
     <button class="visit-close" id="visit-close" type="button" aria-label="Dismiss">×</button>
+  </div>
+
+  <div class="visit-prompt experience-prompt" id="experience-prompt" hidden>
+    <span class="visit-icon" id="experience-icon">🎡</span>
+    <div class="visit-copy">
+      <b id="experience-name">Wonderland</b>
+      <span id="experience-copy">You’re here. Play games?</span>
+    </div>
+    <button class="btn primary" id="experience-enter" type="button">Enter</button>
+    <button class="visit-close" id="experience-close" type="button" aria-label="Dismiss">×</button>
   </div>
 
   <div class="visit-modal" id="visit-modal" hidden>
@@ -424,7 +434,7 @@
   </div>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=90"></script>
+  <script type="module" src="./src/main.js?v=91"></script>
 
 
 </body></html>

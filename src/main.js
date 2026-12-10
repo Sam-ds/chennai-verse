@@ -8,7 +8,7 @@ import { buildCity } from './city.js?v=24';
 import { buildLandmarks } from './landmarks.js?v=39';
 import { buildBillboards } from './billboards.js?v=13';
 import { buildTraffic } from './traffic.js?v=9';
-import { buildOuter } from './outer.js?v=5';
+import { buildOuter } from './outer.js?v=6';
 import { createUI } from './ui.js?v=13';
 import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=16';
 import { buildPinLayer } from './pinLayer.js?v=16';
@@ -498,6 +498,7 @@ function applyTheme(f) {
   landmarks.setNight(f);
   billboards.setNight(f);
   traffic.setNight(f);
+  outer.setNight(f);
   document.body.classList.toggle('night', f > 0.55);
 }
 
@@ -1409,51 +1410,89 @@ if (raceDock) raceDock.addEventListener('click', () => viewZone('race'));
 const concertDock = document.getElementById('btn-concert');
 if (concertDock) concertDock.addEventListener('click', () => viewConcert());
 
+const concertLiveEl = document.getElementById('concert-live');
+const concertScreenEl = document.getElementById('concert-screen');
+const CONCERT_VIDEO = 'K4DyBUG242c';
+let concertActive = false;
+let concertLoaded = false;
+let concertPrevControls = true;
+
 function viewConcert() {
-  activeView = 'overview';
-  ui.setActiveZone('overview');
-  flyTo([-238, 62, 718], [-300, 8, 620], 1.2);
-  setTimeout(openConcertPanel, 550);
-  track('concert_view');
+  enterConcert();
 }
 
-let concertLoaded = false;
-function openConcertPanel() {
-  const modal = document.getElementById('concert-modal');
-  if (!modal) return;
-  modal.hidden = false;
-  if (!concertLoaded) {
-    const frame = document.getElementById('concert-frame');
-    if (frame) {
-      frame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/K4DyBUG242c?rel=0&modestbranding=1" title="Open Auditorium — NoCopyrightSounds" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
-      concertLoaded = true;
-    }
+function enterConcert() {
+  if (concertActive) return;
+  concertActive = true;
+  concertPrevControls = controls.enabled;
+  activeView = 'overview';
+  ui.setActiveZone('overview');
+  controls.enabled = false;
+  controls.autoRotate = false;
+  flyTo([-300, 10.5, 684], [-300, 10.5, 638], 1.1);
+  if (concertLiveEl) concertLiveEl.hidden = false;
+  if (!concertLoaded && concertScreenEl) {
+    concertScreenEl.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${CONCERT_VIDEO}?rel=0&modestbranding=1" title="Open Auditorium — NoCopyrightSounds" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+    concertLoaded = true;
   }
+  updateConcertOverlay();
   track('concert_open');
 }
 
-function closeConcertPanel() {
-  const modal = document.getElementById('concert-modal');
-  if (!modal) return;
-  modal.hidden = true;
-  const frame = document.getElementById('concert-frame');
-  if (frame) frame.innerHTML = '';
+function exitConcert() {
+  if (!concertActive) return;
+  concertActive = false;
+  controls.enabled = concertPrevControls;
+  if (concertLiveEl) concertLiveEl.hidden = true;
+  if (concertScreenEl) concertScreenEl.innerHTML = '';
   concertLoaded = false;
+  track('concert_close');
 }
 
-const concertModalEl = document.getElementById('concert-modal');
-if (concertModalEl) {
-  concertModalEl.addEventListener('click', (e) => {
-    if (e.target === concertModalEl) closeConcertPanel();
-  });
-  const concertClose = document.getElementById('concert-close');
-  if (concertClose) concertClose.addEventListener('click', closeConcertPanel);
-  const concertDone = document.getElementById('concert-done');
-  if (concertDone) concertDone.addEventListener('click', closeConcertPanel);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !concertModalEl.hidden) closeConcertPanel();
-  });
+function updateConcertOverlay() {
+  if (!concertActive || !concertScreenEl) return;
+  const aud = outer.auditorium;
+  if (!aud || !aud.screen) return;
+  const screen = aud.screen;
+  const w = aud.screenW;
+  const h = aud.screenH;
+  camera.updateMatrixWorld();
+  screen.updateWorldMatrix(true, false);
+  const corners = [
+    [-w / 2, -h / 2], [w / 2, -h / 2],
+    [-w / 2, h / 2], [w / 2, h / 2],
+  ];
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const [lx, ly] of corners) {
+    const v = new THREE.Vector3(lx, ly, 0);
+    screen.localToWorld(v);
+    v.project(camera);
+    if (v.z < -1 || v.z > 1) return;
+    const x = (v.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  const width = maxX - minX;
+  const height = maxY - minY;
+  if (width < 40 || height < 24) {
+    concertScreenEl.style.display = 'none';
+    return;
+  }
+  concertScreenEl.style.display = 'block';
+  concertScreenEl.style.left = `${minX}px`;
+  concertScreenEl.style.top = `${minY}px`;
+  concertScreenEl.style.width = `${width}px`;
+  concertScreenEl.style.height = `${height}px`;
 }
+
+const concertExit = document.getElementById('concert-exit');
+if (concertExit) concertExit.addEventListener('click', exitConcert);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && concertActive) exitConcert();
+});
 
 // ---------------------------------------------------------------------------
 // selection / hover
@@ -1616,7 +1655,7 @@ canvas.addEventListener('pointerup', (e) => {
       return;
     }
     if (hit.auditorium) {
-      openConcertPanel();
+      enterConcert();
       return;
     }
     if (hit.flat) {
@@ -1682,7 +1721,7 @@ canvas.addEventListener('pointerup', (e) => {
     return;
   }
   if (hit.auditorium) {
-    openConcertPanel();
+    enterConcert();
     return;
   }
   if (hit.flat) {
@@ -2409,6 +2448,7 @@ function animate() {
   }
 
   sampleBoardImpressions(dt);
+  if (concertActive) updateConcertOverlay();
   renderer.render(scene, camera);
 
   if (firstFrame) {

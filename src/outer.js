@@ -419,10 +419,27 @@ function buildAuditorium(parent) {
   addBox(g, 46, 0.2, 16, ax, 1.3, az + 20, '#7a5233');
 
   // back wall + stage screen
-  addBox(g, 47, 16, 1.2, ax, 8.2, az + 28, '#171b20');
-  addSign(g, 'OPEN AUDITORIUM', 32, 4.2, ax, 11.2, az + 28.7, {
-    bg: '#111a20', fg: '#f4d06f', width: 1024, height: 140, border: false,
+  addBox(g, 47, 20, 1.2, ax, 10, az + 28, '#171b20');
+  addBox(g, 38, 16, 0.7, ax, 9.5, az + 28.35, '#0b0f14');
+  const screenW = 34;
+  const screenH = 13.5;
+  const stageScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(screenW, screenH),
+    new THREE.MeshBasicMaterial({ color: '#05070a', toneMapped: false }),
+  );
+  stageScreen.position.set(ax, 9.5, az + 28.8);
+  g.add(stageScreen);
+  addSign(g, 'OPEN AUDITORIUM', 28, 2.6, ax, 18.3, az + 28.8, {
+    bg: '#111a20', fg: '#f4d06f', width: 1024, height: 120, border: false,
   });
+  for (const dx of [-21, 21]) {
+    addBox(g, 3.2, 16, 1, ax + dx, 8, az + 27.4, '#5a1d2a');
+  }
+  addBox(g, 40, 0.2, 0.8, ax, 1.45, az + 12.3, '#f4d06f', {
+    emissive: '#f4d06f', emissiveI: 0.8,
+  });
+  addBox(g, 4.2, 0.5, 1.4, ax - 8, 1.65, az + 12.6, '#20242a');
+  addBox(g, 4.2, 0.5, 1.4, ax + 8, 1.65, az + 12.6, '#20242a');
 
   // open truss roof
   for (const dx of [-23, 23]) addBox(g, 1.1, 14, 1.1, ax + dx, 7, az + 24, '#2f353d');
@@ -451,34 +468,114 @@ function buildAuditorium(parent) {
     addBox(g, 62, h, 4.6, ax, h / 2 + 0.2, az + 8 - r * 5, '#d3c5ab');
   }
 
-  // seats (instanced, alternating marigold/teal/coral)
-  const seatGeo = new THREE.BoxGeometry(1.5, 1.05, 1.3);
-  const seats = new THREE.InstancedMesh(seatGeo, mat('#ffffff'), 40);
+  // tiered seating: base + backrest + armrests read as real seats
+  const baseGeo = new THREE.BoxGeometry(1.5, 0.28, 1.3);
+  const backGeo = new THREE.BoxGeometry(1.5, 1.05, 0.22);
+  const armGeo = new THREE.BoxGeometry(0.16, 0.5, 1.05);
+  const seatBase = new THREE.InstancedMesh(baseGeo, mat('#ffffff'), 40);
+  const seatBack = new THREE.InstancedMesh(backGeo, mat('#ffffff'), 40);
+  const seatArms = new THREE.InstancedMesh(armGeo, mat('#242830'), 80);
   const seatColors = ['#f4d06f', '#2a9d8f', '#e4572e', '#4c86a8', '#b56576'];
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   let si = 0;
+  let ai = 0;
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 8; c++) {
       const x = ax - 24.5 + c * 7;
       const z = az + 8 - r * 5;
-      dummy.position.set(x, 0.95 + r * 0.36, z);
+      const baseY = 0.75 + r * 0.36;
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
+
+      dummy.position.set(x, baseY, z);
       dummy.updateMatrix();
-      seats.setMatrixAt(si, dummy.matrix);
-      seats.setColorAt(si, color.set(seatColors[(r + c) % seatColors.length]));
+      seatBase.setMatrixAt(si, dummy.matrix);
+
+      dummy.position.set(x, baseY + 0.58, z - 0.52);
+      dummy.rotation.set(-0.16, 0, 0);
+      dummy.updateMatrix();
+      seatBack.setMatrixAt(si, dummy.matrix);
+
+      const seatColor = seatColors[(r + c) % seatColors.length];
+      color.set(seatColor);
+      seatBase.setColorAt(si, color);
+      seatBack.setColorAt(si, color);
+
+      dummy.rotation.set(0, 0, 0);
+      for (const dx of [-0.72, 0.72]) {
+        dummy.position.set(x + dx, baseY + 0.35, z);
+        dummy.updateMatrix();
+        seatArms.setMatrixAt(ai++, dummy.matrix);
+      }
       si++;
     }
   }
-  seats.instanceMatrix.needsUpdate = true;
-  if (seats.instanceColor) seats.instanceColor.needsUpdate = true;
-  g.add(seats);
+  for (const mesh of [seatBase, seatBack]) {
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    g.add(mesh);
+  }
+  seatArms.instanceMatrix.needsUpdate = true;
+  g.add(seatArms);
 
   // side planters
   for (const [px, pz] of [[-40, 4], [40, 4], [-40, -18], [40, -18]]) {
     addCyl(g, 2.4, 2.8, 1.3, ax + px, 0.85, az + pz, '#9a7b55', 10);
     addSphere(g, 2.7, ax + px, 3.4, az + pz, '#3f7a45', { seg: 8, scaleY: 1.1 });
+  }
+
+  // colourful night rig: truss lamps, side LED strips and a screen wash
+  const stageColors = ['#ff4f9a', '#2ad4c4', '#ffd166', '#7b6cff', '#ff7a3c', '#55e6a5'];
+  const stageLights = [];
+  for (let i = 0; i < 6; i++) {
+    const c = stageColors[i];
+    const m = new THREE.MeshStandardMaterial({
+      color: c, emissive: new THREE.Color(c), emissiveIntensity: 0.2, roughness: 0.3,
+    });
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), m);
+    lamp.position.set(ax - 20 + i * 8, 13.65, az + 24);
+    g.add(lamp);
+    stageLights.push(m);
+  }
+  const ledStrips = [];
+  for (const [dx, colorHex] of [[-24, '#2ad4c4'], [24, '#ff4f9a']]) {
+    const m = new THREE.MeshStandardMaterial({
+      color: colorHex, emissive: new THREE.Color(colorHex), emissiveIntensity: 0.2, roughness: 0.35,
+    });
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.4, 11, 0.4), m);
+    strip.position.set(ax + dx, 6.5, az + 27.2);
+    g.add(strip);
+    ledStrips.push(m);
+  }
+  const screenGlowMat = new THREE.MeshBasicMaterial({
+    color: '#7b6cff', transparent: true, opacity: 0, depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(screenW + 8, screenH + 6), screenGlowMat);
+  screenGlow.position.set(ax, 9.5, az + 28.55);
+  g.add(screenGlow);
+
+  let night = 0;
+  function setNight(f) {
+    night = f;
+    for (const m of stageLights) m.emissiveIntensity = 0.15 + f * 2.8;
+    for (const m of ledStrips) m.emissiveIntensity = 0.1 + f * 2.2;
+    screenGlowMat.opacity = f * 0.28;
+  }
+  function update(t) {
+    if (night < 0.05) return;
+    const temp = new THREE.Color();
+    for (let i = 0; i < stageLights.length; i++) {
+      temp.setHSL((t * 0.05 + i * 0.16) % 1, 0.78, 0.58);
+      stageLights[i].color.copy(temp);
+      stageLights[i].emissive.copy(temp);
+    }
+    for (let i = 0; i < ledStrips.length; i++) {
+      temp.setHSL((t * 0.04 + 0.45 + i * 0.5) % 1, 0.8, 0.6);
+      ledStrips[i].color.copy(temp);
+      ledStrips[i].emissive.copy(temp);
+    }
   }
 
   const hit = new THREE.Mesh(
@@ -489,7 +586,7 @@ function buildAuditorium(parent) {
   hit.userData.auditorium = true;
   g.add(hit);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
-  return { group: g, hit, x: ax, z: az };
+  return { group: g, hit, x: ax, z: az, screen: stageScreen, screenW, screenH, setNight, update };
 }
 
 export function buildOuter(scene) {
@@ -504,7 +601,11 @@ export function buildOuter(scene) {
   const auditorium = buildAuditorium(group);
   function update(t) {
     updateAirport(airport, t);
+    auditorium.update(t);
+  }
+  function setNight(f) {
+    auditorium.setNight(f);
   }
   update(0);
-  return { group, forest, airport, bazaar, auditorium, update };
+  return { group, forest, airport, bazaar, auditorium, update, setNight };
 }

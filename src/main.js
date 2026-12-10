@@ -1967,6 +1967,16 @@ renderer.compile(scene, camera);
 viewZone(initialView, 3.2);
 animate();
 
+// Open in orbit, then drop into walk mode after the intro flight.
+const autoWalk = !requested && !params.get('visit') && params.get('mode') !== 'pin' && params.get('walk') !== '0';
+if (autoWalk) {
+  setTimeout(() => {
+    const detail = document.getElementById('detail');
+    const detailOpen = detail && !detail.hidden;
+    if (!walk.active && !pinMode && !detailOpen && !visitBlocked()) enterWalk();
+  }, 4600);
+}
+
 const visitId = params.get('visit');
 if (visitId) {
   const spot = VISIT_SPOTS.find((s) => s.id === visitId);

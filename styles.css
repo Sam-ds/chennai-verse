@@ -178,12 +178,14 @@ button {
 
 /* ------------------------------------------------------------------ buttons */
 .btn {
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
+  background: rgba(12, 18, 29, 0.62);
+  color: var(--text);
   transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, color 0.18s ease;
 }
 
@@ -2616,23 +2618,47 @@ body.walking .pin-hint { display: none; }
 .visit-card {
   position: relative;
   width: min(460px, 100%);
-  max-height: 90vh;
+  max-height: min(90vh, 760px);
   overflow-y: auto;
-  padding: 24px;
+  padding: 24px 24px 16px;
   border: 1px solid rgba(246, 239, 224, 0.14);
   border-radius: 24px;
   background: linear-gradient(170deg, rgba(20, 32, 48, 0.98), rgba(7, 12, 20, 0.99));
   box-shadow: 0 34px 90px rgba(0, 0, 0, 0.55);
+  overscroll-behavior: contain;
 }
 .visit-card h2 { margin: 6px 0 4px; font-family: var(--display); font-size: 30px; line-height: 1.02; }
-.visit-card > p:not(.eyebrow) { margin: 0 0 14px; color: rgba(246, 239, 224, 0.7); font-size: 12px; line-height: 1.5; }
-.visit-card img { display: block; width: 100%; max-height: 52vh; object-fit: contain; border-radius: 14px; background: #0a1220; }
-.visit-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-.visit-actions .btn { flex: 1 1 auto; padding: 10px 12px; font-size: 10px; white-space: nowrap; }
+.visit-card > p:not(.eyebrow) { margin: 0 0 12px; color: rgba(246, 239, 224, 0.7); font-size: 12px; line-height: 1.5; }
+.visit-card img {
+  display: block;
+  width: 100%;
+  max-height: 46vh;
+  min-height: 120px;
+  object-fit: contain;
+  border-radius: 14px;
+  background: #0a1220;
+}
+.visit-actions {
+  position: sticky;
+  bottom: -16px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px -24px -16px;
+  padding: 14px 24px max(16px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgba(7, 12, 20, 0.99) 55%, rgba(7, 12, 20, 0.88) 82%, transparent);
+}
+.visit-actions .btn { flex: 1 1 40%; padding: 10px 10px; font-size: 10px; white-space: nowrap; }
 
 @media (max-width: 860px) {
   .visit-prompt { top: 132px; bottom: auto; }
-  .visit-card { padding: 18px; border-radius: 20px; }
-  .visit-card img { max-height: 42vh; }
-  .visit-actions { flex-direction: column; }
+  .visit-card { padding: 18px 18px 10px; border-radius: 20px; max-height: 88vh; }
+  .visit-card img { max-height: 36vh; min-height: 100px; }
+  .visit-actions {
+    margin: 10px -18px -10px;
+    padding: 12px 18px max(14px, env(safe-area-inset-bottom));
+    flex-wrap: wrap;
+  }
+  .visit-actions .btn { flex: 1 1 44%; }
 }

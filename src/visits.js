@@ -90,5 +90,5 @@ export function nearestVisit(x, z) {
 
 export function visitCaption(spot, account) {
   const who = account && account.name ? `${account.name} · ` : '';
-  return `${who}${spot.line} — Chennai Pixel City`;
+  return `${who}${spot.line} — Chennai Pixel City, a virtual Chennai world.`;
 }

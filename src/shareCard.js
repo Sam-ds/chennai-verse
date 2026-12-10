@@ -135,7 +135,7 @@ export function buildShareCard(adCanvas, ad, meta = {}) {
   spaced(ctx, 'CHENNAI PIXEL CITY', 148, 84, 4.2);
   ctx.fillStyle = '#e8a33a';
   ctx.font = fontA(10, 700);
-  spaced(ctx, 'PREVIEW EDITION · MADRAS 2026', 150, 108, 2.6);
+  spaced(ctx, 'VIRTUAL WORLD · MADRAS 2026', 150, 108, 2.6);
 
   // stamp
   ctx.save();
@@ -223,7 +223,7 @@ export function buildShareCard(adCanvas, ad, meta = {}) {
   spaced(ctx, 'CHENNAIPIXEL.CITY', S - 66, 924, 2.2, 'right');
   ctx.fillStyle = 'rgba(243,234,216,0.35)';
   ctx.font = fontA(9, 700);
-  spaced(ctx, 'A 3D BILLBOARD GRID FOR NAMMA CHENNAI', S - 66, 942, 1.4, 'right');
+  spaced(ctx, 'A VIRTUAL 3D BILLBOARD WORLD FOR NAMMA CHENNAI', S - 66, 942, 1.4, 'right');
 
   // footer rule
   ctx.strokeStyle = 'rgba(243,234,216,0.15)';
@@ -249,7 +249,7 @@ export function buildShareCard(adCanvas, ad, meta = {}) {
   ctx.fillStyle = '#0b0e0c';
   ctx.font = fontA(10, 700);
   ctx.textAlign = 'left';
-  spaced(ctx, 'PREVIEW SPONSOR', 66, S - 20, 2.4);
+  spaced(ctx, 'VIRTUAL WORLD · PREVIEW', 66, S - 20, 2.4);
   ctx.textAlign = 'right';
   spaced(ctx, 'MADE IN MADRAS', S - 66, S - 20, 2.4, 'right');
 

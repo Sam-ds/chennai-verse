@@ -4,7 +4,7 @@ import { SEED_PINS, loadPins, templateFor, timeAgo } from './pins.js?v=13';
 import { getAccount } from './account.js?v=7';
 import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED } from './pricing.js';
 import { drawSponsorAd } from './adArt.js?v=2';
-import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=7';
+import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
 import { track, getUtm } from './analytics.js';
 import { formatINR } from './utils.js';
 

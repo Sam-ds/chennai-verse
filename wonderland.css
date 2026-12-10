@@ -634,7 +634,19 @@ button { font: inherit; }
   .stress-card { grid-template-columns: 1fr; }
   .games-grid { grid-template-columns: 1fr; }
   .share-lounge { grid-template-columns: 1fr; }
-  .share-actions { flex-direction: row; flex-wrap: wrap; }
+  .share-actions {
+    position: sticky;
+    bottom: 12px;
+    z-index: 3;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: rgba(13, 18, 32, 0.92);
+    backdrop-filter: blur(14px);
+  }
+  .share-actions .btn { flex: 1 1 44%; }
   .wl-top { flex-wrap: wrap; }
   .wl-stamps { width: 100%; justify-content: flex-start; }
 }

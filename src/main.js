@@ -15,9 +15,9 @@ import { createPinUI } from './pinUI.js?v=11';
 import { createMyChennai } from './myChennai.js?v=6';
 import { createAuthUI } from './authUI.js?v=8';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=7';
-import { nearestVisit, visitCaption } from './visits.js?v=1';
-import { makeVisitCard } from './visitCard.js?v=1';
-import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=7';
+import { nearestVisit, visitCaption } from './visits.js?v=2';
+import { makeVisitCard } from './visitCard.js?v=2';
+import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
 import { track } from './analytics.js';
 import { mulberry32, clamp, lerp, easeInOutCubic } from './utils.js';
 
@@ -1279,16 +1279,17 @@ function sharePin(pin) {
     ts: String(pin.createdAt || Date.now()),
   });
   const url = `${window.location.origin}${window.location.pathname}?${query.toString()}`;
+  const text = `${pin.name || 'Someone'} pinned ${pin.zone || 'Chennai'} in Chennai Pixel City — a virtual Chennai world.\n${url}`;
   const done = () => {
-    ui.toast('Pin link copied. Send it to a friend.');
+    ui.toast('Virtual pin link copied — this is a virtual Chennai world.');
     track('pin_share', { template: pin.template, zone: pin.zone });
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(done).catch(() => {
-      window.prompt('Copy this pin link', url);
+    navigator.clipboard.writeText(text).then(done).catch(() => {
+      window.prompt('Copy this virtual pin link', text);
     });
   } else {
-    window.prompt('Copy this pin link', url);
+    window.prompt('Copy this virtual pin link', text);
   }
 }
 
@@ -1301,16 +1302,17 @@ function shareHome(share) {
   if (info.bike) query.set('bike', '1');
   if (info.car) query.set('car', '1');
   const url = `${window.location.origin}${window.location.pathname}?${query.toString()}`;
+  const text = `${info.name || 'A visitor'}'s virtual home in Chennai Pixel City — a virtual Chennai world.\n${url}`;
   const done = () => {
-    ui.toast('Home link copied. Send it to a friend.');
+    ui.toast('Virtual home link copied — this is a virtual Chennai world.');
     track('home_share', { named: !!info.name, bike: !!info.bike, car: !!info.car });
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(done).catch(() => {
-      window.prompt('Copy this home link', url);
+    navigator.clipboard.writeText(text).then(done).catch(() => {
+      window.prompt('Copy this virtual home link', text);
     });
   } else {
-    window.prompt('Copy this home link', url);
+    window.prompt('Copy this virtual home link', text);
   }
 }
 

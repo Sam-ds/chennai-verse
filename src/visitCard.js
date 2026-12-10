@@ -66,7 +66,7 @@ export function makeVisitCard(spot, account) {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#f4b04a';
   ctx.font = '800 22px Arial';
-  ctx.fillText('CHENNAI PIXEL CITY  ·  VISIT POSTCARD', 540, 104);
+  ctx.fillText('CHENNAI PIXEL CITY  ·  VIRTUAL VISIT POSTCARD', 540, 104);
   ctx.fillStyle = 'rgba(246,239,224,.55)';
   ctx.font = '600 18px Arial';
   ctx.fillText(new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }), 540, 136);
@@ -144,7 +144,7 @@ export function makeVisitCard(spot, account) {
   const who = account && account.name ? account.name : 'A Chennai visitor';
   ctx.fillStyle = 'rgba(246,239,224,.75)';
   ctx.font = '600 20px Arial';
-  ctx.fillText(`Shared by ${who}  ·  chennai-verse`, 540, 1318);
+  ctx.fillText(`Shared by ${who}  ·  a virtual Chennai world  ·  chennai-verse`, 540, 1318);
 
   return canvas;
 }

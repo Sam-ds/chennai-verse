@@ -649,12 +649,16 @@ function buildCentral(g) {
     addBox(train, len - 1, 0.5, 2.7, x, 2.9, 0, '#d8d2c4');
     for (let i = 0; i < Math.floor(len / 2); i++) {
       const wx = x - len / 2 + 1.4 + i * 2;
-      addBox(train, 1.1, 1.1, 0.12, wx, 2.4, 1.32, '#8fb6c9', { emissive: '#8fb6c9', emissiveI: 0.08 });
+      for (const wz of [-1.32, 1.32]) {
+        addBox(train, 1.1, 1.1, 0.12, wx, 2.4, wz, '#8fb6c9', { emissive: '#8fb6c9', emissiveI: 0.08 });
+      }
     }
   };
   addBox(train, 13, 3.4, 2.8, 0, 2.1, 0, '#2a3a5a');
   addBox(train, 3.4, 2.6, 2.9, 5.9, 2.5, 0, '#f4d06f');
-  for (const dx of [-3.5, 0, 3.5]) addBox(train, 1.1, 1.1, 0.12, dx, 2.7, 1.42, '#8fb6c9');
+  for (const dx of [-3.5, 0, 3.5]) {
+    for (const wz of [-1.42, 1.42]) addBox(train, 1.1, 1.1, 0.12, dx, 2.7, wz, '#8fb6c9');
+  }
   coach(-14, '#e8e0cf', 12);
   coach(-27, '#e8e0cf', 12);
   coach(-40, '#c96f3f', 12);

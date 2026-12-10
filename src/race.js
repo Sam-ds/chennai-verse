@@ -115,6 +115,7 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (k === 'r') { startRace(); return; }
+  if (k === 'escape') { window.location.href = './city.html?zone=race'; return; }
   setKey(k === ' ' ? 'brake' : k, true);
 });
 window.addEventListener('keyup', (e) => {

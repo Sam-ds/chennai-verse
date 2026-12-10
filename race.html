@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Chennai Circuit — race the city · Chennai Pixel City</title>
   <meta name="description" content="A small top-down race at the Chennai Circuit outside the city. Three laps, keyboard or touch controls." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23101a2b'/%3E%3Cpath d='M8 30V18H14V30H8ZM17 30V11H24V30H17ZM27 30V16H34V30H27Z' fill='%23f6efe0'/%3E%3Cpath d='M4 31C11 27 16 34 22 30C28 26 33 32 36 30V35H4V31Z' fill='%232a9d8f'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23101a2b'/%3E%3Ccircle cx='30' cy='10' r='4.5' fill='%23f4b04a'/%3E%3Crect x='7' y='19' width='7' height='13' rx='1.6' fill='%23f6efe0'/%3E%3Crect x='16' y='13' width='8' height='19' rx='1.6' fill='%23e4572e'/%3E%3Crect x='26' y='21' width='7' height='11' rx='1.6' fill='%23f4d06f'/%3E%3Cpath d='M4 32C10 29 14 34 20 31C26 28 30 33 36 30V36H4V32Z' fill='%232a9d8f'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./assets/fonts/fonts.css" />
-  <link rel="stylesheet" href="./race.css?v=3" />
+  <link rel="stylesheet" href="./race.css?v=4" />
 </head>
 <body>
   <canvas id="race-canvas"></canvas>
@@ -17,6 +17,7 @@
     <div class="race-brand"><span>🏁</span> Chennai Circuit</div>
     <div class="race-best" id="race-best">Best lap —</div>
     <button class="race-reset" id="race-reset" type="button">Reset</button>
+    <a class="race-exit" href="./city.html?zone=race" id="race-exit">Exit</a>
   </header>
 
   <div class="race-hud" id="race-hud">
@@ -32,6 +33,7 @@
       <h1>Chennai Circuit</h1>
       <p id="race-copy">One easy lap around the little circuit outside the city. Arrow keys or WASD to drive, Space to brake.</p>
       <button class="race-btn primary" id="race-start" type="button">Start race</button>
+      <a class="race-btn exit" href="./city.html?zone=race">Exit to city</a>
       <p class="race-fine">A virtual race. No downloads, no real cars.</p>
     </div>
   </div>
@@ -47,6 +49,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/race.js?v=3"></script>
+  <script type="module" src="./src/race.js?v=4"></script>
 </body>
 </html>

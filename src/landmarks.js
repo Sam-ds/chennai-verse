@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeLabelTexture, makeSignTexture, makeGlowTexture, makeClockTexture } from './textures.js?v=4';
-import { shoreX, sandWidth } from './config.js?v=7';
+import { shoreX, sandWidth } from './config.js?v=8';
 import { mulberry32, pick } from './utils.js';
 
 // ---------------------------------------------------------------------------
@@ -1819,17 +1819,20 @@ function buildCricketStadium(parent) {
   const g = new THREE.Group();
   parent.add(g);
   const cx = 200, cz = -150;
-  // oval field
-  const field = addCyl(g, 64, 64, 0.2, cx, 0.1, cz, '#5f9a58', 40);
-  field.scale.set(1.22, 1, 0.9);
-  const outfield = addCyl(g, 56, 56, 0.14, cx, 0.24, cz, '#6aa05a', 40);
-  outfield.scale.set(1.22, 1, 0.9);
-  // pitch
-  addBox(g, 12, 0.12, 32, cx, 0.32, cz, '#d9cbb5');
+
+  // raised stadium platform and oval field
+  const base = addCyl(g, 108, 108, 0.5, cx, 0.25, cz, '#d9cbb5', 56);
+  base.scale.set(1.2, 1, 0.92);
+  const field = addCyl(g, 64, 64, 0.2, cx, 0.55, cz, '#5f9a58', 48);
+  field.scale.set(1.2, 1, 0.92);
+  const outfield = addCyl(g, 56, 56, 0.14, cx, 0.68, cz, '#6aa05a', 48);
+  outfield.scale.set(1.2, 1, 0.92);
+  // pitch and creases
+  addBox(g, 12, 0.12, 32, cx, 0.78, cz, '#d9cbb5');
   for (const z of [-10, 10]) {
-    addBox(g, 10, 0.05, 0.25, cx, 0.4, cz + z, '#f4f1e6');
-    addBox(g, 0.25, 0.05, 6, cx - 5, 0.4, cz + z, '#f4f1e6');
-    addBox(g, 0.25, 0.05, 6, cx + 5, 0.4, cz + z, '#f4f1e6');
+    addBox(g, 10, 0.05, 0.25, cx, 0.86, cz + z, '#f4f1e6');
+    addBox(g, 0.25, 0.05, 6, cx - 5, 0.86, cz + z, '#f4f1e6');
+    addBox(g, 0.25, 0.05, 6, cx + 5, 0.86, cz + z, '#f4f1e6');
   }
   // boundary rope
   const rope = new THREE.Mesh(
@@ -1837,36 +1840,77 @@ function buildCricketStadium(parent) {
     mat('#f4f1e6', { rough: 0.9 }),
   );
   rope.rotation.x = Math.PI / 2;
-  rope.position.set(cx, 0.36, cz);
-  rope.scale.set(1.22, 1, 0.9);
+  rope.position.set(cx, 0.8, cz);
+  rope.scale.set(1.2, 1, 0.92);
   g.add(rope);
-  // stands around the oval
-  const seatColors = ['#e4572e', '#f2a33c', '#2a9d8f', '#4c86a8'];
-  for (const [dx, dz, w, d, rot] of [
-    [0, -66, 96, 10, 0], [0, 66, 96, 10, 0],
-    [-74, 0, 10, 70, 0], [74, 0, 10, 70, 0],
-  ]) {
-    addBox(g, w, 1.2, d, cx + dx, 0.8, cz + dz, '#8a9099', { rotY: rot });
-    for (let i = 0; i < 10; i++) {
-      addBox(g, Math.max(3, w / 12), 1.2, Math.max(2, d / 12), cx + dx + (i - 4.5) * (w / 11), 1.8, cz + dz, seatColors[i % 4], { rotY: rot });
+
+  // tiered oval stands with visible seats and crowd
+  const seatColors = ['#e4572e', '#f2a33c', '#2a9d8f', '#4c86a8', '#b56576'];
+  const crowdColors = ['#f6efe0', '#f4d06f', '#e4572e', '#2a9d8f', '#4c86a8', '#b56576'];
+  for (let tier = 0; tier < 3; tier++) {
+    const inner = 67 + tier * 10;
+    const outer = inner + 10;
+    const y = 1.1 + tier * 2.5;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(inner, outer, 64),
+      mat(['#8a9099', '#6b7078', '#5b6068'][tier], { rough: 0.92 }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(cx, y, cz);
+    ring.scale.set(1.2, 1, 0.92);
+    g.add(ring);
+    // low outer wall for this tier
+    const wall = new THREE.Mesh(
+      new THREE.CylinderGeometry(outer, outer, 2.6, 64, 1, true),
+      mat(['#7d838a', '#5b6068', '#4a4f57'][tier], { rough: 0.9, side: THREE.DoubleSide }),
+    );
+    wall.position.set(cx, y + 1.3, cz);
+    wall.scale.set(1.2, 1, 0.92);
+    g.add(wall);
+
+    const count = 22;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const radius = (inner + outer) / 2;
+      const x = cx + Math.cos(a) * radius * 1.2;
+      const z = cz + Math.sin(a) * radius * 0.92;
+      addBox(g, 2.8, 0.45, 1.35, x, y + 0.35, z, seatColors[(i + tier) % seatColors.length], { rotY: -a });
+      addSphere(g, 0.27, x, y + 0.78, z, crowdColors[(i + tier * 3) % crowdColors.length], { seg: 6 });
     }
-    addBox(g, w + 2, 0.4, d + 2, cx + dx, 4.4, cz + dz, '#f4f1e6', { rotY: rot });
   }
-  // floodlights
-  for (const [x, z] of [[cx - 78, cz - 52], [cx + 78, cz - 52], [cx - 78, cz + 52], [cx + 78, cz + 52]]) {
-    addCyl(g, 0.22, 0.3, 22, x, 11, z, '#8a9099', 6);
-    addBox(g, 7, 2, 0.6, x, 22.4, z, '#f4d06f', { emissive: '#f4d06f', emissiveI: 0.3 });
+
+  // roof ring and supports
+  const roof = new THREE.Mesh(
+    new THREE.RingGeometry(86, 106, 64),
+    mat('#f4f1e6', { rough: 0.8, side: THREE.DoubleSide }),
+  );
+  roof.rotation.x = -Math.PI / 2;
+  roof.position.set(cx, 11.5, cz);
+  roof.scale.set(1.2, 1, 0.92);
+  g.add(roof);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    addCyl(g, 0.22, 0.28, 11, cx + Math.cos(a) * 101 * 1.2, 5.5, cz + Math.sin(a) * 101 * 0.92, '#8a9099', 6);
   }
-  // scoreboard
-  addBox(g, 20, 8, 2, cx - 20, 5, cz + 72, '#123a4a');
-  addBox(g, 18, 5.5, 0.5, cx - 20, 5.4, cz + 70.9, '#8fb6c9', { emissive: '#8fb6c9', emissiveI: 0.2 });
-  addSign(g, 'CHEPAUK STADIUM', 22, 2.6, cx, 9, cz + 73, {
+
+  // floodlights outside the roof
+  for (const [x, z] of [[cx - 112, cz - 74], [cx + 112, cz - 74], [cx - 112, cz + 74], [cx + 112, cz + 74]]) {
+    addCyl(g, 0.26, 0.34, 26, x, 13, z, '#8a9099', 6);
+    addBox(g, 8, 2.2, 0.7, x, 26.4, z, '#f4d06f', { emissive: '#f4d06f', emissiveI: 0.35 });
+  }
+
+  // scoreboard and sign
+  addBox(g, 22, 9, 2, cx - 22, 5.5, cz + 80, '#123a4a');
+  addBox(g, 20, 6.5, 0.5, cx - 22, 6, cz + 78.9, '#8fb6c9', { emissive: '#8fb6c9', emissiveI: 0.2 });
+  addSign(g, 'CHEPAUK STADIUM', 24, 2.8, cx, 11, cz + 84, {
     bg: '#1e5b3a', fg: '#f4f1e6', width: 1024, height: 120, border: false,
   });
-  // players
+
+  // players on the field
   for (const [x, z, c] of [
     [cx - 6, cz - 10, '#f4f1e6'], [cx + 6, cz + 8, '#f4f1e6'],
     [cx - 18, cz + 12, '#e4572e'], [cx + 18, cz - 8, '#4c86a8'],
+    [cx - 28, cz - 20, '#f2a33c'], [cx + 28, cz + 18, '#2a9d8f'],
   ]) addPerson(g, x, z, x * 0.05, c);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
 }
@@ -2133,7 +2177,7 @@ export function buildLandmarks(scene) {
   addLabel(labels, 'City School', -300, 22, 34, '#6a8d3e');
   addLabel(labels, 'City Hospital', -96, 26, 232, '#d6453b');
   addLabel(labels, 'TIDEL Park · OMR', 60, 54, 320, '#2a9d8f');
-  addLabel(labels, 'Kathipara Cloverleaf', -230, 26, 240, '#6a8d3e');
+  addLabel(labels, 'Kathipara Cloverleaf', -244, 44, 226, '#6a8d3e');
   addLabel(labels, "Elliot's Beach", 238, 24, 318, '#4c86a8');
   addLabel(labels, 'Wonderland', -430, 34, 520, '#b56576');
   addLabel(labels, 'Guindy National Park', -320, 18, 190, '#6a8d3e');

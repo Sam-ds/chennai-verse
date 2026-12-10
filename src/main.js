@@ -2,22 +2,23 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, shoreX,
-} from './config.js?v=7';
-import { SLOTS, SLOT_BY_ID } from './ads.js?v=7';
-import { buildCity } from './city.js?v=11';
-import { buildLandmarks } from './landmarks.js?v=22';
-import { buildBillboards } from './billboards.js?v=8';
-import { buildTraffic } from './traffic.js?v=7';
-import { createUI } from './ui.js?v=7';
-import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=13';
-import { buildPinLayer } from './pinLayer.js?v=10';
-import { createPinUI } from './pinUI.js?v=11';
+} from './config.js?v=8';
+import { SLOTS, SLOT_BY_ID } from './ads.js?v=8';
+import { buildCity } from './city.js?v=13';
+import { buildLandmarks } from './landmarks.js?v=25';
+import { buildBillboards } from './billboards.js?v=9';
+import { buildTraffic } from './traffic.js?v=9';
+import { createUI } from './ui.js?v=8';
+import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=14';
+import { buildPinLayer } from './pinLayer.js?v=11';
+import { createPinUI } from './pinUI.js?v=12';
 import { createMyChennai } from './myChennai.js?v=6';
 import { createAuthUI } from './authUI.js?v=8';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=7';
 import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=2';
 import { makeVisitCard } from './visitCard.js?v=2';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
+import { TERM_MONTHS } from './pricing.js?v=3';
 import { track } from './analytics.js';
 import { mulberry32, clamp, lerp, easeInOutCubic } from './utils.js';
 
@@ -509,8 +510,8 @@ const walk = {
 };
 
 function clampWalkSpot(x, z) {
-  const nz = clamp(z, -428, 438);
-  const nx = clamp(x, -536, shoreX(nz) - 4);
+  const nz = clamp(z, -428, 760);
+  const nx = clamp(x, -560, shoreX(nz) - 4);
   return { x: nx, z: nz };
 }
 
@@ -1164,8 +1165,12 @@ function validateSpot(spot) {
     return false;
   }
   const { x, z } = spot;
-  if (x < -540 || z < -430 || z > 440 || x > shoreX(z) - 3) {
-    ui.toast('Pick a spot on land inside the city.');
+  const inCity = x >= -540 && z >= -430 && z <= 440 && x <= shoreX(z) - 3;
+  const inWonderland = Math.hypot(x + 430, z - 520) <= 90;
+  const inZoo = Math.hypot(x - 120, z - 600) <= 115;
+  const inCircuit = Math.hypot(x + 120, z - 720) <= 130;
+  if (!inCity && !inWonderland && !inZoo && !inCircuit) {
+    ui.toast('Pick a spot on land inside the city or at Wonderland, the zoo or the circuit.');
     return false;
   }
   // no more than 50 pins clustered on the same spot
@@ -1364,8 +1369,8 @@ function saveClaims() {
   const custom = {};
   for (const s of SLOTS) {
     if (s.advertiser && s.advertiser.key === 'custom') {
-      const { name, tagline, color, url, domain } = s.advertiser;
-      custom[s.id] = { name, tagline, color, url, domain };
+      const { name, tagline, color, url, domain, termMonths, startsAt, endsAt } = s.advertiser;
+      custom[s.id] = { name, tagline, color, url, domain, termMonths, startsAt, endsAt };
     }
   }
   try {
@@ -1379,6 +1384,9 @@ function claimSlot(slot, data) {
     ? (/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`)
     : 'https://example.com';
   const domain = rawUrl.replace(/^https?:\/\//i, '').replace(/\/.*$/, '') || 'yourbrand.in';
+  const startsAt = new Date();
+  const endsAt = new Date(startsAt);
+  endsAt.setMonth(endsAt.getMonth() + TERM_MONTHS);
   slot.advertiser = {
     name: data.name,
     tagline: data.tagline || 'A new board on the Chennai grid.',
@@ -1386,6 +1394,9 @@ function claimSlot(slot, data) {
     url,
     domain,
     key: 'custom',
+    termMonths: TERM_MONTHS,
+    startsAt: startsAt.toISOString(),
+    endsAt: endsAt.toISOString(),
   };
   billboards.drawSlot(slot);
   saveClaims();
@@ -1397,6 +1408,7 @@ function claimSlot(slot, data) {
     zone: slot.zoneId,
     value: slot.price,
     brand: slot.advertiser.name,
+    termMonths: TERM_MONTHS,
   });
 }
 

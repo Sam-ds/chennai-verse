@@ -3,8 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   PALETTE, shoreX, sandWidth, ROADS, RIVER, RIVER_WIDTH,
   DISTRICTS, STYLE_CONFIG, LANDMARKS, METRO, WINDOW_LIMIT,
-} from './config.js?v=7';
-import { SLOTS } from './ads.js?v=7';
+} from './config.js?v=8';
+import { SLOTS } from './ads.js?v=8';
 import {
   mulberry32, rand, randInt, pick, clamp, shade, polylineDist, sampleAlong,
 } from './utils.js';
@@ -150,6 +150,19 @@ export function buildCity(scene) {
   let windowCount = 0;
 
   const anchors = SLOTS.map((s) => ({ x: s.x, z: s.z, id: s.id, host: s.type === 'roof' }));
+
+  // Large landmarks added after the original LANDMARKS table. Keeping their
+  // footprints clear stops procedural buildings growing through stadiums,
+  // parks, the zoo and the race circuit.
+  const EXTRA_EXCLUSIONS = [
+    { x: 200, z: -150, r: 96 },   // Chepauk
+    { x: -240, z: 380, r: 76 },   // football ground
+    { x: 120, z: 600, r: 132 },   // Vandalur Zoo
+    { x: -120, z: 720, r: 150 },  // Chennai Circuit
+    { x: -430, z: 520, r: 102 },  // Wonderland
+    { x: -430, z: 330, r: 72 },   // Semmozhi Poonga
+    { x: 250, z: 430, r: 72 },    // Adyar banyan
+  ];
 
   // ---------- land ---------------------------------------------------------
   const landShape = new THREE.Shape();
@@ -339,6 +352,9 @@ export function buildCity(scene) {
     }
     if (polylineDist(x, z, RIVER) < RIVER_WIDTH / 2 + diag + 8) return false;
     for (const lm of LANDMARKS) {
+      if (Math.hypot(x - lm.x, z - lm.z) < lm.r + diag * 0.5) return false;
+    }
+    for (const lm of EXTRA_EXCLUSIONS) {
       if (Math.hypot(x - lm.x, z - lm.z) < lm.r + diag * 0.5) return false;
     }
     for (const a of anchors) {
@@ -588,6 +604,9 @@ export function buildCity(scene) {
     }
     if (polylineDist(x, z, RIVER) < RIVER_WIDTH / 2 + 4) return false;
     for (const lm of LANDMARKS) {
+      if (Math.hypot(x - lm.x, z - lm.z) < lm.r * 0.45) return false;
+    }
+    for (const lm of EXTRA_EXCLUSIONS) {
       if (Math.hypot(x - lm.x, z - lm.z) < lm.r * 0.45) return false;
     }
     for (const f of footprints) {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ROADS } from './config.js?v=7';
+import { ROADS, METRO } from './config.js?v=8';
 
 // ---------------------------------------------------------------------------
 // Chennai street traffic — autos, call-taxi cabs, cars and MTC buses.
@@ -224,6 +224,33 @@ export function buildTraffic(scene) {
     }
   }
 
+  // moving metro train on the existing elevated viaduct
+  const metroGroup = new THREE.Group();
+  metroGroup.name = 'metro-train';
+  scene.add(metroGroup);
+  const metroPath = makePath(METRO.points);
+  const metroBodyMat = new THREE.MeshStandardMaterial({ color: '#e8eef0', roughness: 0.45, metalness: 0.25 });
+  const metroWindowMat = new THREE.MeshStandardMaterial({
+    color: '#8fb6c9', emissive: '#8fb6c9', emissiveIntensity: 0.18, roughness: 0.3,
+  });
+  for (let car = 0; car < 3; car++) {
+    const c = new THREE.Group();
+    c.position.z = -car * 11;
+    metroGroup.add(c);
+    addBox(c, 3.2, 2.6, 9.6, 0, 1.4, 0, '#e8eef0', { material: metroBodyMat });
+    addBox(c, 3.3, 0.55, 9.2, 0, 1.55, 0, '#8fb6c9', { material: metroWindowMat });
+    addBox(c, 3.35, 0.25, 9.7, 0, 2.75, 0, '#2f7f8a');
+    addBox(c, 3.3, 0.2, 9.6, 0, 0.2, 0, '#2b3038');
+    for (const [dx, dz] of [[-1.3, 3], [1.3, 3], [-1.3, -3], [1.3, -3]]) {
+      addCyl(c, 0.4, 0.4, 0.26, dx, 0.35, dz, '#1b1c1f', 10, { rotZ: Math.PI / 2 });
+    }
+    addBox(c, 0.25, 0.18, 0.1, -0.85, 0.9, 4.82, '#fff6d8', { material: headMat });
+    addBox(c, 0.25, 0.18, 0.1, 0.85, 0.9, 4.82, '#fff6d8', { material: headMat });
+    addBox(c, 0.25, 0.16, 0.1, -0.85, 0.9, -4.82, '#d6453b', { material: tailMat });
+    addBox(c, 0.25, 0.16, 0.1, 0.85, 0.9, -4.82, '#d6453b', { material: tailMat });
+  }
+  metroGroup.position.y = METRO.height + 1.1;
+
   function update(t) {
     for (const v of vehicles) {
       const cycle = v.path.total * 2;
@@ -241,13 +268,27 @@ export function buildTraffic(scene) {
       v.group.position.set(x, 0.04, z);
       v.group.rotation.y = Math.atan2(p.dx * dir, p.dz * dir);
     }
+
+    if (metroPath.total) {
+      const cycle = metroPath.total * 2;
+      let d = (22 + t * 19) % cycle;
+      let dir = 1;
+      if (d > metroPath.total) {
+        d = cycle - d;
+        dir = -1;
+      }
+      const p = samplePath(metroPath, d);
+      metroGroup.position.set(p.x, METRO.height + 1.1, p.z);
+      metroGroup.rotation.y = Math.atan2(p.dx * dir, p.dz * dir);
+    }
   }
 
   function setNight(f) {
     headMat.emissiveIntensity = 0.28 + f * 2.4;
     tailMat.emissiveIntensity = 0.22 + f * 1.8;
+    metroWindowMat.emissiveIntensity = 0.18 + f * 1.8;
   }
 
   update(0);
-  return { group, update, setNight, count: vehicles.length };
+  return { group, update, setNight, count: vehicles.length, metro: metroGroup };
 }

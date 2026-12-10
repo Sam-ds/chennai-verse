@@ -1,4 +1,4 @@
-import { TIERS } from './config.js?v=7';
+import { TIERS } from './config.js?v=8';
 import { formatCompactINR, formatINR } from './utils.js';
 
 const $ = (id) => document.getElementById(id);

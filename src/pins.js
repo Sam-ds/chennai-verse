@@ -1,4 +1,4 @@
-import { ZONES } from './config.js?v=7';
+import { ZONES } from './config.js?v=8';
 import { supabase, db, supabaseReady } from './supabase.js?v=6';
 
 export const PIN_TEMPLATES = [

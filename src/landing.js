@@ -1,8 +1,8 @@
-import { ZONES, ZONE_BY_ID } from './config.js?v=7';
-import { SLOTS } from './ads.js?v=7';
-import { SEED_PINS, loadPins, templateFor, timeAgo } from './pins.js?v=13';
+import { ZONES, ZONE_BY_ID } from './config.js?v=8';
+import { SLOTS } from './ads.js?v=8';
+import { SEED_PINS, loadPins, templateFor, timeAgo } from './pins.js?v=14';
 import { getAccount } from './account.js?v=7';
-import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED } from './pricing.js';
+import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS } from './pricing.js?v=3';
 import { drawSponsorAd } from './adArt.js?v=2';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
 import { track, getUtm } from './analytics.js';
@@ -23,7 +23,7 @@ const state = {
 };
 
 // ---------------------------------------------------------------------------
-// placement helpers — the 3D city has 32 real, clickable boards. The founding
+// placement helpers — the 3D city has 50 real, clickable boards. The founding
 // checkout shows those exact positions, not just a size tier.
 // ---------------------------------------------------------------------------
 const SLOT_TIER = {
@@ -31,7 +31,6 @@ const SLOT_TIER = {
   premium: 'premium',
   standard: 'standard',
   small: 'starter',
-  micro: null,
 };
 
 const zoneName = (id) => (ZONE_BY_ID[id] ? ZONE_BY_ID[id].name : 'Marina Beach');
@@ -164,7 +163,7 @@ PRICING.forEach((tier) => {
     </div>
     <div class="price-amount">${formatINR(tier.founding)}<small> / yr</small></div>
     <div class="price-public">Public <s>${formatINR(tier.public)}</s> · 50% off</div>
-    <div class="price-slots">${tier.slots} of 1,000 boards</div>
+    <div class="price-slots">${tier.slots} of 50 boards</div>
     <p class="price-blurb">${tier.blurb}</p>
     <ul class="price-features">
       ${tier.features.map((f) => `<li>${f}</li>`).join('')}
@@ -173,10 +172,6 @@ PRICING.forEach((tier) => {
   `;
   card.querySelector('button').addEventListener('click', () => {
     track('select_tier', { tier: tier.id });
-    if (tier.id === 'micro') {
-      window.location.href = './wall.html?tier=micro';
-      return;
-    }
     openCheckout({ tier: tier.id });
   });
   priceGrid.appendChild(card);
@@ -233,7 +228,7 @@ if (pvZone) {
 const coZoneEl = $('co-zone');
 if (coZoneEl) coZoneEl.innerHTML = ZONES.map((z) => `<option value="${z.id}">${z.name}</option>`).join('');
 
-const HERO_TIERS = PRICING.filter((t) => t.id !== 'micro');
+const HERO_TIERS = PRICING;
 for (const select of [$('pv-tier'), $('co-tier')].filter(Boolean)) {
   select.innerHTML = HERO_TIERS.map((t) => (
     `<option value="${t.id}"${t.id === state.tier ? ' selected' : ''}>${t.label} — ${formatINR(t.founding)}</option>`
@@ -301,10 +296,6 @@ onPreview('pv-tier', 'change', (e) => {
 });
 
 onPreview('pv-reserve', 'click', () => {
-  if (state.tier === 'micro') {
-    window.location.href = './wall.html?tier=micro';
-    return;
-  }
   openCheckout({
     tier: state.tier,
     zone: state.zone,
@@ -393,9 +384,7 @@ function refreshCheckoutSlots() {
     option.value = 'auto';
     option.textContent = `First available ${tier.label} board in ${zoneName(zoneId)}`;
     coSlot.appendChild(option);
-    coSlotNote.textContent = tierId === 'micro'
-      ? 'Micro boards live on the pixel wall and ship in the next drop.'
-      : 'No exact board is open in this zone and size right now. We allocate the first available one after checkout.';
+    coSlotNote.textContent = 'No exact board is open in this zone and size right now. We allocate the first available one after checkout.';
   }
   updatePlacement();
 }
@@ -509,6 +498,9 @@ checkoutForm.addEventListener('submit', (e) => {
   };
   const list = getReservations();
   const index = Math.min(FOUNDING_CAP, FOUNDING_SEED + getCityClaims() + list.length + 1);
+  const startsAt = new Date();
+  const endsAt = new Date(startsAt);
+  endsAt.setMonth(endsAt.getMonth() + TERM_MONTHS);
   const reservation = {
     id: `founding-${Date.now()}`,
     index,
@@ -524,6 +516,9 @@ checkoutForm.addEventListener('submit', (e) => {
     price: tier.founding,
     gst,
     total,
+    termMonths: TERM_MONTHS,
+    startsAt: startsAt.toISOString(),
+    endsAt: endsAt.toISOString(),
     createdAt: new Date().toISOString(),
     utm: getUtm(),
     status: 'reserved',
@@ -550,6 +545,12 @@ checkoutForm.addEventListener('submit', (e) => {
   $('success-number').textContent = `#${String(index).padStart(3, '0')}`;
   $('success-email').textContent = reservation.email;
   $('success-placement').textContent = `${zone.name} · ${placement.boardLine}`;
+  const termEl = $('success-term');
+  if (termEl) {
+    const start = startsAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const end = endsAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    termEl.textContent = `${TERM_MONTHS}-month term · ${start} to ${end}`;
+  }
   const cityLink = $('success-city');
   if (cityLink) cityLink.href = `./city.html?zone=${zone.id}&utm_source=landing&utm_medium=success`;
   checkoutMain.hidden = true;

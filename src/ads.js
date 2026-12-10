@@ -1,7 +1,7 @@
 // Sponsor + billboard inventory for Chennai Pixel City.
 // Prices are illustrative (INR / year). Payments are not wired yet.
 
-import { TIERS } from './config.js?v=7';
+import { TIERS } from './config.js?v=8';
 
 export const SPONSORS = {
   marinaSurf: {
@@ -179,7 +179,7 @@ export const SLOTS = [
   }),
   slot({
     id: 'anna-03', zone: 'annasalai', tier: 'premium', size: [16, 8],
-    x: -74, z: 52, hostH: 23, rotY: 0.8, advertiser: 'nalaPay',
+    x: -82, z: 51, hostH: 23, rotY: 0.8, advertiser: 'nalaPay',
     desc: 'Mid-rise rooftop on the Anna Salai retail stretch.',
   }),
   slot({
@@ -218,12 +218,12 @@ export const SLOTS = [
   // --- OMR ----------------------------------------------------------------
   slot({
     id: 'omr-01', zone: 'omr', tier: 'premium', size: [24, 12],
-    x: 84, z: 300, hostH: 46, rotY: 0.6, advertiser: 'nalaTech',
+    x: 87, z: 300, hostH: 46, rotY: 0.6, advertiser: 'nalaTech',
     desc: 'Rooftop mega-format next to the TIDEL campus. Five lakh tech commuters.',
   }),
   slot({
     id: 'omr-02', zone: 'omr', tier: 'premium', size: [20, 10],
-    x: 36, z: 246, type: 'pole', y: 14, rotY: 0.9, advertiser: null,
+    x: 55, z: 267, type: 'pole', y: 14, rotY: 0.9, advertiser: null,
     desc: 'Expressway hoarding at the OMR / Adyar junction.',
   }),
   slot({
@@ -233,7 +233,7 @@ export const SLOTS = [
   }),
   slot({
     id: 'omr-04', zone: 'omr', tier: 'premium', size: [18, 9],
-    x: -148, z: 362, type: 'pole', y: 14, rotY: 0.7, advertiser: null,
+    x: -155, z: 344, type: 'pole', y: 14, rotY: 0.7, advertiser: null,
     desc: 'Long-dwell highway hoarding before the Perungudi toll.',
   }),
 
@@ -257,12 +257,12 @@ export const SLOTS = [
   // --- Kathipara ----------------------------------------------------------
   slot({
     id: 'kathipara-01', zone: 'kathipara', tier: 'mega', size: [30, 15],
-    x: -228, z: 236, type: 'pole', y: 19, rotY: 0.5, advertiser: null,
+    x: -212, z: 242, type: 'pole', y: 19, rotY: 0.5, advertiser: null,
     desc: 'The cloverleaf centrepiece — visible from all four approach arms.',
   }),
   slot({
     id: 'kathipara-02', zone: 'kathipara', tier: 'premium', size: [18, 9],
-    x: -262, z: 290, hostH: 20, rotY: 0.8, advertiser: 'guindyGreens',
+    x: -268, z: 288, hostH: 20, rotY: 0.8, advertiser: 'guindyGreens',
     desc: 'Rooftop board on the GST Road approach to the airport.',
   }),
   slot({
@@ -284,7 +284,7 @@ export const SLOTS = [
   }),
   slot({
     id: 'mylapore-02', zone: 'mylapore', tier: 'standard', size: [12, 6],
-    x: 150, z: 142, hostH: 15, rotY: 0.9, advertiser: null,
+    x: 151, z: 149, hostH: 15, rotY: 0.9, advertiser: null,
     desc: 'Rooftop above the flower market. Colour, crowds and kolam.',
   }),
   slot({
@@ -301,12 +301,12 @@ export const SLOTS = [
   // --- Besant Nagar -------------------------------------------------------
   slot({
     id: 'besant-01', zone: 'besant', tier: 'standard', size: [18, 9],
-    x: 232, z: 292, hostH: 13, rotY: 0.7, advertiser: 'besantBakes',
+    x: 214, z: 301, hostH: 13, rotY: 0.7, advertiser: 'besantBakes',
     desc: 'Rooftop board on the Elliot’s Beach cafe strip.',
   }),
   slot({
     id: 'besant-02', zone: 'besant', tier: 'standard', size: [12, 6],
-    x: 268, z: 352, type: 'pole', y: 8, rotY: 0.9, advertiser: null,
+    x: 289, z: 351, type: 'pole', y: 8, rotY: 0.9, advertiser: null,
     desc: 'Beachfront board near the Karl Schmidt Memorial.',
   }),
   slot({
@@ -325,22 +325,22 @@ export const SLOTS = [
   // deliberately separate from the hero hoardings so walkers discover them.
   slot({
     id: 'road-anna-01', zone: 'annasalai', tier: 'standard', size: [9, 4.5],
-    x: -47, z: -112, type: 'pole', y: 8, rotY: 0.9, advertiser: null,
+    x: -37, z: -111, type: 'pole', y: 8, rotY: 0.9, advertiser: null,
     desc: 'Eye-level roadside board beside the Anna Salai footpath.',
   }),
   slot({
     id: 'road-anna-02', zone: 'annasalai', tier: 'starter', size: [8, 4],
-    x: -65, z: 118, type: 'pole', y: 7, rotY: 0.78, advertiser: 'autoAnna',
+    x: -57, z: 119, type: 'pole', y: 7, rotY: 0.78, advertiser: 'autoAnna',
     desc: 'Local starter board beside a Mount Road signal.',
   }),
   slot({
     id: 'road-tnagar-01', zone: 'tnagar', tier: 'starter', size: [8, 4],
-    x: -184, z: 142, type: 'pole', y: 7, rotY: 0.9, advertiser: null,
+    x: -167, z: 141, type: 'pole', y: 7, rotY: 0.9, advertiser: null,
     desc: 'Walk-by board on the North Mada / Usman Road corner.',
   }),
   slot({
     id: 'road-tnagar-02', zone: 'tnagar', tier: 'standard', size: [10, 5],
-    x: -222, z: 68, type: 'pole', y: 8, rotY: 0.95, advertiser: 'kumaran',
+    x: -222, z: 61, type: 'pole', y: 8, rotY: 0.95, advertiser: 'kumaran',
     desc: 'Retail lane board facing Ranganathan Street foot traffic.',
   }),
   slot({
@@ -365,7 +365,7 @@ export const SLOTS = [
   }),
   slot({
     id: 'road-mylapore-01', zone: 'mylapore', tier: 'starter', size: [8, 4],
-    x: 62, z: 126, type: 'pole', y: 7, rotY: 0.75, advertiser: null,
+    x: 67, z: 126, type: 'pole', y: 7, rotY: 0.75, advertiser: null,
     desc: 'Temple-lane board beside the kolam-lined street.',
   }),
   slot({
@@ -395,7 +395,7 @@ export const SLOTS = [
   }),
   slot({
     id: 'road-marina-01', zone: 'marina', tier: 'starter', size: [8, 4],
-    x: 252, z: 138, type: 'pole', y: 7, rotY: 0.55, advertiser: null,
+    x: 271, z: 136, type: 'pole', y: 7, rotY: 0.55, advertiser: null,
     desc: 'Beach promenade starter board beside the evening crowd.',
   }),
   slot({
@@ -405,7 +405,7 @@ export const SLOTS = [
   }),
   slot({
     id: 'road-mylapore-03', zone: 'mylapore', tier: 'starter', size: [8, 4],
-    x: 78, z: 252, type: 'pole', y: 7, rotY: 0.78, advertiser: null,
+    x: 94, z: 254, type: 'pole', y: 7, rotY: 0.78, advertiser: null,
     desc: 'Small local board at the temple-tank walking loop.',
   }),
   slot({

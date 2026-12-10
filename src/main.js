@@ -82,12 +82,12 @@ controls.dampingFactor = 0.065;
 controls.rotateSpeed = 0.62;
 controls.zoomSpeed = 0.9;
 controls.panSpeed = 0.8;
-controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
-controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
-// Touch: one-finger drag pans the map (like a map app); pinch/two-finger
-// rotates and zooms. This makes moving left/right/up/down obvious on phones.
-controls.touches.ONE = THREE.TOUCH.PAN;
-controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
+controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
+// Touch: one-finger drag looks around (like walk mode); pinch or a two-finger
+// drag zooms and moves the map.
+controls.touches.ONE = THREE.TOUCH.ROTATE;
+controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
 controls.minDistance = 55;
 controls.maxDistance = 920;
 controls.maxPolarAngle = Math.PI * 0.465;
@@ -95,7 +95,7 @@ controls.minPolarAngle = 0.1;
 controls.autoRotateSpeed = 0.32;
 controls.screenSpacePanning = false;
 controls.update();
-canvas.title = 'Drag or WASD to move · arrow keys to look · Shift/right-drag to orbit · Double-click to zoom in · Scroll to zoom';
+canvas.title = 'Drag to look · WASD to move · Shift-drag or right-drag to pan · Scroll to zoom';
 
 // ---------------------------------------------------------------------------
 // lights
@@ -552,10 +552,10 @@ if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => zoomBy(1.28));
 controls.addEventListener('start', () => { zoomTarget = null; });
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Shift' && !walk.active) controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+  if (e.key === 'Shift' && !walk.active) controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
 });
 window.addEventListener('keyup', (e) => {
-  if (e.key === 'Shift' && !walk.active) controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+  if (e.key === 'Shift' && !walk.active) controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
 });
 
 window.addEventListener('keydown', (e) => {

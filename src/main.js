@@ -1385,6 +1385,11 @@ function hideExperiencePrompt() {
 
 function updateExperiencePrompt() {
   if (!experiencePrompt) return;
+  if (concertActive) {
+    hideExperiencePrompt();
+    hideVisitPrompt();
+    return;
+  }
   const spot = nearestExperience();
   if (!spot) {
     dismissedExperience = null;
@@ -1592,12 +1597,21 @@ function mountStageMedia() {
 }
 
 function viewConcert() {
-  enterConcert();
+  if (!concertActive) {
+    enterConcert();
+    return;
+  }
+  // Already at the stage: re-frame it and bring the preview panel back.
+  flyTo(STAGE_CAMERA[0], STAGE_CAMERA[1], 0.8);
+  openStagePanel();
+  track('concert_refocus');
 }
 
 function enterConcert() {
   if (concertActive) return;
   concertActive = true;
+  hideExperiencePrompt();
+  hideVisitPrompt();
   concertPrevControls = controls.enabled;
   activeView = 'overview';
   ui.setActiveZone('overview');

@@ -606,18 +606,20 @@ function exitWalk() {
 
   billboards.setWalkFocus(null);
   landmarks.labels.visible = walk.labelsWereVisible;
-  if (walk.saved) {
-    camera.position.copy(walk.saved.pos);
-    controls.target.copy(walk.saved.target);
-    camera.fov = walk.saved.fov;
-    camera.updateProjectionMatrix();
-    camera.rotation.order = 'XYZ';
-    controls.enabled = true;
-    controls.update();
-    rotateOn = !!walk.saved.rotateOn;
-    walk.saved = null;
-  }
-  track('walk_end');
+  const endX = walk.pos.x;
+  const endZ = walk.pos.z;
+  const backX = endX + Math.sin(walk.yaw) * 95;
+  const backZ = endZ + Math.cos(walk.yaw) * 95;
+  const camSpot = clampWalkSpot(backX, backZ);
+  camera.fov = (walk.saved && walk.saved.fov) || 42;
+  camera.updateProjectionMatrix();
+  camera.rotation.order = 'XYZ';
+  controls.target.set(endX, 0, endZ);
+  rotateOn = !!(walk.saved && walk.saved.rotateOn);
+  walk.saved = null;
+  zoomTarget = null;
+  flyTo([camSpot.x, 55, camSpot.z], [endX, 0, endZ], 0.9);
+  track('walk_end', { x: Math.round(endX), z: Math.round(endZ) });
   if (ui) ui.toast('Back to the skyline.');
 }
 

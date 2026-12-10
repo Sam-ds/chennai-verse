@@ -1,5 +1,5 @@
 import { ZONES, ZONE_BY_ID } from './config.js?v=9';
-import { SLOTS } from './ads.js?v=10';
+import { SLOTS } from './ads.js?v=11';
 import { SEED_PINS, loadPins, templateFor, timeAgo } from './pins.js?v=16';
 import { getAccount } from './account.js?v=8';
 import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS, TERM_OPTIONS, priceFor } from './pricing.js?v=6';
@@ -11,6 +11,14 @@ import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=3
 
 const CLAIMS_KEY = 'chennai-pixel-city-claims-v1';
 const RESERVATIONS_KEY = 'chennai-pixel-city-founding-v1';
+// Clear preview claims/reservations once for the production launch.
+try {
+  if (!localStorage.getItem('chennai-prod-clean-v1')) {
+    localStorage.removeItem(CLAIMS_KEY);
+    localStorage.removeItem(RESERVATIONS_KEY);
+    localStorage.setItem('chennai-prod-clean-v1', '1');
+  }
+} catch (e) { /* private mode */ }
 const $ = (id) => document.getElementById(id);
 const coTerm = $('co-term');
 

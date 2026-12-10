@@ -143,7 +143,7 @@ export function createUI({ zones, slots, handlers }) {
       $('claim-submit').textContent = `Request this slot · ${formatINR(termPrice)} · ${selectedTerm} mo`;
       handlers.onPreview({ name: '', tagline: '', color: '#0e7490', url: '' });
     }
-    $('detail-price-note').textContent = 'Founding rate · 50% off the public rate · GST extra.';
+    $('detail-price-note').textContent = 'Concept rate · 50% off the public rate · GST extra.';
     detail.scrollTop = 0;
     detail.classList.remove('pop');
     // restart the entry animation
@@ -227,7 +227,7 @@ export function createUI({ zones, slots, handlers }) {
       span.textContent = `${zone ? zone.name : ''} · ${tier.label}`;
     } else {
       strong.textContent = 'Your brand, here';
-      span.textContent = `${zone ? zone.name : ''} · ${formatINR(tier.founding ?? slot.price)} · 3-month founding`;
+      span.textContent = `${zone ? zone.name : ''} · ${formatINR(tier.founding ?? slot.price)} · 3-month rate`;
     }
     tooltip.replaceChildren(strong, span);
     const half = 125;
@@ -301,7 +301,7 @@ export function createUI({ zones, slots, handlers }) {
     row.innerHTML = `
       <span class="tier-swatch" style="--c:${tier.color}"></span>
       <span class="tier-name">${tier.label}</span>
-      <span class="tier-price">${formatINR(tier.founding ?? tier.price)} <em>3-month founding</em></span>
+      <span class="tier-price">${formatINR(tier.founding ?? tier.price)} <em>3-month rate</em></span>
     `;
     tierList.appendChild(row);
   }

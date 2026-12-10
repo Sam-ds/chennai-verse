@@ -3,13 +3,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, ROADS, shoreX, sandWidth,
 } from './config.js?v=9';
-import { SLOTS, SLOT_BY_ID } from './ads.js?v=10';
+import { SLOTS, SLOT_BY_ID } from './ads.js?v=11';
 import { buildCity } from './city.js?v=21';
 import { buildLandmarks } from './landmarks.js?v=36';
 import { buildBillboards } from './billboards.js?v=13';
 import { buildTraffic } from './traffic.js?v=9';
 import { buildOuter } from './outer.js?v=2';
-import { createUI } from './ui.js?v=12';
+import { createUI } from './ui.js?v=13';
 import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=16';
 import { buildPinLayer } from './pinLayer.js?v=16';
 import { createPinUI } from './pinUI.js?v=14';
@@ -31,18 +31,13 @@ import { mulberry32, clamp, lerp, easeInOutCubic, polylineDist } from './utils.j
 const STORE_KEY = 'chennai-pixel-city-claims-v1';
 const BASE_ADVERTISERS = new Map(SLOTS.map((s) => [s.id, s.advertiser]));
 
-// ---------------------------------------------------------------------------
-// saved demo claims
-// ---------------------------------------------------------------------------
+// Production reset: preview claims and demo reservations are cleared once, so
+// every board starts available. Real reservations live in Supabase.
 try {
-  const raw = localStorage.getItem(STORE_KEY);
-  if (raw) {
-    const saved = JSON.parse(raw);
-    for (const [id, ad] of Object.entries(saved)) {
-      if (SLOT_BY_ID[id] && ad && ad.name) {
-        SLOT_BY_ID[id].advertiser = { ...ad, key: 'custom' };
-      }
-    }
+  if (!localStorage.getItem('chennai-prod-clean-v1')) {
+    localStorage.removeItem('chennai-pixel-city-claims-v1');
+    localStorage.removeItem('chennai-pixel-city-founding-v1');
+    localStorage.setItem('chennai-prod-clean-v1', '1');
   }
 } catch (e) { /* private mode */ }
 

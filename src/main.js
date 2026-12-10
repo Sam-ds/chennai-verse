@@ -1968,7 +1968,7 @@ viewZone(initialView, 3.2);
 animate();
 
 // Open in orbit, then drop into walk mode after the intro flight.
-const autoWalk = !requested && !params.get('visit') && params.get('mode') !== 'pin' && params.get('walk') !== '0';
+const autoWalk = (!requested || requested === 'marina') && !params.get('visit') && params.get('mode') !== 'pin' && params.get('walk') !== '0';
 if (autoWalk) {
   setTimeout(() => {
     const detail = document.getElementById('detail');

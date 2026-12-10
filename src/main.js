@@ -78,6 +78,8 @@ controls.dampingFactor = 0.065;
 controls.rotateSpeed = 0.62;
 controls.zoomSpeed = 0.9;
 controls.panSpeed = 0.8;
+controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
 controls.minDistance = 55;
 controls.maxDistance = 920;
 controls.maxPolarAngle = Math.PI * 0.465;
@@ -85,6 +87,7 @@ controls.minPolarAngle = 0.1;
 controls.autoRotateSpeed = 0.32;
 controls.screenSpacePanning = false;
 controls.update();
+canvas.title = 'Drag to move · Right-drag to orbit · Scroll to zoom';
 
 // ---------------------------------------------------------------------------
 // lights

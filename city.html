@@ -16,7 +16,7 @@
   <meta name="twitter:image" content="https://sam-ds.github.io/chennai-verse/assets/hero-marina.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23101a2b'/%3E%3Crect x='6' y='18' width='8' height='16' rx='1.4' fill='%23d9cbb5'/%3E%3Crect x='16' y='10' width='9' height='24' rx='1.4' fill='%23d9cbb5'/%3E%3Crect x='27' y='20' width='7' height='14' rx='1.4' fill='%23d9cbb5'/%3E%3Cg fill='%2326323d'%3E%3Crect x='7.5' y='21' width='1.7' height='2'/%3E%3Crect x='10.8' y='21' width='1.7' height='2'/%3E%3Crect x='7.5' y='25' width='1.7' height='2'/%3E%3Crect x='10.8' y='25' width='1.7' height='2'/%3E%3Crect x='17.5' y='13' width='1.9' height='2.2'/%3E%3Crect x='21' y='13' width='1.9' height='2.2'/%3E%3Crect x='17.5' y='17' width='1.9' height='2.2'/%3E%3Crect x='21' y='17' width='1.9' height='2.2'/%3E%3Crect x='17.5' y='21' width='1.9' height='2.2'/%3E%3Crect x='21' y='21' width='1.9' height='2.2'/%3E%3Crect x='28.2' y='22.5' width='1.5' height='1.8'/%3E%3Crect x='31' y='22.5' width='1.5' height='1.8'/%3E%3Crect x='28.2' y='26' width='1.5' height='1.8'/%3E%3Crect x='31' y='26' width='1.5' height='1.8'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=42">
+  <link rel="stylesheet" href="./styles.css?v=43">
   <script type="importmap">
     {
       "imports": {
@@ -177,21 +177,8 @@
     <button class="dock-btn" id="btn-wonderland" type="button" title="Fly to Wonderland">🎡 <span>Wonderland</span></button>
     <button class="dock-btn" id="btn-race" type="button" title="Fly to Chennai Circuit">🏁 <span>Race</span></button>
     <a class="dock-btn" href="./shops.html" title="Virtual Bazaar · open a virtual shop">🛍️ <span>Shops</span></a>
-    <a class="dock-btn cta" href="./" title="Founding 50 offer">★ <span>Founding 50</span></a>
+    <a class="dock-btn cta" href="./" title="Preview sponsor boards">★ <span>Sponsor boards</span></a>
   </nav>
-
-  <div class="guide" id="guide" hidden>
-    <div class="guide-head">
-      <p class="eyebrow">First time here?</p>
-      <button class="guide-close" id="guide-close" type="button" aria-label="Dismiss guide">×</button>
-    </div>
-    <b>Three steps to a board</b>
-    <ol>
-      <li>Pick a neighbourhood from the list.</li>
-      <li>Tap a glowing board on the map.</li>
-      <li>Type your brand and request it by email.</li>
-    </ol>
-  </div>
 
   <div class="pin-gate" id="pin-gate" hidden>
     <span class="pin-gate-count" id="gate-count">14 people pinned</span>
@@ -473,32 +460,15 @@
       <div class="modal-actions">
         <button class="btn ghost" id="clear-claims" type="button" data-debug-only hidden>Clear demo reservations</button>
         <button class="btn ghost" id="how-done" type="button">Back to the city</button>
-        <a class="btn primary" href="./">Founding offer ↗</a>
+        <a class="btn primary" href="./">Sponsor boards ↗</a>
       </div>
     </div>
   </div>
 
   <div class="loader" id="loader">
     <div class="loader-inner">
-      <div class="loader-logo" aria-hidden="true">
-        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect width="40" height="40" rx="11" fill="#101A2B"/>
-          <rect x="6" y="18" width="8" height="16" rx="1.4" fill="#D9CBB5"/>
-          <rect x="16" y="10" width="9" height="24" rx="1.4" fill="#D9CBB5"/>
-          <rect x="27" y="20" width="7" height="14" rx="1.4" fill="#D9CBB5"/>
-          <g fill="#26323D">
-            <rect x="7.6" y="20.5" width="1.6" height="1.8"/><rect x="10.8" y="20.5" width="1.6" height="1.8"/>
-            <rect x="7.6" y="24" width="1.6" height="1.8"/><rect x="10.8" y="24" width="1.6" height="1.8"/>
-            <rect x="7.6" y="27.5" width="1.6" height="1.8"/><rect x="10.8" y="27.5" width="1.6" height="1.8"/>
-            <rect x="17.6" y="12.4" width="1.8" height="2"/><rect x="21.2" y="12.4" width="1.8" height="2"/>
-            <rect x="17.6" y="16.2" width="1.8" height="2"/><rect x="21.2" y="16.2" width="1.8" height="2"/>
-            <rect x="17.6" y="20" width="1.8" height="2"/><rect x="21.2" y="20" width="1.8" height="2"/>
-            <rect x="17.6" y="23.8" width="1.8" height="2"/><rect x="21.2" y="23.8" width="1.8" height="2"/>
-            <rect x="17.6" y="27.6" width="1.8" height="2"/><rect x="21.2" y="27.6" width="1.8" height="2"/>
-            <rect x="28.3" y="22.2" width="1.5" height="1.8"/><rect x="31.2" y="22.2" width="1.5" height="1.8"/>
-            <rect x="28.3" y="25.6" width="1.5" height="1.8"/><rect x="31.2" y="25.6" width="1.5" height="1.8"/>
-          </g>
-        </svg>
+      <div class="loader-skyline" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i>
       </div>
       <h2 class="visually-hidden">Chennai Pixel City</h2>
       <p class="loader-line">Loading Chennai…</p>
@@ -507,7 +477,7 @@
   </div>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=119"></script>
+  <script type="module" src="./src/main.js?v=120"></script>
 
 
 </body></html>

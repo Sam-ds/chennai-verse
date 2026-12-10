@@ -173,6 +173,14 @@ export function buildCity(scene) {
       && z > RAIL_YARD.z0 - pad && z < RAIL_YARD.z1 + pad;
   }
 
+  // The airport runway is a wide east-west strip near the city edge. Keep
+  // buildings, trees and lamps off it so it never grows through the city.
+  const AIRPORT_CLEAR = { x0: -632, x1: -408, z0: 736, z1: 806 };
+  function inAirportClear(x, z, pad = 0) {
+    return x > AIRPORT_CLEAR.x0 - pad && x < AIRPORT_CLEAR.x1 + pad
+      && z > AIRPORT_CLEAR.z0 - pad && z < AIRPORT_CLEAR.z1 + pad;
+  }
+
   // ---------- land ---------------------------------------------------------
   const landShape = new THREE.Shape();
   landShape.moveTo(-1400, 1300);
@@ -374,6 +382,7 @@ export function buildCity(scene) {
     }
     if (polylineDist(x, z, RIVER) < RIVER_WIDTH / 2 + diag + 8) return false;
     if (inRailYard(x, z, diag)) return false;
+    if (inAirportClear(x, z, diag)) return false;
     for (const lm of LANDMARKS) {
       if (Math.hypot(x - lm.x, z - lm.z) < lm.r + diag * 0.5) return false;
     }
@@ -627,6 +636,7 @@ export function buildCity(scene) {
     }
     if (polylineDist(x, z, RIVER) < RIVER_WIDTH / 2 + 4) return false;
     if (inRailYard(x, z, 2)) return false;
+    if (inAirportClear(x, z, 2)) return false;
     for (const lm of LANDMARKS) {
       if (Math.hypot(x - lm.x, z - lm.z) < lm.r * 0.45) return false;
     }
@@ -696,6 +706,7 @@ export function buildCity(scene) {
       if (x > shoreX(z) - sandWidth(z) - 6) continue;
       if (polylineDist(x, z, RIVER) < RIVER_WIDTH / 2 + 2) continue;
       if (inRailYard(x, z, 1.5)) continue;
+      if (inAirportClear(x, z, 1.5)) continue;
       const pole = new THREE.CylinderGeometry(0.11, 0.16, 5.4, 6);
       pole.translate(x, 2.7, z);
       solids.add(pole, '#4b5158');

@@ -4,11 +4,11 @@ import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, ROADS, shoreX,
 } from './config.js?v=9';
 import { SLOTS, SLOT_BY_ID } from './ads.js?v=11';
-import { buildCity } from './city.js?v=21';
-import { buildLandmarks } from './landmarks.js?v=36';
+import { buildCity } from './city.js?v=22';
+import { buildLandmarks } from './landmarks.js?v=37';
 import { buildBillboards } from './billboards.js?v=13';
 import { buildTraffic } from './traffic.js?v=9';
-import { buildOuter } from './outer.js?v=2';
+import { buildOuter } from './outer.js?v=3';
 import { createUI } from './ui.js?v=13';
 import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=16';
 import { buildPinLayer } from './pinLayer.js?v=16';
@@ -655,7 +655,7 @@ const TOUR_EXTRA_STOPS = {
   chepauk: { name: 'Chepauk Stadium', pos: [190, 118, -40], target: [80, 16, -150] },
   banyan: { name: 'Adyar Banyan', pos: [348, 74, 528], target: [250, 16, 430] },
   guindy: { name: 'Guindy Park', pos: [-172, 96, 258], target: [-292, 14, 188] },
-  airport: { name: 'Chennai Airport', pos: [-244, 96, 432], target: [-360, 14, 318] },
+  airport: { name: 'Chennai Airport', pos: [-404, 96, 874], target: [-520, 14, 760] },
 };
 const TOUR_ORDER = [
   'overview', 'central', 'chepauk', 'marina', 'mylapore', 'besant', 'omr',
@@ -2378,25 +2378,6 @@ if (debugMode) {
   for (const el of document.querySelectorAll('[data-debug-only]')) el.remove();
   const demoControls = document.querySelector('.mc-demo');
   if (demoControls) demoControls.remove();
-}
-
-// First-visit guide: three steps, dismissible, never blocks the city.
-const guide = document.getElementById('guide');
-const GUIDE_KEY = 'chennai-guide-seen-v1';
-function dismissGuide() {
-  if (!guide) return;
-  guide.hidden = true;
-  try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) { /* ignore */ }
-}
-if (guide) {
-  let seen = false;
-  try { seen = !!localStorage.getItem(GUIDE_KEY); } catch (e) { /* ignore */ }
-  if (!seen) {
-    guide.hidden = false;
-    setTimeout(dismissGuide, 22000);
-  }
-  const close = document.getElementById('guide-close');
-  if (close) close.addEventListener('click', dismissGuide);
 }
 
 // Collapsible neighbourhood panel (desktop) so the map stays visible.

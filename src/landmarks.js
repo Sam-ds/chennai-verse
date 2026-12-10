@@ -2425,7 +2425,7 @@ export function buildLandmarks(scene) {
   addLabel(labels, 'Chepauk Stadium', 80, 32, -150, '#4c86a8');
   addLabel(labels, 'Football Ground', -240, 20, 380, '#6a8d3e');
   addLabel(labels, 'Chennai Circuit', -120, 32, 720, '#e4572e');
-  addLabel(labels, 'Chennai Airport', -360, 30, 520, '#4c86a8');
+  addLabel(labels, 'Chennai Airport', -520, 30, 760, '#4c86a8');
   addLabel(labels, 'Virtual Bazaar', 0, 20, 500, '#f2a33c');
   addLabel(labels, 'Supermarket', -200, 18, 480, '#6a8d3e');
   addLabel(labels, 'Parking', -500, 14, 200, '#8a9099');

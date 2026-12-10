@@ -3078,3 +3078,40 @@ body.walking .pin-hint { display: none; }
 @media (max-width: 560px) {
   .request-text { max-height: 34dvh; font-size: 11px; }
 }
+
+/* loader: animated Chennai skyline instead of the logo */
+.loader-skyline {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5px;
+  height: 64px;
+  margin: 0 0 18px;
+}
+.loader-skyline i {
+  display: block;
+  width: 13px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, #f6e7c8 0%, #e8a33a 52%, rgba(232, 163, 58, 0.18) 100%);
+  transform-origin: bottom center;
+  animation: skylinePulse 1.5s ease-in-out infinite;
+  box-shadow: 0 0 16px rgba(232, 163, 58, 0.18);
+}
+.loader-skyline i:nth-child(1) { height: 32px; animation-delay: 0s; }
+.loader-skyline i:nth-child(2) { height: 50px; animation-delay: 0.12s; }
+.loader-skyline i:nth-child(3) { height: 64px; animation-delay: 0.24s; }
+.loader-skyline i:nth-child(4) { height: 42px; animation-delay: 0.36s; }
+.loader-skyline i:nth-child(5) { height: 56px; animation-delay: 0.48s; }
+@keyframes skylinePulse {
+  0%, 100% { transform: scaleY(0.55); opacity: 0.45; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+@media (max-width: 480px) {
+  .loader-skyline { height: 52px; margin-bottom: 14px; gap: 4px; }
+  .loader-skyline i { width: 11px; }
+  .loader-skyline i:nth-child(1) { height: 26px; }
+  .loader-skyline i:nth-child(2) { height: 40px; }
+  .loader-skyline i:nth-child(3) { height: 52px; }
+  .loader-skyline i:nth-child(4) { height: 34px; }
+  .loader-skyline i:nth-child(5) { height: 46px; }
+}

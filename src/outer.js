@@ -68,7 +68,7 @@ function buildForest(scene) {
   const color = new THREE.Color();
   const palette = ['#3f7a45', '#4f8a4a', '#5f9a56', '#6aa05a', '#467f48'];
   const exclusions = [
-    [-360, 520, 150], [0, 500, 95], [-200, 480, 55], [-500, 200, 55],
+    [-520, 760, 170], [0, 500, 95], [-200, 480, 55], [-500, 200, 55],
     [-430, 520, 110], [120, 600, 150], [-120, 720, 170], [-430, 330, 90],
     [250, 430, 90], [-240, 380, 90],
   ];
@@ -126,7 +126,7 @@ function buildPlane() {
 function buildAirport(parent) {
   const g = new THREE.Group();
   parent.add(g);
-  const ax = -360, az = 520;
+  const ax = -520, az = 760;
   addBox(g, 260, 0.2, 80, ax, 0.1, az, '#7fae62');
   addBox(g, 220, 0.12, 18, ax, 0.2, az, '#343a42');
   addBox(g, 220, 0.04, 0.5, ax, 0.28, az, '#f4f1e6');

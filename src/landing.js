@@ -1,4 +1,4 @@
-import { ZONES, ZONE_BY_ID } from './config.js?v=9';
+import { ZONES, ZONE_BY_ID, TIERS } from './config.js?v=9';
 import { SLOTS } from './ads.js?v=11';
 import { SEED_PINS, loadPins, templateFor, timeAgo } from './pins.js?v=16';
 import { getAccount } from './account.js?v=8';
@@ -138,7 +138,12 @@ const ZONE_ICONS = {
 
 const zoneGrid = $('zone-grid');
 ZONES.forEach((zone, i) => {
-  const tier = PRICING_BY_ID[zone.tier] || PRICING_BY_ID.standard;
+  const zoneSlots = SLOTS.filter((s) => s.zoneId === zone.id && !s.advertiser);
+  const minTierKey = zoneSlots
+    .map((s) => s.tier)
+    .sort((a, b) => TIERS[a].founding - TIERS[b].founding)[0];
+  const actualTier = minTierKey ? TIERS[minTierKey] : null;
+  const headlineTier = TIERS[zone.tier];
   const card = document.createElement('a');
   card.className = 'zone-card';
   card.href = `./city.html?zone=${zone.id}&utm_source=landing&utm_medium=zone`;
@@ -146,15 +151,15 @@ ZONES.forEach((zone, i) => {
   card.innerHTML = `
     <div class="zone-stamp">
       <span class="zone-index">${String(i + 1).padStart(2, '0')}</span>
-      <span class="zone-tier">${tier.label}</span>
+      <span class="zone-tier">${actualTier ? (headlineTier ? headlineTier.label : actualTier.label) : 'Attraction'}</span>
       ${ZONE_ICONS[zone.id] || ''}
     </div>
     <div class="zone-body">
       <h3>${zone.name}</h3>
       <p>${zone.landmark}</p>
       <div class="zone-foot">
-        <span class="zone-from"><small>From</small>${formatINR(tier.founding)}</span>
-        <span class="zone-go">Open in 3D <span>↗</span></span>
+        <span class="zone-from"><small>${actualTier ? 'From' : 'Attraction'}</small>${actualTier ? formatINR(actualTier.founding) : 'No boards'}</span>
+        <span class="zone-go">${actualTier ? 'Open in 3D' : 'Explore in 3D'} <span>↗</span></span>
       </div>
     </div>
   `;

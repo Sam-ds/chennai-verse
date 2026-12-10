@@ -1744,6 +1744,7 @@ let selectedId = null;
 let lastPreviewName = '';
 let pinMode = false;
 let downPos = { x: 0, y: 0 };
+let lastMapTap = { t: 0, x: 0, y: 0 };
 let longPress = null;
 let pinPlaceTimer = null;
 const pinCursor = document.getElementById('pin-cursor');
@@ -1969,6 +1970,19 @@ canvas.addEventListener('pointerup', (e) => {
   }
   if (hit.boardId) {
     selectSlot(SLOT_BY_ID[hit.boardId]);
+    return;
+  }
+
+  // Touch parity for desktop double-click: double-tap empty ground to fly
+  // there, then Walk starts from that view.
+  if (e.pointerType !== 'mouse') {
+    const now = performance.now();
+    const close = Math.hypot(e.clientX - lastMapTap.x, e.clientY - lastMapTap.y) < 34;
+    if (now - lastMapTap.t < 340 && close && zoomToGround(e.clientX, e.clientY)) {
+      lastMapTap.t = 0;
+      return;
+    }
+    lastMapTap = { t: now, x: e.clientX, y: e.clientY };
   }
 });
 
@@ -1976,6 +1990,21 @@ canvas.addEventListener('pointercancel', () => {
   walk.dragging = false;
   cancelLongPress();
 });
+
+// Shared by desktop double-click and mobile double-tap: fly to the tapped
+// ground. Walk mode always starts from whatever the camera sees.
+function zoomToGround(clientX, clientY) {
+  pointer.x = (clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+  camera.updateMatrixWorld();
+  raycaster.setFromCamera(pointer, camera);
+  const landHit = raycaster.intersectObject(city.land, false)[0];
+  if (!landHit) return false;
+  const p = landHit.point;
+  flyTo([p.x + 60, 58, p.z + 70], [p.x, 0, p.z], 0.8);
+  ui.toast('Zoomed in. Tap Walk to start from here.');
+  return true;
+}
 
 canvas.addEventListener('dblclick', (e) => {
   if (walk.active || pinMode) return;
@@ -1992,15 +2021,7 @@ canvas.addEventListener('dblclick', (e) => {
     selectSlot(SLOT_BY_ID[hit.boardId]);
     return;
   }
-  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-  camera.updateMatrixWorld();
-  raycaster.setFromCamera(pointer, camera);
-  const landHit = raycaster.intersectObject(city.land, false)[0];
-  if (!landHit) return;
-  const p = landHit.point;
-  flyTo([p.x + 60, 58, p.z + 70], [p.x, 0, p.z], 0.8);
-  ui.toast('Zoomed into this spot.');
+  zoomToGround(e.clientX, e.clientY);
 });
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,5 @@
-import { saveShopRequest, shopEmailLink } from './shopDb.js?v=1';
-import { getAccount } from './account.js?v=8';
+import { saveShopRequest, shopEmailLink } from './shopDb.js?v=2';
+import { getAccount } from './account.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const grid = $('shop-grid');

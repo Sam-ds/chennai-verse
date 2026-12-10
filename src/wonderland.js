@@ -139,7 +139,7 @@ function makeShareCard() {
   // brand
   ctx.fillStyle = '#f4b04a';
   ctx.font = '800 20px Arial';
-  ctx.fillText('CHENNAI PIXEL CITY  ·  VIRTUAL WONDERLAND', 72, 100);
+  ctx.fillText('CHENNAI VERSE  ·  VIRTUAL WONDERLAND', 72, 100);
   ctx.fillStyle = 'rgba(246,239,224,.5)';
   ctx.font = '600 16px Arial';
   ctx.fillText(new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }), 72, 128);
@@ -179,7 +179,7 @@ function makeShareCard() {
   ctx.setLineDash([]);
   ctx.fillStyle = 'rgba(246,239,224,.5)';
   ctx.font = '600 18px Arial';
-  ctx.fillText('A virtual carnival in Chennai Pixel City', 76, 600);
+  ctx.fillText('A virtual carnival in Chennai Verse', 76, 600);
   ctx.fillStyle = 'rgba(246,239,224,.32)';
   ctx.font = '600 15px Arial';
   ctx.fillText('chennai-verse  ·  wonderland', 76, 630);
@@ -332,7 +332,7 @@ async function shareCard() {
   if (!shareBlob) return downloadShareCard();
   const file = new File([shareBlob], 'wonderland-chennai-card.png', { type: 'image/png' });
   if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-    try { await navigator.share({ title: 'My Wonderland card', text: 'I visited Wonderland in Chennai Pixel City — a virtual world.', files: [file] }); } catch (e) { /* cancelled */ }
+    try { await navigator.share({ title: 'My Wonderland card', text: 'I visited Wonderland in Chennai Verse — a virtual world.', files: [file] }); } catch (e) { /* cancelled */ }
   } else {
     downloadShareCard();
     toast('Card downloaded — share it anywhere.');

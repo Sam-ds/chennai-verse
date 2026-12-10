@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeLabelTexture, makeSignTexture, makeGlowTexture, makeClockTexture } from './textures.js?v=10';
-import { shoreX, sandWidth } from './config.js?v=9';
+import { makeLabelTexture, makeSignTexture, makeGlowTexture, makeClockTexture } from './textures.js?v=11';
+import { shoreX, sandWidth } from './config.js?v=10';
 import { mulberry32, pick } from './utils.js';
 
 // ---------------------------------------------------------------------------

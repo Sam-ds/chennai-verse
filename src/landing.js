@@ -1,13 +1,13 @@
-import { ZONES, ZONE_BY_ID, TIERS } from './config.js?v=9';
-import { SLOTS } from './ads.js?v=11';
-import { SEED_PINS, loadPins, templateFor, timeAgo } from './pins.js?v=16';
-import { getAccount } from './account.js?v=8';
-import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS, TERM_OPTIONS, priceFor } from './pricing.js?v=6';
-import { drawSponsorAd } from './adArt.js?v=3';
-import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=10';
+import { ZONES, ZONE_BY_ID, TIERS } from './config.js?v=10';
+import { SLOTS } from './ads.js?v=12';
+import { SEED_PINS, loadPins, templateFor, timeAgo } from './pins.js?v=17';
+import { getAccount } from './account.js?v=9';
+import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS, TERM_OPTIONS, priceFor } from './pricing.js?v=7';
+import { drawSponsorAd } from './adArt.js?v=4';
+import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=11';
 import { track, getUtm } from './analytics.js';
 import { formatINR } from './utils.js';
-import { emailReserveLink } from './billboardDb.js?v=4';
+import { emailReserveLink } from './billboardDb.js?v=5';
 
 const CLAIMS_KEY = 'chennai-pixel-city-claims-v1';
 const RESERVATIONS_KEY = 'chennai-pixel-city-founding-v1';

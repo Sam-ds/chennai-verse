@@ -3232,3 +3232,5 @@ body.walking .pin-hint { display: none; }
 .stage-note { margin: 14px 0 0; font-size: 10.5px; line-height: 1.6; color: var(--muted); }
 .stage-note a { color: var(--accent); }
 .concert-screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+
+.logo img { width: 30px; height: 30px; display: block; border-radius: 8px; filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.5)); }

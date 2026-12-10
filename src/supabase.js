@@ -2,7 +2,7 @@
 // If the anon key is not filled in, `supabaseReady` is false and the app falls
 // back to its local-only demo behaviour.
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_CONFIGURED, SUPABASE_SCHEMA } from './supabaseConfig.js?v=5';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_CONFIGURED, SUPABASE_SCHEMA } from './supabaseConfig.js?v=6';
 
 const lib = typeof window !== 'undefined' ? window.supabase : null;
 

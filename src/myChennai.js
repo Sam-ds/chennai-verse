@@ -1,8 +1,8 @@
 import {
   REWARDS, getState, checkIn, previewDay, reset, setName,
   nextReward, isCheckedInToday,
-} from './streak.js?v=2';
-import { getAccount } from './account.js?v=8';
+} from './streak.js?v=3';
+import { getAccount } from './account.js?v=9';
 import { track } from './analytics.js';
 
 const $ = (id) => document.getElementById(id);

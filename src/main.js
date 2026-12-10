@@ -2,29 +2,29 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, ROADS, shoreX,
-} from './config.js?v=9';
-import { SLOTS, SLOT_BY_ID } from './ads.js?v=11';
-import { buildCity } from './city.js?v=24';
-import { buildLandmarks } from './landmarks.js?v=39';
-import { buildBillboards } from './billboards.js?v=13';
-import { buildTraffic } from './traffic.js?v=9';
-import { buildOuter } from './outer.js?v=10';
-import { createUI } from './ui.js?v=13';
-import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=16';
-import { buildPinLayer } from './pinLayer.js?v=16';
-import { createPinUI } from './pinUI.js?v=14';
-import { createMyChennai } from './myChennai.js?v=8';
-import { createAuthUI } from './authUI.js?v=9';
-import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=8';
-import { db, supabaseReady } from './supabase.js?v=6';
-import { fetchCheckinDays, saveCheckinDay } from './checkins.js?v=1';
-import { adoptServerDays, todayKey } from './streak.js?v=2';
-import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=3';
-import { makeVisitCard } from './visitCard.js?v=2';
-import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=10';
-import { TERM_MONTHS } from './pricing.js?v=6';
-import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=4';
-import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=1';
+} from './config.js?v=10';
+import { SLOTS, SLOT_BY_ID } from './ads.js?v=12';
+import { buildCity } from './city.js?v=25';
+import { buildLandmarks } from './landmarks.js?v=40';
+import { buildBillboards } from './billboards.js?v=14';
+import { buildTraffic } from './traffic.js?v=10';
+import { buildOuter } from './outer.js?v=11';
+import { createUI } from './ui.js?v=14';
+import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=17';
+import { buildPinLayer } from './pinLayer.js?v=17';
+import { createPinUI } from './pinUI.js?v=15';
+import { createMyChennai } from './myChennai.js?v=9';
+import { createAuthUI } from './authUI.js?v=10';
+import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=9';
+import { db, supabaseReady } from './supabase.js?v=7';
+import { fetchCheckinDays, saveCheckinDay } from './checkins.js?v=2';
+import { adoptServerDays, todayKey } from './streak.js?v=3';
+import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=4';
+import { makeVisitCard } from './visitCard.js?v=3';
+import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=11';
+import { TERM_MONTHS } from './pricing.js?v=7';
+import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=5';
+import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=2';
 import { track } from './analytics.js';
 import { mulberry32, clamp, lerp, easeInOutCubic, polylineDist } from './utils.js';
 
@@ -2175,7 +2175,7 @@ function sharePin(pin) {
     ts: String(pin.createdAt || Date.now()),
   });
   const url = `${window.location.origin}${window.location.pathname}?${query.toString()}`;
-  const text = `${pin.name || 'Someone'} pinned ${pin.zone || 'Chennai'} in Chennai Pixel City — a virtual Chennai world.\n${url}`;
+  const text = `${pin.name || 'Someone'} pinned ${pin.zone || 'Chennai'} in Chennai Verse — a virtual Chennai world.\n${url}`;
   const done = () => {
     ui.toast('Virtual pin link copied — this is a virtual Chennai world.');
     track('pin_share', { template: pin.template, zone: pin.zone });
@@ -2198,7 +2198,7 @@ function shareHome(share) {
   if (info.bike) query.set('bike', '1');
   if (info.car) query.set('car', '1');
   const url = `${window.location.origin}${window.location.pathname}?${query.toString()}`;
-  const text = `${info.name || 'A visitor'}'s virtual home in Chennai Pixel City — a virtual Chennai world.\n${url}`;
+  const text = `${info.name || 'A visitor'}'s virtual home in Chennai Verse — a virtual Chennai world.\n${url}`;
   const done = () => {
     ui.toast('Virtual home link copied — this is a virtual Chennai world.');
     track('home_share', { named: !!info.name, bike: !!info.bike, car: !!info.car });
@@ -2324,7 +2324,7 @@ function claimEmailPayload(slot, data) {
 function requestText(payload) {
   const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
   return [
-    'Hi Chennai Pixel City team,',
+    'Hi Chennai Verse team,',
     '',
     'I would like to request a virtual board.',
     `Board: ${payload.placement} (${payload.tierLabel})`,

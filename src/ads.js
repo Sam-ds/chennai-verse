@@ -1,7 +1,7 @@
-// Sponsor + billboard inventory for Chennai Pixel City.
+// Sponsor + billboard inventory for Chennai Verse.
 // Prices are illustrative (INR per term). Payments are not wired yet.
 
-import { TIERS } from './config.js?v=9';
+import { TIERS } from './config.js?v=10';
 
 export const SPONSORS = {
   marinaSurf: {

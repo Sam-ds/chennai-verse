@@ -3,12 +3,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   PALETTE, shoreX, sandWidth, ROADS, RIVER, RIVER_WIDTH,
   DISTRICTS, STYLE_CONFIG, LANDMARKS, METRO, WINDOW_LIMIT,
-} from './config.js?v=9';
-import { SLOTS } from './ads.js?v=10';
+} from './config.js?v=10';
+import { SLOTS } from './ads.js?v=11';
 import {
   mulberry32, rand, randInt, pick, clamp, shade, polylineDist, sampleAlong,
 } from './utils.js';
-import { makeGroundTexture, makeGlassTexture } from './textures.js?v=10';
+import { makeGroundTexture, makeGlassTexture } from './textures.js?v=11';
 
 // ---------------------------------------------------------------------------
 // geometry helpers

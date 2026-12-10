@@ -1,4 +1,4 @@
-# Chennai Pixel City
+# Chennai Verse
 
 An interactive 3D "million-dollar homepage" for Chennai. The city is generated
 procedurally with Three.js, every glowing billboard is a sellable, tiered ad slot, and a

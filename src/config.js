@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Chennai Pixel City — world configuration
+// Chennai Verse — world configuration
 // X = east (+) / west (-)     Z = south (+) / north (-)
 // The Bay of Bengal sits east of `shoreX(z)`.
 // ---------------------------------------------------------------------------

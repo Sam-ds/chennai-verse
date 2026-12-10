@@ -1,4 +1,4 @@
-import { db, supabaseReady } from './supabase.js?v=6';
+import { db, supabaseReady } from './supabase.js?v=7';
 
 // Board impressions and clicks are buffered in the browser and sent in one
 // batched call per visit. A visitor walking the whole city produces at most one

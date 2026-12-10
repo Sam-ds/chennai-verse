@@ -106,7 +106,7 @@ export function drawSponsorAd(ctx, W, H, ad, meta) {
   ctx.fillStyle = 'rgba(255,255,255,0.72)';
   ctx.font = font(19, '700');
   ctx.textAlign = 'left';
-  letterSpaced(ctx, 'CHENNAI · PIXEL CITY', 54, H - 48, 3.5);
+  letterSpaced(ctx, 'CHENNAI · VERSE', 54, H - 48, 3.5);
   ctx.textAlign = 'right';
   if (meta && meta.zoneName) {
     letterSpaced(ctx, meta.zoneName.toUpperCase(), W - 54, H - 48, 2.5, 'right');

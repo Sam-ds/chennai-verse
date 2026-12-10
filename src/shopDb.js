@@ -1,4 +1,4 @@
-import { db, supabaseReady } from './supabase.js?v=6';
+import { db, supabaseReady } from './supabase.js?v=7';
 
 export async function saveShopRequest(data) {
   if (!supabaseReady) return { ok: false, reason: 'offline' };
@@ -29,9 +29,9 @@ export async function saveShopRequest(data) {
 
 export function shopEmailLink(data) {
   const price = data.shopNo <= 5 ? 'free for the first month' : '₹500/month';
-  const subject = `Virtual Bazaar shop ${String(data.shopNo).padStart(2, '0')} — Chennai Pixel City`;
+  const subject = `Virtual Bazaar shop ${String(data.shopNo).padStart(2, '0')} — Chennai Verse`;
   const body = [
-    'Hi Chennai Pixel City team,',
+    'Hi Chennai Verse team,',
     '',
     `I’d like to open a virtual shop in the Virtual Bazaar.`,
     `Shop number: ${String(data.shopNo).padStart(2, '0')}`,

@@ -1,5 +1,5 @@
-import { drawSponsorAd } from './adArt.js?v=3';
-import { FONT_STACK, SERIF_STACK } from './utils.js?v=4';
+import { drawSponsorAd } from './adArt.js?v=4';
+import { FONT_STACK, SERIF_STACK } from './utils.js?v=5';
 
 const fontA = (size, weight = '600') => `${weight} ${size}px ${FONT_STACK}`;
 const fontS = (size, weight = '600', italic = false) => `${italic ? 'italic ' : ''}${weight} ${size}px ${SERIF_STACK}`;
@@ -132,7 +132,7 @@ export function buildShareCard(adCanvas, ad, meta = {}) {
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#f3ead8';
   ctx.font = fontA(22, 700);
-  spaced(ctx, 'CHENNAI PIXEL CITY', 148, 84, 4.2);
+  spaced(ctx, 'CHENNAI VERSE', 148, 84, 4.2);
   ctx.fillStyle = '#e8a33a';
   ctx.font = fontA(10, 700);
   spaced(ctx, 'VIRTUAL WORLD · MADRAS 2026', 150, 108, 2.6);
@@ -236,7 +236,7 @@ export function buildShareCard(adCanvas, ad, meta = {}) {
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(243,234,216,0.38)';
   ctx.font = fontA(10, 700);
-  spaced(ctx, 'CHENNAI PIXEL CITY · MADRAS · 2026', 66, 1006, 1.8);
+  spaced(ctx, 'CHENNAI VERSE · MADRAS · 2026', 66, 1006, 1.8);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#e8a33a';

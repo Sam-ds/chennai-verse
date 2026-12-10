@@ -1659,6 +1659,7 @@ const initialView = (requested === 'overview' || (requested && ZONE_BY_ID[reques
 
 ui.setActiveZone(initialView);
 applyTheme(0);
+renderer.compile(scene, camera);
 viewZone(initialView, 3.2);
 animate();
 

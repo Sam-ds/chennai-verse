@@ -868,6 +868,80 @@ function buildSchool(g, x, z, rot = 0) {
   addBox(b, 1.1, 0.9, 38, -23.2, 0.55, 0, '#5f9a58');
 }
 
+// ---------------------------------------------------------------------------
+// Places of worship — mosque and church fill the open corners of the map.
+// ---------------------------------------------------------------------------
+function buildMosque(g, x, z, rot = 0) {
+  const b = new THREE.Group();
+  b.position.set(x, 0, z);
+  b.rotation.y = rot;
+  g.add(b);
+
+  addBox(b, 48, 0.2, 42, 0, 0.1, 0, '#e7ddc8');
+  addBox(b, 42, 0.16, 36, 0, 0.22, 0, '#d9ccb1');
+
+  addBox(b, 30, 10, 22, 0, 5.2, -2, '#f7f1e3');
+  addBox(b, 31, 0.7, 23, 0, 10.5, -2, '#eadfc8');
+  addBox(b, 31, 0.5, 1.2, 0, 6.4, 9.2, '#2a9d8f');
+
+  addSphere(b, 8, 0, 11.8, -2, '#f2ead6', { seg: 18, scaleY: 0.8 });
+  addCyl(b, 0.32, 0.32, 3.2, 0, 18.2, -2, '#d9b25e', 8);
+  addSphere(b, 0.72, 0, 20, -2, '#e8c36a', { seg: 10 });
+
+  addBox(b, 7, 7.4, 1, 0, 3.8, 9.3, '#2c333a');
+  addBox(b, 5.4, 0.5, 1, 0, 7.6, 9.4, '#d9b25e');
+  for (const dx of [-10, 10]) {
+    addBox(b, 2.2, 4.2, 0.5, dx, 6, 9.2, '#3a4650');
+    addBox(b, 2.6, 0.4, 0.6, dx, 8.2, 9.25, '#d9b25e');
+  }
+
+  for (const dx of [-18, 18]) {
+    addCyl(b, 1.7, 2.2, 18, dx, 9.2, 8, '#f4ecda', 12);
+    addCyl(b, 2.7, 2.7, 0.5, dx, 15.2, 8, '#d9b25e', 12);
+    addCyl(b, 1.5, 1.7, 2.6, dx, 18.4, 8, '#f4ecda', 12);
+    addSphere(b, 1.8, dx, 20.4, 8, '#eadfc8', { seg: 12, scaleY: 1.05 });
+    addCyl(b, 0.22, 0.22, 1.8, dx, 22.3, 8, '#d9b25e', 6);
+    addSphere(b, 0.45, dx, 23.3, 8, '#e8c36a', { seg: 8 });
+  }
+
+  addSign(b, 'WALLAJAH MOSQUE', 17, 1.9, 0, 8.8, 9.5, {
+    bg: '#143028', fg: '#f4ecd8', width: 768, height: 96, border: false,
+  });
+}
+
+function buildChurch(g, x, z, rot = 0) {
+  const b = new THREE.Group();
+  b.position.set(x, 0, z);
+  b.rotation.y = rot;
+  g.add(b);
+
+  addBox(b, 44, 0.2, 42, 0, 0.1, 0, '#e6dcc6');
+  addBox(b, 10, 0.14, 16, 0, 0.2, 13, '#d5c9b2');
+
+  addBox(b, 20, 10, 28, 0, 5.2, -3, '#f8f3e7');
+  addBox(b, 20.6, 0.7, 28.6, 0, 10.4, -3, '#e9ddc6');
+  addBox(b, 11.6, 0.7, 29, -4.9, 11.6, -3, '#b04a3a', { rotZ: 0.46 });
+  addBox(b, 11.6, 0.7, 29, 4.9, 11.6, -3, '#b04a3a', { rotZ: -0.46 });
+
+  addBox(b, 9.5, 21, 9.5, 0, 10.6, 14, '#f8f3e7');
+  addBox(b, 10.4, 0.6, 10.4, 0, 21.3, 14, '#e9ddc6');
+  addBox(b, 6, 4.5, 6, 0, 23.8, 14, '#f8f3e7');
+  for (const dx of [-1.6, 1.6]) addBox(b, 1, 2.2, 0.4, dx, 23.8, 17.1, '#33414d');
+  addBox(b, 0.45, 3.6, 0.45, 0, 27.6, 14, '#e8c36a');
+  addBox(b, 2.1, 0.45, 0.45, 0, 28.1, 14, '#e8c36a');
+
+  addBox(b, 3.6, 5.6, 0.6, 0, 3, 18.8, '#5b3f2a');
+  addBox(b, 4.2, 0.5, 0.7, 0, 5.9, 18.85, '#e9ddc6');
+  for (const dz of [-10, -2, 6]) {
+    addBox(b, 2.4, 4.4, 0.4, -10.1, 6, dz, '#33414d');
+    addBox(b, 2.4, 4.4, 0.4, 10.1, 6, dz, '#33414d');
+  }
+
+  addSign(b, "ST. MARY'S CHURCH", 13, 1.6, 0, 19.6, 18.9, {
+    bg: '#2b2a26', fg: '#f4ecd8', width: 768, height: 96, border: false,
+  });
+}
+
 function buildHospital(g, x, z, rot = 0) {
   const b = new THREE.Group();
   b.position.set(x, 0, z);
@@ -2335,6 +2409,13 @@ export function buildLandmarks(scene) {
   buildPetrolBunk(group, -292, -246, 0.1, 'MARINA FUEL');
   buildPetrolBunk(group, -176, 350, -0.25, 'OMR FUEL');
 
+  const mosque = new THREE.Group();
+  buildMosque(mosque, -430, 120, Math.PI / 2);
+  group.add(mosque);
+  const church = new THREE.Group();
+  buildChurch(church, 195, -300, 0);
+  group.add(church);
+
   const homes = HOMES.map((cfg) => buildFlatHome(group, cfg));
   let activeId = HOMES[0].id;
   let currentName = '';
@@ -2430,6 +2511,8 @@ export function buildLandmarks(scene) {
   addLabel(labels, 'Supermarket', -200, 18, 480, '#6a8d3e');
   addLabel(labels, 'Parking', -500, 14, 200, '#8a9099');
   addLabel(labels, 'Marina Fuel', -292, 16, -246, '#f2a33c');
+addLabel(labels, 'Wallajah Mosque', -430, 34, 120, '#2a9d8f');
+addLabel(labels, "St. Mary's Church", 195, 36, -300, '#4c86a8');
   addLabel(labels, 'OMR Fuel', -176, 16, 350, '#2a9d8f');
 
   const nightMats = [light.lanternMat];

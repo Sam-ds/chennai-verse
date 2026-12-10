@@ -161,6 +161,8 @@ export function buildCity(scene) {
     { x: -430, z: 520, r: 102 },  // Wonderland
     { x: -430, z: 330, r: 72 },   // Semmozhi Poonga
     { x: 250, z: 430, r: 72 },    // Adyar banyan
+    { x: -430, z: 120, r: 38 },   // Wallajah Mosque
+    { x: 195, z: -300, r: 36 },   // St. Mary's Church
   ];
 
   // The railway yard behind Chennai Central is a long east-west strip, so it

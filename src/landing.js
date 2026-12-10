@@ -202,13 +202,12 @@ PRICING.forEach((tier) => {
 const pinTeaser = $('pin-teaser');
 if (pinTeaser) {
   if (!getAccount()) {
-    const count = loadPins().length;
     const gate = document.createElement('div');
     gate.className = 'pin-gate-card';
     gate.innerHTML = `
       <span class="pin-gate-lock">✦</span>
       <div class="pin-gate-text">
-        <b>${count} people are pinned around Chennai.</b>
+        <b>See who’s around Chennai.</b>
         <span>Sign up in the city to see who's chilling, hiring or up for coffee.</span>
       </div>
       <a class="btn btn-ink" href="./city.html?join=1">Join the city</a>

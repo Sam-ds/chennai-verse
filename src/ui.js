@@ -326,8 +326,9 @@ export function createUI({ zones, slots, handlers }) {
   });
 
   // ---------- misc ----------
-  function toast(msg, ms = 4200) {
+  function toast(msg, ms = 4200, variant = '') {
     toastEl.textContent = msg;
+    toastEl.classList.toggle('hint', variant === 'hint');
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);

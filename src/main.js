@@ -4,11 +4,11 @@ import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, ROADS, shoreX,
 } from './config.js?v=11';
 import { SLOTS, SLOT_BY_ID } from './ads.js?v=13';
-import { buildCity } from './city.js?v=26';
-import { buildLandmarks } from './landmarks.js?v=41';
+import { buildCity } from './city.js?v=27';
+import { buildLandmarks } from './landmarks.js?v=42';
 import { buildBillboards } from './billboards.js?v=15';
 import { buildTraffic } from './traffic.js?v=11';
-import { buildOuter } from './outer.js?v=12';
+import { buildOuter } from './outer.js?v=13';
 import { createUI } from './ui.js?v=16';
 import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=18';
 import { buildPinLayer } from './pinLayer.js?v=18';
@@ -1420,6 +1420,16 @@ const raceDock = document.getElementById('btn-race');
 if (raceDock) raceDock.addEventListener('click', () => viewZone('race'));
 const concertDock = document.getElementById('btn-concert');
 if (concertDock) concertDock.addEventListener('click', () => viewConcert());
+const shopsDock = document.getElementById('btn-shops');
+if (shopsDock) {
+  shopsDock.addEventListener('click', () => {
+    activeView = 'overview';
+    ui.setActiveZone('overview');
+    flyTo([0, 92, 632], [0, 6, 500], 1.3);
+    ui.toast('Virtual Bazaar - tap the market to open a shop.', 6000);
+    track('view_bazaar');
+  });
+}
 
 const concertLiveEl = document.getElementById('concert-live');
 const concertScreenEl = document.getElementById('concert-screen');
@@ -2808,7 +2818,7 @@ try {
     setTimeout(() => {
       ui.toast(isCoarsePointer()
         ? 'Double-tap an empty spot to fly there — then tap Walk to stroll from that spot.'
-        : 'Double-click an empty spot to fly there — then Walk starts from that spot.', 9000);
+        : 'Double-click an empty spot to fly there - then Walk starts from that spot.', 9000, 'hint');
     }, 2600);
   }
 } catch (e) { /* private mode */ }

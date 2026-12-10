@@ -3305,3 +3305,12 @@ body.walking .pin-hint { display: none; }
   .zones.open .zone { width: 100%; }
   .zones.open .zones-toggle { display: none; }
 }
+
+.toast.hint {
+  background: rgba(8, 12, 10, 0.42);
+  border-color: rgba(243, 234, 216, 0.16);
+  color: rgba(243, 234, 216, 0.82);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(10px);
+  font-size: 11px;
+}

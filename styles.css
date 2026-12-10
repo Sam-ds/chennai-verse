@@ -3242,3 +3242,66 @@ body.walking .pin-hint { display: none; }
   color: rgba(246, 239, 224, 0.48);
   letter-spacing: 0.01em;
 }
+
+/* ---------------------------------------------------------------------------
+   Mobile HUD: neighbourhoods and walk mode collapse into small circles
+   --------------------------------------------------------------------------- */
+.hud-fab { display: none; }
+
+@media (max-width: 760px) {
+  .hud-fab {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    z-index: 28;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: rgba(8, 12, 10, 0.82);
+    color: var(--text);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+    font-size: 19px;
+    line-height: 1;
+  }
+  .hud-fab[aria-expanded="true"] {
+    color: var(--accent);
+    border-color: rgba(232, 163, 58, 0.6);
+  }
+  .zones-fab { top: 70px; left: 10px; }
+  .walk-fab { top: 70px; right: 10px; }
+
+  .zones { display: none; }
+  .zones.open {
+    display: block;
+    top: 122px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-height: min(56vh, 430px);
+    padding: 10px;
+    border-radius: 14px;
+    z-index: 27;
+    overflow-y: auto;
+  }
+
+  .walk-hud { display: none; }
+  .walk-hud.open {
+    display: flex;
+    top: 122px;
+    left: 10px;
+    right: 10px;
+    bottom: auto;
+    width: auto;
+    transform: none;
+    z-index: 27;
+  }
+}
+
+@media (max-width: 760px) {
+  .zones.open #zone-list { flex-direction: column; gap: 2px; }
+  .zones.open .zone { width: 100%; }
+  .zones.open .zones-toggle { display: none; }
+}

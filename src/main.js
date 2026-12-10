@@ -769,6 +769,7 @@ const walkStickKnob = document.getElementById('walk-stick-knob');
 const walkCrosshair = document.getElementById('walk-crosshair');
 const walkBtn = document.getElementById('btn-walk');
 const walkExitBtn = document.getElementById('walk-exit');
+const walkFab = document.getElementById('walk-fab');
 
 const walk = {
   active: false,
@@ -977,6 +978,11 @@ function enterWalk() {
 
   document.body.classList.add('walking');
   if (walkHud) walkHud.hidden = false;
+  if (walkFab) {
+    walkFab.hidden = false;
+    walkFab.setAttribute('aria-expanded', 'false');
+  }
+  if (walkHud) walkHud.classList.remove('open');
   if (walkCompass) walkCompass.hidden = false;
   if (walkCrosshair) walkCrosshair.hidden = false;
   if (walkStick) {
@@ -1000,6 +1006,11 @@ function exitWalk() {
   walkStickPointer = null;
   document.body.classList.remove('walking');
   if (walkHud) walkHud.hidden = true;
+  if (walkHud) walkHud.classList.remove('open');
+  if (walkFab) {
+    walkFab.hidden = true;
+    walkFab.setAttribute('aria-expanded', 'false');
+  }
   if (walkCompass) walkCompass.hidden = true;
   if (walkCrosshair) walkCrosshair.hidden = true;
   if (walkStick) {
@@ -2733,6 +2744,49 @@ if (zonesPanel && zonesToggle) {
     zonesToggle.textContent = collapsed ? '☰' : '–';
     zonesToggle.title = collapsed ? 'Show neighbourhoods' : 'Collapse neighbourhoods';
     zonesToggle.setAttribute('aria-expanded', String(!collapsed));
+  });
+}
+
+// Mobile: a small circle opens the neighbourhood list; the walk bar collapses too.
+const zonesFab = document.getElementById('zones-fab');
+if (zonesPanel && zonesFab) {
+  const setZonesOpen = (open) => {
+    zonesPanel.classList.toggle('open', open);
+    zonesFab.setAttribute('aria-expanded', String(open));
+  };
+  zonesFab.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setZonesOpen(!zonesPanel.classList.contains('open'));
+    if (walkHud) {
+      walkHud.classList.remove('open');
+      if (walkFab) walkFab.setAttribute('aria-expanded', 'false');
+    }
+  });
+  zonesPanel.addEventListener('click', (e) => {
+    if (e.target.closest('.zone, #overview-btn')) setZonesOpen(false);
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!zonesPanel.classList.contains('open')) return;
+    if (zonesPanel.contains(e.target) || zonesFab.contains(e.target)) return;
+    setZonesOpen(false);
+  });
+}
+if (walkFab && walkHud) {
+  walkFab.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = !walkHud.classList.contains('open');
+    walkHud.classList.toggle('open', open);
+    walkFab.setAttribute('aria-expanded', String(open));
+    if (zonesPanel) {
+      zonesPanel.classList.remove('open');
+      if (zonesFab) zonesFab.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!walkHud.classList.contains('open')) return;
+    if (walkHud.contains(e.target) || walkFab.contains(e.target)) return;
+    walkHud.classList.remove('open');
+    walkFab.setAttribute('aria-expanded', 'false');
   });
 }
 

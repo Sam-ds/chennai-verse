@@ -2703,3 +2703,40 @@ body {
 /* squarer frames read as print, not app cards */
 .poster-mat, .poster-mat::after, .poster-mat img { border-radius: 4px; }
 .good-cause { border-radius: 2px; }
+
+/* typewriter headline */
+.hl-line { display: block; }
+[data-type].typing::after {
+  content: "";
+  display: inline-block;
+  width: 0.05em;
+  height: 0.72em;
+  margin-left: 0.06em;
+  background: var(--marigold);
+  vertical-align: -0.04em;
+  animation: typeCaret 0.85s steps(1) infinite;
+}
+@keyframes typeCaret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-type].typing::after { display: none; }
+}
+
+/* legibility: lift the dim small text off the dark background */
+.ledger .ledger-item span,
+.hero-poster figcaption,
+.marquee-track,
+.zone-count,
+.zone-tier { color: rgba(243, 234, 216, 0.62); }
+.virtual-note,
+.fine,
+.light-fine,
+.head-note { color: rgba(243, 234, 216, 0.6); }
+.footer-note,
+.footer-sub,
+.footer-links a { color: rgba(243, 234, 216, 0.58); }
+.hero-poster figcaption span:first-child { color: rgba(243, 234, 216, 0.62); }
+.marquee-track { opacity: 0.85; }
+.good-cause p { color: rgba(243, 234, 216, 0.68); }
+@supports (color: color-mix(in srgb, red, blue)) {
+  .ledger .ledger-item span { color: color-mix(in srgb, var(--cream) 62%, transparent); }
+}

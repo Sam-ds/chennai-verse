@@ -717,3 +717,23 @@ function initLedgerCounts() {
   els.forEach((el) => io.observe(el));
 }
 initLedgerCounts();
+
+// Type the two accent lines once; the full text stays in the DOM for crawlers.
+async function typeHeroLines() {
+  const nodes = [...document.querySelectorAll('.hero-copy h1 [data-type]')];
+  if (!nodes.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  await wait(520);
+  for (const el of nodes) {
+    const text = el.getAttribute('data-type') || el.textContent;
+    el.textContent = '';
+    el.classList.add('typing');
+    for (const char of text) {
+      el.textContent += char;
+      await wait(28);
+    }
+    el.classList.remove('typing');
+    await wait(130);
+  }
+}
+typeHeroLines();

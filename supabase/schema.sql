@@ -480,6 +480,11 @@ begin
 end;
 $$;
 
+-- Older deployments created chennai.my_board_stats(p_days integer). PostgREST
+-- cannot resolve the zero-argument call while both overloads exist, so remove
+-- the legacy signature before recreating the current function.
+drop function if exists chennai.my_board_stats(integer);
+
 -- Owner-only read. A board belongs to whoever reserved it: matched by user id
 -- when signed in, or by the reservation email (Google-verified) otherwise.
 -- Returns this calendar year's daily rows (Asia/Kolkata) so the dashboard can

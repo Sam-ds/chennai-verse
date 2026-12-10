@@ -498,6 +498,12 @@ function setTour(on) {
 const WALK_EYE = 2.6;
 const WALK_KEY = 'chennai-last-walk-v1';
 const walkHud = document.getElementById('walk-hud');
+const walkCompass = document.getElementById('walk-compass');
+const compassNeedle = document.getElementById('compass-needle');
+const compassRoadNeedle = document.getElementById('compass-road-needle');
+const compassStatus = document.getElementById('compass-status');
+const compassRoad = document.getElementById('compass-road');
+const compassAlign = document.getElementById('compass-align');
 const walkStick = document.getElementById('walk-stick');
 const walkStickKnob = document.getElementById('walk-stick-knob');
 const walkCrosshair = document.getElementById('walk-crosshair');
@@ -573,6 +579,78 @@ function safeWalkSpot(x, z) {
     if (!moved) break;
   }
   return spot;
+}
+
+function nearestRoadInfo(x, z) {
+  let best = Infinity;
+  let road = null;
+  let bdx = 0;
+  let bdz = 0;
+  for (const r of ROADS) {
+    const pts = r.points;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const ax = pts[i][0];
+      const az = pts[i][1];
+      const bx = pts[i + 1][0];
+      const bz = pts[i + 1][1];
+      const dx = bx - ax;
+      const dz = bz - az;
+      const len = Math.hypot(dx, dz) || 1;
+      let t = ((x - ax) * dx + (z - az) * dz) / (len * len);
+      t = Math.max(0, Math.min(1, t));
+      const px = ax + dx * t;
+      const pz = az + dz * t;
+      const d = Math.hypot(x - px, z - pz);
+      if (d < best) {
+        best = d;
+        road = r;
+        bdx = dx / len;
+        bdz = dz / len;
+      }
+    }
+  }
+  if (!road || best > 42) return null;
+  const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const a = Math.atan2(-bdx, -bdz);
+  const b = norm(a + Math.PI);
+  const yaw = Math.abs(norm(a - walk.yaw)) <= Math.abs(norm(b - walk.yaw)) ? a : b;
+  return { yaw, name: road.name, dist: best };
+}
+
+function updateWalkCompass() {
+  if (!walkCompass || !compassNeedle) return;
+  const road = nearestRoadInfo(walk.pos.x, walk.pos.z);
+  const deg = (rad) => (rad * 180) / Math.PI;
+  compassNeedle.style.transform = `rotate(${-deg(walk.yaw)}deg)`;
+  if (!road) {
+    if (compassRoadNeedle) compassRoadNeedle.style.display = 'none';
+    if (compassStatus) compassStatus.textContent = 'Open ground';
+    if (compassRoad) compassRoad.textContent = 'No road nearby';
+    if (compassAlign) compassAlign.disabled = true;
+    return;
+  }
+  const delta = Math.atan2(Math.sin(road.yaw - walk.yaw), Math.cos(road.yaw - walk.yaw));
+  const degrees = Math.round(Math.abs(deg(delta)));
+  if (compassRoadNeedle) {
+    compassRoadNeedle.style.display = '';
+    compassRoadNeedle.style.transform = `rotate(${-deg(road.yaw)}deg)`;
+  }
+  if (compassStatus) {
+    compassStatus.textContent = Math.abs(delta) < 0.12
+      ? 'In line'
+      : `${delta > 0 ? 'Turn left' : 'Turn right'} ${degrees}°`;
+  }
+  if (compassRoad) compassRoad.textContent = road.name;
+  if (compassAlign) compassAlign.disabled = false;
+}
+
+if (compassAlign) {
+  compassAlign.addEventListener('click', () => {
+    const road = nearestRoadInfo(walk.pos.x, walk.pos.z);
+    if (!road) return;
+    walk.yawTarget = road.yaw;
+    if (ui) ui.toast(`Straightened to ${road.name}.`);
+  });
 }
 
 function loadWalkState() {
@@ -664,6 +742,7 @@ function enterWalk() {
 
   document.body.classList.add('walking');
   if (walkHud) walkHud.hidden = false;
+  if (walkCompass) walkCompass.hidden = false;
   if (walkCrosshair) walkCrosshair.hidden = false;
   if (walkStick) {
     walkStick.hidden = !isCoarsePointer();
@@ -672,6 +751,7 @@ function enterWalk() {
   if (walkStickKnob) walkStickKnob.style.transform = '';
   setWalkButton(true);
   updateWalkCamera();
+  updateWalkCompass();
   track('walk_start', { x: Math.round(spot.x), z: Math.round(spot.z), resumed: resumedWalk });
   if (ui) ui.toast(resumedWalk
     ? 'Walk mode — resumed your last spot. Drag to look, WASD to move.'
@@ -688,6 +768,7 @@ function exitWalk() {
   walkStickPointer = null;
   document.body.classList.remove('walking');
   if (walkHud) walkHud.hidden = true;
+  if (walkCompass) walkCompass.hidden = true;
   if (walkCrosshair) walkCrosshair.hidden = true;
   if (walkStick) {
     walkStick.hidden = true;
@@ -779,6 +860,7 @@ function updateWalk(dt) {
     -Math.cos(walk.yaw) * Math.cos(walk.pitch),
   );
   billboards.setWalkFocus(camera.position, walk.dir);
+  updateWalkCompass();
 }
 
 if (walkBtn) walkBtn.addEventListener('click', () => (walk.active ? exitWalk() : enterWalk()));

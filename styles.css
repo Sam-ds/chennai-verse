@@ -2561,6 +2561,109 @@ body.pin-placing .pin-cta {
 .walk-stick.active .walk-stick-knob { transition: none; }
 body.walking .pin-hint { display: none; }
 
+.walk-compass {
+  position: fixed;
+  z-index: 24;
+  right: 18px;
+  bottom: 92px;
+  width: 132px;
+  padding: 10px;
+  border: 1px solid rgba(246, 239, 224, 0.14);
+  border-radius: 18px;
+  background: rgba(7, 11, 9, 0.76);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(16px);
+  color: var(--text);
+}
+.walk-compass[hidden] { display: none; }
+.compass-dial {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 8px;
+  border: 1px solid rgba(246, 239, 224, 0.2);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(244,176,74,.08), transparent 62%),
+    rgba(255, 255, 255, 0.025);
+}
+.compass-dial::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: #f6efe0;
+}
+.compass-n, .compass-e, .compass-s, .compass-w {
+  position: absolute;
+  color: rgba(246, 239, 224, 0.5);
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+}
+.compass-n { top: 4px; left: 50%; transform: translateX(-50%); color: #f4b04a; }
+.compass-e { right: 4px; top: 50%; transform: translateY(-50%); }
+.compass-s { bottom: 4px; left: 50%; transform: translateX(-50%); }
+.compass-w { left: 4px; top: 50%; transform: translateY(-50%); }
+.compass-needle, .compass-road-needle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: 50% 100%;
+  border-radius: 99px;
+  pointer-events: none;
+}
+.compass-needle {
+  width: 2px;
+  height: 34px;
+  margin: -34px 0 0 -1px;
+  background: #f4b04a;
+  box-shadow: 0 0 8px rgba(244, 176, 74, 0.55);
+}
+.compass-road-needle {
+  width: 4px;
+  height: 28px;
+  margin: -28px 0 0 -2px;
+  background: rgba(42, 157, 143, 0.85);
+}
+.compass-meta { text-align: center; }
+.compass-meta b {
+  display: block;
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.compass-meta span {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: rgba(246, 239, 224, 0.58);
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compass-align {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 8px;
+  border: 1px solid rgba(244, 176, 74, 0.3);
+  border-radius: 999px;
+  background: rgba(244, 176, 74, 0.1);
+  color: var(--gold);
+  font: inherit;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.compass-align:disabled { opacity: 0.35; cursor: default; }
+
 @media (max-width: 860px) {
   .walk-hud {
     top: 74px;
@@ -2570,6 +2673,9 @@ body.walking .pin-hint { display: none; }
   }
   .walk-hud span { display: none; }
   .walk-stick { bottom: 88px; left: 14px; }
+  .walk-compass { right: 14px; bottom: 88px; width: 118px; padding: 8px; }
+  .compass-dial { width: 84px; height: 84px; }
+  .compass-align { font-size: 7px; }
 }
 
 /* ------------------------------------------------------------------ visit check-in */

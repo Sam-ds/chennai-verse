@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b1220">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23101a2b'/%3E%3Crect x='6' y='18' width='8' height='16' rx='1.4' fill='%23d9cbb5'/%3E%3Crect x='16' y='10' width='9' height='24' rx='1.4' fill='%23d9cbb5'/%3E%3Crect x='27' y='20' width='7' height='14' rx='1.4' fill='%23d9cbb5'/%3E%3Cg fill='%2326323d'%3E%3Crect x='7.5' y='21' width='1.7' height='2'/%3E%3Crect x='10.8' y='21' width='1.7' height='2'/%3E%3Crect x='7.5' y='25' width='1.7' height='2'/%3E%3Crect x='10.8' y='25' width='1.7' height='2'/%3E%3Crect x='17.5' y='13' width='1.9' height='2.2'/%3E%3Crect x='21' y='13' width='1.9' height='2.2'/%3E%3Crect x='17.5' y='17' width='1.9' height='2.2'/%3E%3Crect x='21' y='17' width='1.9' height='2.2'/%3E%3Crect x='17.5' y='21' width='1.9' height='2.2'/%3E%3Crect x='21' y='21' width='1.9' height='2.2'/%3E%3Crect x='28.2' y='22.5' width='1.5' height='1.8'/%3E%3Crect x='31' y='22.5' width='1.5' height='1.8'/%3E%3Crect x='28.2' y='26' width='1.5' height='1.8'/%3E%3Crect x='31' y='26' width='1.5' height='1.8'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=37">
+  <link rel="stylesheet" href="./styles.css?v=38">
   <script type="importmap">
     {
       "imports": {
@@ -189,6 +189,22 @@
   </div>
 
   <div class="walk-crosshair" id="walk-crosshair" hidden></div>
+
+  <div class="walk-compass" id="walk-compass" hidden>
+    <div class="compass-dial" aria-hidden="true">
+      <span class="compass-n">N</span>
+      <span class="compass-e">E</span>
+      <span class="compass-s">S</span>
+      <span class="compass-w">W</span>
+      <i class="compass-road-needle" id="compass-road-needle"></i>
+      <i class="compass-needle" id="compass-needle"></i>
+    </div>
+    <div class="compass-meta">
+      <b id="compass-status">Open ground</b>
+      <span id="compass-road">No road nearby</span>
+    </div>
+    <button class="compass-align" id="compass-align" type="button" disabled>Straighten</button>
+  </div>
 
   <div class="visit-prompt" id="visit-prompt" hidden>
     <span class="visit-icon" id="visit-icon">🐘</span>
@@ -436,7 +452,7 @@
   </div>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=97"></script>
+  <script type="module" src="./src/main.js?v=98"></script>
 
 
 </body></html>

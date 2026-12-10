@@ -2459,3 +2459,175 @@ body {
 }
 .seal.small.seal-mark { width: 22px; height: 22px; }
 .seal.seal-mark img { width: 100%; height: 100%; display: block; }
+
+/* ---------------------------------------------------------------------------
+   Hero polish - CSS-only motion, no extra images or libraries
+   --------------------------------------------------------------------------- */
+.hero-wrap { isolation: isolate; }
+.hero-aura {
+  position: absolute;
+  z-index: 0;
+  top: -140px;
+  left: -12%;
+  right: -12%;
+  height: 900px;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 44% at 30% 36%, rgba(232, 163, 58, 0.16), transparent 70%),
+    radial-gradient(34% 38% at 74% 22%, rgba(42, 157, 143, 0.13), transparent 72%);
+  animation: auraDrift 20s ease-in-out infinite alternate;
+}
+.hero-grid { position: relative; z-index: 1; }
+@keyframes auraDrift {
+  from { transform: translate3d(-1.4%, 0, 0) scale(1); opacity: 0.85; }
+  to { transform: translate3d(1.6%, 1.4%, 0) scale(1.07); opacity: 1; }
+}
+
+.hero-copy > * { animation: heroRise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hero-copy > *:nth-child(1) { animation-delay: 0.04s; }
+.hero-copy > *:nth-child(2) { animation-delay: 0.12s; }
+.hero-copy > *:nth-child(3) { animation-delay: 0.2s; }
+.hero-copy > *:nth-child(4) { animation-delay: 0.26s; }
+.hero-copy > *:nth-child(5) { animation-delay: 0.32s; }
+.hero-copy > *:nth-child(6) { animation-delay: 0.38s; }
+.hero-copy > *:nth-child(7) { animation-delay: 0.46s; }
+@keyframes heroRise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+.hero-copy .kicker .star {
+  display: inline-block;
+  animation: starTwinkle 3.6s ease-in-out infinite;
+}
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.6; transform: scale(0.86) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.12) rotate(14deg); }
+}
+
+.hero-play span { transition: transform 0.25s ease, border-color 0.25s ease, color 0.25s ease; }
+.hero-play span:hover {
+  transform: translateY(-2px);
+  border-color: rgba(240, 174, 74, 0.5);
+  color: var(--marigold);
+}
+
+.hero-actions .btn { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.hero-actions .btn:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(0, 0, 0, 0.32); }
+
+.hero-poster {
+  animation: posterIn 1s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both,
+             posterFloat 9s ease-in-out 1.5s infinite;
+}
+@keyframes posterIn {
+  from { opacity: 0; transform: translateY(22px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes posterFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+.poster-mat { overflow: hidden; }
+.poster-mat::before {
+  content: "";
+  position: absolute;
+  inset: -30% -55%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 44%, rgba(255, 255, 255, 0.14) 50%, transparent 56%);
+  transform: translate3d(-70%, 0, 0);
+  animation: posterSheen 9s ease-in-out 2.4s infinite;
+}
+@keyframes posterSheen {
+  0%, 58% { transform: translate3d(-70%, 0, 0); }
+  80%, 100% { transform: translate3d(70%, 0, 0); }
+}
+.live-stamp i { animation: livePulse 2.8s ease-out infinite; }
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 rgba(42, 157, 143, 0.5); }
+  70%, 100% { box-shadow: 0 0 0 7px rgba(42, 157, 143, 0); }
+}
+
+.good-cause { transition: border-color 0.35s ease, background 0.35s ease; }
+.good-cause:hover { border-color: rgba(240, 174, 74, 0.45); background: rgba(255, 255, 255, 0.045); }
+
+.marquee {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+.ledger .ledger-item { animation: ledgerIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ledger .ledger-item:nth-child(2) { animation-delay: 0.08s; }
+.ledger .ledger-item:nth-child(3) { animation-delay: 0.16s; }
+.ledger .ledger-item:nth-child(4) { animation-delay: 0.24s; }
+@keyframes ledgerIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.ledger .ledger-item b { transition: color 0.3s ease, text-shadow 0.3s ease; }
+.ledger .ledger-item:hover b { color: var(--marigold); text-shadow: 0 0 22px rgba(240, 174, 74, 0.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-aura, .hero-copy > *, .hero-poster, .poster-mat::before,
+  .live-stamp i, .hero-copy .kicker .star, .ledger .ledger-item {
+    animation: none !important;
+  }
+}
+
+.hero-copy h1 em { position: relative; text-decoration: none; }
+.hero-copy h1 em::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.08em;
+  height: 0.06em;
+  background: var(--marigold);
+  transform-origin: left center;
+  animation: underlineDraw 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.85s both;
+}
+@keyframes underlineDraw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.ledger { position: relative; }
+.ledger::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, rgba(240, 174, 74, 0.55), transparent);
+  transform: translateX(-100%);
+  animation: ledgerSweep 8s ease-in-out 1.2s infinite;
+  pointer-events: none;
+}
+@keyframes ledgerSweep {
+  0%, 55% { transform: translateX(-100%); }
+  80%, 100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy h1 em::after, .ledger::before { animation: none !important; }
+}
+
+/* Keep the browser-placed underline (clears descenders) and fade it in. */
+.hero-copy h1 em {
+  text-decoration: underline;
+  text-decoration-color: rgba(240, 174, 74, 0);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
+  text-decoration-skip-ink: none;
+  animation: underlineFade 1.2s ease 0.85s both;
+}
+.hero-copy h1 em::after { content: none; animation: none; }
+@keyframes underlineFade {
+  from { text-decoration-color: rgba(240, 174, 74, 0); }
+  to { text-decoration-color: var(--marigold); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy h1 em { animation: none !important; text-decoration-color: var(--marigold); }
+}

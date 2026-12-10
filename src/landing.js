@@ -682,3 +682,38 @@ window.__landing = {
   getReservations,
   state,
 };
+
+// Ledger numbers count up once when the strip scrolls into view.
+function initLedgerCounts() {
+  const els = [...document.querySelectorAll('.ledger .ledger-item b')];
+  if (!els.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const animate = (el) => {
+    const node = el.firstChild;
+    if (!node || node.nodeType !== 3) return;
+    const target = parseInt(node.nodeValue.replace(/[^\d]/g, ''), 10);
+    if (!Number.isFinite(target)) return;
+    const start = performance.now();
+    const tick = (now) => {
+      const p = Math.min(1, (now - start) / 900);
+      const eased = 1 - Math.pow(1 - p, 3);
+      node.nodeValue = String(Math.round(target * eased));
+      if (p < 1) requestAnimationFrame(tick);
+      else node.nodeValue = String(target);
+    };
+    node.nodeValue = '0';
+    requestAnimationFrame(tick);
+  };
+  if (!('IntersectionObserver' in window)) {
+    els.forEach(animate);
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      animate(entry.target);
+      io.unobserve(entry.target);
+    }
+  }, { threshold: 0.4 });
+  els.forEach((el) => io.observe(el));
+}
+initLedgerCounts();

@@ -18,7 +18,7 @@ export const VISIT_SPOTS = [
   },
   {
     id: 'chepauk', name: 'Chepauk Stadium', icon: '🏏', color: '#4c86a8',
-    x: 200, z: -150, radius: 95,
+    x: 80, z: -150, radius: 95,
     line: 'I soaked in the cricket at Chepauk.',
   },
   {

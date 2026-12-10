@@ -1818,7 +1818,7 @@ function buildFootballGround(parent) {
 function buildCricketStadium(parent) {
   const g = new THREE.Group();
   parent.add(g);
-  const cx = 200, cz = -150;
+  const cx = 80, cz = -150;
 
   // raised stadium platform and oval field
   const base = addCyl(g, 108, 108, 0.5, cx, 0.25, cz, '#d9cbb5', 56);
@@ -2184,7 +2184,7 @@ export function buildLandmarks(scene) {
   addLabel(labels, 'Vandalur Zoo', 120, 34, 600, '#e4572e');
   addLabel(labels, 'Semmozhi Poonga', -430, 16, 330, '#b56576');
   addLabel(labels, 'Adyar Banyan', 250, 28, 430, '#6a8d3e');
-  addLabel(labels, 'Chepauk Stadium', 200, 32, -150, '#4c86a8');
+  addLabel(labels, 'Chepauk Stadium', 80, 32, -150, '#4c86a8');
   addLabel(labels, 'Football Ground', -240, 20, 380, '#6a8d3e');
   addLabel(labels, 'Chennai Circuit', -120, 32, 720, '#e4572e');
   addLabel(labels, 'Chennai Airport', -360, 30, 520, '#4c86a8');

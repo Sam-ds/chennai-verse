@@ -155,7 +155,7 @@ export function buildCity(scene) {
   // footprints clear stops procedural buildings growing through stadiums,
   // parks, the zoo and the race circuit.
   const EXTRA_EXCLUSIONS = [
-    { x: 200, z: -150, r: 96 },   // Chepauk
+    { x: 80, z: -150, r: 100 },  // Chepauk
     { x: -240, z: 380, r: 76 },   // football ground
     { x: 120, z: 600, r: 132 },   // Vandalur Zoo
     { x: -120, z: 720, r: 150 },  // Chennai Circuit

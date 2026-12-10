@@ -4,8 +4,8 @@ import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, shoreX,
 } from './config.js?v=9';
 import { SLOTS, SLOT_BY_ID } from './ads.js?v=10';
-import { buildCity } from './city.js?v=18';
-import { buildLandmarks } from './landmarks.js?v=29';
+import { buildCity } from './city.js?v=19';
+import { buildLandmarks } from './landmarks.js?v=30';
 import { buildBillboards } from './billboards.js?v=12';
 import { buildTraffic } from './traffic.js?v=9';
 import { buildOuter } from './outer.js?v=1';
@@ -16,7 +16,7 @@ import { createPinUI } from './pinUI.js?v=12';
 import { createMyChennai } from './myChennai.js?v=6';
 import { createAuthUI } from './authUI.js?v=8';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=7';
-import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=2';
+import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=3';
 import { makeVisitCard } from './visitCard.js?v=2';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
 import { TERM_MONTHS } from './pricing.js?v=4';

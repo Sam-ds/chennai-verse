@@ -103,7 +103,7 @@ export function createAuthUI({ getPinCount, onAuthChange, onAfterSignup, onToast
       if (onAuthChange) onAuthChange(signedIn);
       if (signedIn) {
         if (onAfterSignup) onAfterSignup(pendingReason);
-        if (onToast) onToast(`Welcome, ${account.name}. The pins are yours.`);
+        if (onToast) onToast(`Welcome, ${account.name}.`);
       }
     }
   }

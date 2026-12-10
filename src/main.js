@@ -14,7 +14,7 @@ import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor
 import { buildPinLayer } from './pinLayer.js?v=18';
 import { createPinUI } from './pinUI.js?v=16';
 import { createMyChennai } from './myChennai.js?v=10';
-import { createAuthUI } from './authUI.js?v=11';
+import { createAuthUI } from './authUI.js?v=12';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=10';
 import { db, supabaseReady } from './supabase.js?v=8';
 import { fetchCheckinDays, saveCheckinDay } from './checkins.js?v=3';

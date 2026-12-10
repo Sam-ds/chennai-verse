@@ -330,7 +330,7 @@
       <div class="mc-homes" id="mc-homes" aria-label="Choose your home"></div>
 
       <div class="mc-actions">
-        <a class="btn ghost" href="./boards.html">Board stats</a>
+        <a class="btn ghost" data-board-dashboard href="./boards.html" hidden>Board stats</a>
         <button class="btn ghost" id="mc-goto-pin" type="button">Go to my pin</button>
         <button class="btn ghost" id="mc-visit" type="button" disabled="">Flat unlocks at day 14</button>
         <button class="btn ghost" id="mc-preview" type="button">Preview the flat</button>
@@ -398,7 +398,7 @@
         <p class="fine">Signed in as</p>
         <b id="su-account-name">You</b>
         <span id="su-account-email">you@example.com</span>
-        <a class="btn primary wide" id="su-boards" href="./boards.html">Board dashboard</a>
+        <a class="btn primary wide" id="su-boards" data-board-dashboard href="./boards.html" hidden>Board dashboard</a>
         <button class="btn ghost wide" id="su-signout" type="button">Sign out</button>
       </div>
     </div>
@@ -460,7 +460,7 @@
   </div>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=110"></script>
+  <script type="module" src="./src/main.js?v=111"></script>
 
 
 </body></html>

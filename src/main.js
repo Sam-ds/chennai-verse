@@ -16,6 +16,7 @@ import { createPinUI } from './pinUI.js?v=13';
 import { createMyChennai } from './myChennai.js?v=6';
 import { createAuthUI } from './authUI.js?v=8';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=7';
+import { db, supabaseReady } from './supabase.js?v=6';
 import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=3';
 import { makeVisitCard } from './visitCard.js?v=2';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
@@ -309,6 +310,35 @@ if (savedHome) landmarks.setActiveHome(savedHome);
 myChennai.refresh();
 updateMyPinBtn();
 
+// The board dashboard link in the profile only appears for accounts that have
+// at least one reservation. The check uses the owner-only RPC, so non-owners
+// never get the entry point (and the page itself is gated server-side anyway).
+let dashboardCheckedFor = '';
+function setBoardDashboardVisible(show) {
+  for (const el of document.querySelectorAll('[data-board-dashboard]')) {
+    el.hidden = !show;
+  }
+}
+
+async function refreshBoardDashboardLink(force = false) {
+  const account = getAccount();
+  if (!account || !supabaseReady) {
+    setBoardDashboardVisible(false);
+    return;
+  }
+  if (!force && dashboardCheckedFor === account.id) return;
+  dashboardCheckedFor = account.id;
+  try {
+    const { data, error } = await db.rpc('my_board_stats');
+    if (error) throw error;
+    setBoardDashboardVisible(Array.isArray(data) && data.some((row) => row && row.slot_id));
+  } catch (e) {
+    setBoardDashboardVisible(false);
+    dashboardCheckedFor = '';
+  }
+}
+refreshBoardDashboardLink();
+
 let pendingPinId = null;
 const authUI = createAuthUI({
   getPinCount: () => pinLayer.all().length,
@@ -322,6 +352,8 @@ const authUI = createAuthUI({
       refreshPins(true);
     }
     updateMyPinBtn();
+    if (signedIn) refreshBoardDashboardLink();
+    else setBoardDashboardVisible(false);
     if (!signedIn) {
       stopPinPlacement();
       pinUI.closeComposer();
@@ -1887,6 +1919,7 @@ function claimSlot(slot, data) {
     brand: slot.advertiser.name,
     termMonths: payload.termMonths,
   });
+  if (getAccount()) setBoardDashboardVisible(true);
 }
 
 const claimEmailBtn = document.getElementById('claim-email');

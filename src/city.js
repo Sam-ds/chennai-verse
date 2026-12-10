@@ -164,6 +164,15 @@ export function buildCity(scene) {
     { x: 250, z: 430, r: 72 },    // Adyar banyan
   ];
 
+  // The railway yard behind Chennai Central is a long east-west strip, so it
+  // needs a rectangular exclusion — trees, lamps and buildings must stay off
+  // the tracks.
+  const RAIL_YARD = { x0: -178, x1: -38, z0: -330, z1: -304 };
+  function inRailYard(x, z, pad = 0) {
+    return x > RAIL_YARD.x0 - pad && x < RAIL_YARD.x1 + pad
+      && z > RAIL_YARD.z0 - pad && z < RAIL_YARD.z1 + pad;
+  }
+
   // ---------- land ---------------------------------------------------------
   const landShape = new THREE.Shape();
   landShape.moveTo(-1400, 1300);
@@ -364,6 +373,7 @@ export function buildCity(scene) {
       if (polylineDist(x, z, road.points) < road.width / 2 + diag + 3) return false;
     }
     if (polylineDist(x, z, RIVER) < RIVER_WIDTH / 2 + diag + 8) return false;
+    if (inRailYard(x, z, diag)) return false;
     for (const lm of LANDMARKS) {
       if (Math.hypot(x - lm.x, z - lm.z) < lm.r + diag * 0.5) return false;
     }
@@ -616,6 +626,7 @@ export function buildCity(scene) {
       if (polylineDist(x, z, road.points) < road.width / 2 + 3) return false;
     }
     if (polylineDist(x, z, RIVER) < RIVER_WIDTH / 2 + 4) return false;
+    if (inRailYard(x, z, 2)) return false;
     for (const lm of LANDMARKS) {
       if (Math.hypot(x - lm.x, z - lm.z) < lm.r * 0.45) return false;
     }
@@ -684,6 +695,7 @@ export function buildCity(scene) {
       const z = s.z + nz;
       if (x > shoreX(z) - sandWidth(z) - 6) continue;
       if (polylineDist(x, z, RIVER) < RIVER_WIDTH / 2 + 2) continue;
+      if (inRailYard(x, z, 1.5)) continue;
       const pole = new THREE.CylinderGeometry(0.11, 0.16, 5.4, 6);
       pole.translate(x, 2.7, z);
       solids.add(pole, '#4b5158');

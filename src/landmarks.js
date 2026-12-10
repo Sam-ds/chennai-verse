@@ -604,6 +604,63 @@ function buildCentral(g) {
   clock.position.set(cx, 26, cz + 6.6);
   g.add(clock);
 
+  // --- railway yard behind the station ------------------------------------
+  const ry = -318;
+  const yx0 = -172;
+  const yx1 = -44;
+  const ymid = (yx0 + yx1) / 2;
+  const ylen = yx1 - yx0;
+  // gravel bed
+  addBox(g, ylen, 0.14, 20, ymid, 0.07, ry, '#6b6257', { rough: 1 });
+  // four parallel tracks (two steel rails each)
+  const trackZs = [ry - 6, ry - 2, ry + 2, ry + 6];
+  for (const tz of trackZs) {
+    addBox(g, ylen, 0.14, 0.16, ymid, 0.22, tz - 0.72, '#9aa0a6', { metal: 0.45, rough: 0.4 });
+    addBox(g, ylen, 0.14, 0.16, ymid, 0.22, tz + 0.72, '#9aa0a6', { metal: 0.45, rough: 0.4 });
+  }
+  // sleepers, instanced so the yard stays cheap
+  const steps = Math.floor(ylen / 2.2);
+  const sleeperGeo = new THREE.BoxGeometry(0.5, 0.16, 3.3);
+  const sleepers = new THREE.InstancedMesh(
+    sleeperGeo,
+    mat('#5a4632', { rough: 1 }),
+    steps * trackZs.length,
+  );
+  const sleeperDummy = new THREE.Object3D();
+  let sleeperIndex = 0;
+  for (const tz of trackZs) {
+    for (let i = 0; i < steps; i++) {
+      sleeperDummy.position.set(yx0 + 1.2 + i * 2.2, 0.18, tz);
+      sleeperDummy.updateMatrix();
+      sleepers.setMatrixAt(sleeperIndex++, sleeperDummy.matrix);
+    }
+  }
+  sleepers.instanceMatrix.needsUpdate = true;
+  sleepers.castShadow = false;
+  sleepers.receiveShadow = false;
+  g.add(sleepers);
+  // platform edge between the station and the rails
+  addBox(g, 104, 1.1, 3.4, -98, 0.55, -306.4, '#c9c2b2');
+  addBox(g, 104, 0.16, 0.4, -98, 1.14, -308, '#f4f1e6');
+  // a parked mainline train
+  const train = new THREE.Group();
+  const coach = (x, body, len) => {
+    addBox(train, len, 3, 2.6, x, 1.9, 0, body);
+    addBox(train, len - 1, 0.5, 2.7, x, 2.9, 0, '#d8d2c4');
+    for (let i = 0; i < Math.floor(len / 2); i++) {
+      const wx = x - len / 2 + 1.4 + i * 2;
+      addBox(train, 1.1, 1.1, 0.12, wx, 2.4, 1.32, '#8fb6c9', { emissive: '#8fb6c9', emissiveI: 0.08 });
+    }
+  };
+  addBox(train, 13, 3.4, 2.8, 0, 2.1, 0, '#2a3a5a');
+  addBox(train, 3.4, 2.6, 2.9, 5.9, 2.5, 0, '#f4d06f');
+  for (const dx of [-3.5, 0, 3.5]) addBox(train, 1.1, 1.1, 0.12, dx, 2.7, 1.42, '#8fb6c9');
+  coach(-14, '#e8e0cf', 12);
+  coach(-27, '#e8e0cf', 12);
+  coach(-40, '#c96f3f', 12);
+  train.position.set(-108, 0, ry - 2);
+  g.add(train);
+
   // Ripon Building — colonnade + clock tower
   const rx = 62, rz = -296;
   addBox(g, 44, 1.8, 20, rx, 0.9, rz, '#d9cbb5');

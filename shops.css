@@ -69,3 +69,17 @@ a { color: inherit; }
   .shop-grid { grid-template-columns: repeat(2, 1fr); }
   .hero { padding-top: 22px; }
 }
+
+/* phones: the shop request sheet fits and scrolls above the keyboard */
+@media (max-width: 520px) {
+  .modal { padding: 8px; }
+  .card {
+    width: 100%;
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+    border-radius: 18px;
+  }
+  .card h2 { font-size: 24px; }
+  .card input { font-size: 16px; }
+}

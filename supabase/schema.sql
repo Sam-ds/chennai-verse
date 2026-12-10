@@ -47,6 +47,65 @@ alter table chennai.profiles add column if not exists unlocked_car boolean defau
 alter table chennai.profiles add column if not exists unlocked_flat boolean default false;
 alter table chennai.profiles add column if not exists created_at timestamptz default now();
 alter table chennai.profiles add column if not exists updated_at timestamptz default now();
+alter table chennai.profiles add column if not exists home_chosen_at timestamptz;
+
+-- One virtual home per account: once a home is chosen it cannot be swapped.
+create or replace function chennai.lock_home_choice()
+returns trigger
+language plpgsql
+as $$
+begin
+  if old.home_chosen_at is not null and new.home_id is distinct from old.home_id then
+    raise exception 'one home per account' using errcode = 'P0001';
+  end if;
+  if new.home_id is distinct from old.home_id and old.home_chosen_at is null then
+    new.home_chosen_at := now();
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_lock_home on chennai.profiles;
+create trigger profiles_lock_home
+  before update on chennai.profiles
+  for each row execute function chennai.lock_home_choice();
+
+-- Explicit "choose my one home" call. This also locks the choice when the
+-- visitor picks the default Marina home (where home_id does not change).
+create or replace function chennai.choose_home(p_home text)
+returns text
+language plpgsql
+security definer
+set search_path = chennai, public
+as $$
+declare
+  current_home text;
+  locked_at timestamptz;
+begin
+  select home_id, home_chosen_at into current_home, locked_at
+  from chennai.profiles where id = auth.uid()
+  for update;
+
+  if current_home is null then
+    return null;
+  end if;
+
+  if locked_at is not null and current_home is distinct from p_home then
+    raise exception 'one home per account' using errcode = 'P0001';
+  end if;
+
+  update chennai.profiles
+  set home_id = p_home,
+      home_chosen_at = coalesce(home_chosen_at, now())
+  where id = auth.uid();
+
+  return p_home;
+end;
+$$;
+
+revoke all on function chennai.choose_home(text) from public;
+grant execute on function chennai.choose_home(text) to authenticated;
 
 alter table chennai.profiles enable row level security;
 
@@ -65,6 +124,30 @@ create policy "profiles_update_own" on chennai.profiles
 drop policy if exists "profiles_delete_own" on chennai.profiles;
 create policy "profiles_delete_own" on chennai.profiles
   for delete to authenticated using (auth.uid() = id);
+
+-- ---------------------------------------------------------------------------
+-- 1b) chennai.checkins
+--    One row per user per day. This is the durable "days logged" history,
+--    so streaks survive a new device or a cleared browser.
+-- ---------------------------------------------------------------------------
+create table if not exists chennai.checkins (
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  day        date not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+
+create index if not exists checkins_user_day_idx on chennai.checkins (user_id, day desc);
+
+alter table chennai.checkins enable row level security;
+
+drop policy if exists "checkins_select_own" on chennai.checkins;
+create policy "checkins_select_own" on chennai.checkins
+  for select to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "checkins_insert_own" on chennai.checkins;
+create policy "checkins_insert_own" on chennai.checkins
+  for insert to authenticated with check (auth.uid() = user_id);
 
 -- ---------------------------------------------------------------------------
 -- 2) chennai.pins
@@ -308,6 +391,7 @@ $$;
 -- ---------------------------------------------------------------------------
 grant usage on schema chennai to anon, authenticated, service_role;
 grant select, insert, update, delete on chennai.profiles to authenticated;
+grant select, insert on chennai.checkins to authenticated;
 grant select, insert, update, delete on chennai.pins to authenticated;
 grant select on chennai.pins to anon;
 grant insert on chennai.billboard_reservations to anon, authenticated;

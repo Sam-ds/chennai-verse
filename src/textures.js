@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {
   FONT_STACK, fitFont, roundedRect, hexA,
 } from './utils.js';
-import { drawSponsorAd, drawAvailableAd } from './adArt.js?v=2';
+import { drawSponsorAd, drawAvailableAd } from './adArt.js?v=3';
 
 // ---------------------------------------------------------------------------
 // Billboard artwork

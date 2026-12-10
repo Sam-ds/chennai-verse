@@ -1,5 +1,5 @@
 import { db, supabaseReady } from './supabase.js?v=6';
-import { TERM_MONTHS } from './pricing.js?v=4';
+import { TERM_MONTHS } from './pricing.js?v=5';
 
 // Billboard enquiries are stored in chennai.billboard_reservations.
 // Payments are not wired yet, so the status starts as "pending_email".

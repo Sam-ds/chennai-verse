@@ -1,8 +1,8 @@
 import {
   REWARDS, getState, checkIn, previewDay, reset, setName,
   nextReward, isCheckedInToday,
-} from './streak.js';
-import { getAccount } from './account.js?v=7';
+} from './streak.js?v=2';
+import { getAccount } from './account.js?v=8';
 import { track } from './analytics.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,7 +13,7 @@ const ICONS = {
   flat: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="1"/><path d="M8 8h2M14 8h2M8 12h2M14 12h2M10 21v-4h4v4"/></svg>',
 };
 
-export function createMyChennai({ onLookOutside, onToast, onNameChange, onRewardsChange, onShareHome, getHomes, getActiveHome, onChooseHome, onGoToPin } = {}) {
+export function createMyChennai({ onLookOutside, onToast, onNameChange, onRewardsChange, onShareHome, getHomes, getActiveHome, onChooseHome, onGoToPin, onSignIn, onCheckIn } = {}) {
   const panel = $('my-chennai');
   const room = $('flat-room');
   const checkinBtn = $('mc-checkin');
@@ -49,16 +49,43 @@ export function createMyChennai({ onLookOutside, onToast, onNameChange, onReward
 
   function renderHomes() {
     if (!homesEl || !getHomes) return;
+    const account = getAccount();
     const list = getHomes() || [];
     const activeId = getActiveHome ? getActiveHome() : '';
     const active = list.find((h) => h.id === activeId) || list[0];
-    if (homeLabelEl && active) homeLabelEl.textContent = `Your home: ${active.name} · ${active.flat}`;
-    homesEl.innerHTML = '';
-    for (const h of list) {
+
+    if (!account) {
+      homesEl.innerHTML = '';
+      if (homeLabelEl) homeLabelEl.textContent = 'Your home: sign in to choose';
+      const note = document.createElement('p');
+      note.className = 'mc-home-note';
+      note.textContent = 'Sign in to choose your one virtual home.';
+      homesEl.appendChild(note);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `mc-home${h.id === activeId ? ' active' : ''}`;
-      btn.innerHTML = `<b>${h.zoneName}</b><span>${h.name} · ${h.flat}</span>`;
+      btn.className = 'btn ghost wide';
+      btn.textContent = 'Sign in to choose';
+      btn.addEventListener('click', () => { if (onSignIn) onSignIn(); });
+      homesEl.appendChild(btn);
+      return;
+    }
+
+    const locked = !!account.homeLocked;
+    if (homeLabelEl && active) {
+      homeLabelEl.textContent = `Your home: ${active.name} · ${active.flat}${locked ? ' · locked' : ''}`;
+    }
+    homesEl.innerHTML = '';
+    for (const h of list) {
+      const own = h.id === activeId;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `mc-home${own ? ' active' : ''}${locked && !own ? ' locked' : ''}`;
+      btn.disabled = locked && !own;
+      const zone = document.createElement('b');
+      zone.textContent = h.zoneName;
+      const detail = document.createElement('span');
+      detail.textContent = `${h.name} · ${h.flat}${own ? ' · your home' : ''}`;
+      btn.append(zone, detail);
       btn.addEventListener('click', () => {
         if (onChooseHome) onChooseHome(h.id);
       });
@@ -71,6 +98,8 @@ export function createMyChennai({ onLookOutside, onToast, onNameChange, onReward
     const checked = isCheckedInToday();
     $('mc-streak').textContent = state.streak;
     $('mc-best').textContent = state.best;
+    const daysEl = $('mc-days');
+    if (daysEl) daysEl.textContent = state.total || 0;
     checkinBtn.disabled = checked;
     checkinBtn.textContent = checked ? 'Checked in today' : 'Check in today';
     checkinNote.textContent = checked
@@ -208,6 +237,7 @@ export function createMyChennai({ onLookOutside, onToast, onNameChange, onReward
       if (onToast) onToast('Already checked in today.');
       return;
     }
+    if (onCheckIn) onCheckIn(result.state);
     track('check_in', { streak: result.state.streak });
     if (result.newly.length) {
       if (onToast) onToast(`${result.newly[0].label} unlocked.`);

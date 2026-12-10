@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { shoreX } from './config.js?v=9';
-import { makeSignTexture } from './textures.js?v=7';
+import { makeSignTexture } from './textures.js?v=8';
 
 // ---------------------------------------------------------------------------
 // Outer Chennai — forest ring, airport, parking, supermarket, virtual bazaar.

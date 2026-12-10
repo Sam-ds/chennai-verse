@@ -101,6 +101,7 @@ export function createUI({ zones, slots, handlers }) {
     const founding = tier.founding ?? slot.price;
     const selectedTerm = form.elements.term ? Number(form.elements.term.value || 3) : 3;
     const termPrice = (tier.terms && tier.terms[selectedTerm]) || founding;
+    const termLabel = `for ${selectedTerm} ${selectedTerm === 1 ? 'month' : 'months'}`;
     $('detail-zone').textContent = zone ? zone.name : '';
     $('detail-tier').textContent = `${tier.label} tier`;
     $('detail-dot').style.setProperty('--c', tier.color);
@@ -109,9 +110,12 @@ export function createUI({ zones, slots, handlers }) {
 
     if (slot.advertiser) {
       $('detail-price').textContent = formatINR(slot.price);
-      $('detail-strike').hidden = true;
-      $('detail-badge').textContent = 'Reserved';
-      $('detail-badge').classList.add('claimed');
+      $('detail-term').textContent = 'list price';
+      $('detail-permonth').textContent = '';
+      const pending = !!slot.advertiser.pending;
+      $('detail-badge').textContent = pending ? 'Pending payment' : 'Reserved';
+      $('detail-badge').classList.toggle('claimed', !pending);
+      $('detail-badge').classList.toggle('pending', pending);
       $('detail-title').textContent = slot.advertiser.name;
       $('detail-desc').textContent = slot.advertiser.tagline || slot.desc;
       visit.hidden = false;
@@ -121,10 +125,11 @@ export function createUI({ zones, slots, handlers }) {
       form.hidden = true;
     } else {
       $('detail-price').textContent = formatINR(termPrice);
-      $('detail-strike').hidden = false;
-      $('detail-strike').textContent = `${formatINR(termPrice * 2)} public`;
+      $('detail-term').textContent = termLabel;
+      $('detail-permonth').textContent = `${formatINR(Math.round(termPrice / selectedTerm))}/mo`;
       $('detail-badge').textContent = 'Available';
       $('detail-badge').classList.remove('claimed');
+      $('detail-badge').classList.remove('pending');
       $('detail-title').textContent = 'Your brand, here';
       $('detail-desc').textContent = slot.desc || 'A prime board on the Chennai grid.';
       visit.hidden = true;
@@ -135,9 +140,10 @@ export function createUI({ zones, slots, handlers }) {
       form.elements.name.value = '';
       form.elements.tagline.value = '';
       form.elements.url.value = '';
-      $('claim-submit').textContent = `Reserve this slot · ${formatINR(termPrice)} · ${selectedTerm} mo`;
+      $('claim-submit').textContent = `Request this slot · ${formatINR(termPrice)} · ${selectedTerm} mo`;
       handlers.onPreview({ name: '', tagline: '', color: '#0e7490', url: '' });
     }
+    $('detail-price-note').textContent = 'Founding rate · 50% off the public rate · GST extra.';
     detail.scrollTop = 0;
     detail.classList.remove('pop');
     // restart the entry animation
@@ -164,8 +170,9 @@ export function createUI({ zones, slots, handlers }) {
     const term = form.elements.term ? Number(form.elements.term.value || 3) : 3;
     const price = (tier.terms && tier.terms[term]) || tier.founding || activeSlot.price;
     $('detail-price').textContent = formatINR(price);
-    $('detail-strike').textContent = `${formatINR(price * 2)} public`;
-    $('claim-submit').textContent = `Reserve this slot · ${formatINR(price)} · ${term} mo`;
+    $('detail-term').textContent = `for ${term} ${term === 1 ? 'month' : 'months'}`;
+    $('detail-permonth').textContent = `${formatINR(Math.round(price / term))}/mo`;
+    $('claim-submit').textContent = `Request this slot · ${formatINR(price)} · ${term} mo`;
   }
 
   if (form.elements.term) form.elements.term.addEventListener('change', updateClaimPrice);
@@ -193,6 +200,7 @@ export function createUI({ zones, slots, handlers }) {
       color: form.elements.color.value,
       url: form.elements.url.value.trim(),
       email: form.elements.email ? form.elements.email.value.trim() : '',
+      phone: form.elements.phone ? form.elements.phone.value.trim() : '',
       term: form.elements.term ? Number(form.elements.term.value) : 3,
     };
     if (!data.name) {
@@ -200,9 +208,7 @@ export function createUI({ zones, slots, handlers }) {
       return;
     }
     handlers.onClaim(activeSlot, data);
-    showSlot(activeSlot);
-    updateStats();
-    toast(`${data.name} now owns this board. Email support@ikibikilabs.space to confirm.`);
+    toast(`Request received — pending payment. Finish by emailing support@ikibikilabs.space.`);
   });
 
   // ---------- hover tooltip ----------
@@ -221,7 +227,7 @@ export function createUI({ zones, slots, handlers }) {
       span.textContent = `${zone ? zone.name : ''} · ${tier.label}`;
     } else {
       strong.textContent = 'Your brand, here';
-      span.textContent = `${zone ? zone.name : ''} · ${formatINR(tier.founding ?? slot.price)}/yr founding`;
+      span.textContent = `${zone ? zone.name : ''} · ${formatINR(tier.founding ?? slot.price)} · 3-month founding`;
     }
     tooltip.replaceChildren(strong, span);
     const half = 125;
@@ -295,7 +301,7 @@ export function createUI({ zones, slots, handlers }) {
     row.innerHTML = `
       <span class="tier-swatch" style="--c:${tier.color}"></span>
       <span class="tier-name">${tier.label}</span>
-      <span class="tier-price">${formatINR(tier.founding ?? tier.price)} <em>founding / yr</em></span>
+      <span class="tier-price">${formatINR(tier.founding ?? tier.price)} <em>3-month founding</em></span>
     `;
     tierList.appendChild(row);
   }

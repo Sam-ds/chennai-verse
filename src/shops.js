@@ -1,4 +1,5 @@
 import { saveShopRequest, shopEmailLink } from './shopDb.js?v=1';
+import { getAccount } from './account.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 const grid = $('shop-grid');
@@ -49,6 +50,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.h
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const data = {
+    userId: getAccount()?.id || null,
     shopNo: selected,
     name: $('shop-name').value.trim(),
     tagline: $('shop-tagline').value.trim(),

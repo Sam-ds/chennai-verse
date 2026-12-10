@@ -2288,3 +2288,16 @@ input[type="color"] { border: 0; border-radius: 8px; background: rgba(255, 255, 
   .pin-gate-card { flex-wrap: wrap; align-items: flex-start; }
   .pin-gate-card .btn { margin-left: 50px; }
 }
+
+/* founding / sponsor contact line */
+.final-contact {
+  margin: 18px 0 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: rgba(243, 234, 216, 0.7);
+}
+.final-contact a {
+  color: var(--marigold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

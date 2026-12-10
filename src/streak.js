@@ -27,7 +27,7 @@ export const REWARDS = [
     id: 'flat',
     days: 14,
     label: 'Virtual flat',
-    blurb: 'A window in Marina Residency.',
+    blurb: 'A room you can visit, look out of and share. Not a real address.',
   },
 ];
 
@@ -85,6 +85,51 @@ function applyUnlocks(state) {
 
 export function getState() {
   return normalize(read());
+}
+
+export function todayKey() {
+  return dayKey();
+}
+
+// Rebuild the streak from the server's check-in days (newest device wins over
+// stale local state, while keeping the longest historical run for rewards).
+export function adoptServerDays(days) {
+  const set = new Set((days || []).filter(Boolean).map(String));
+  if (!set.size) return getState();
+  const sorted = [...set].sort();
+  let bestRun = 1;
+  let run = 1;
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = new Date(`${sorted[i - 1]}T00:00:00`);
+    const cur = new Date(`${sorted[i]}T00:00:00`);
+    if (Math.round((cur - prev) / 86400000) === 1) run += 1;
+    else run = 1;
+    bestRun = Math.max(bestRun, run);
+  }
+
+  const today = dayKey();
+  const cursor = new Date();
+  if (!set.has(today)) cursor.setDate(cursor.getDate() - 1);
+  let current = 0;
+  while (set.has(dayKey(cursor))) {
+    current += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  const state = { ...normalize(read()) };
+  state.streak = current;
+  state.best = Math.max(state.best || 0, bestRun, current);
+  state.total = Math.max(state.total || 0, set.size);
+  state.lastCheckin = set.has(today)
+    ? today
+    : (set.has(yesterdayKey()) ? yesterdayKey() : null);
+
+  const currentStreak = state.streak;
+  state.streak = state.best;
+  applyUnlocks(state);
+  state.streak = currentStreak;
+  write(state);
+  return state;
 }
 
 export function isCheckedInToday() {

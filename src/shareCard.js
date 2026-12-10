@@ -1,4 +1,4 @@
-import { drawSponsorAd } from './adArt.js?v=2';
+import { drawSponsorAd } from './adArt.js?v=3';
 import { FONT_STACK, SERIF_STACK } from './utils.js?v=4';
 
 const fontA = (size, weight = '600') => `${weight} ${size}px ${FONT_STACK}`;

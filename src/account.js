@@ -85,21 +85,41 @@ async function hydrate(user) {
     email: user.email || '',
     avatar: meta.avatar_url || '',
     homeId: 'marina',
+    homeLocked: false,
   };
   if (!supabaseReady) return profile;
 
   try {
-    const { data } = await db
+    let data = null;
+    let selectFailed = false;
+    const withHomeLock = await db
       .from('profiles')
-      .select('name,email,avatar_url,home_id')
+      .select('name,email,avatar_url,home_id,home_chosen_at')
       .eq('id', user.id)
       .maybeSingle();
+    if (withHomeLock.error) {
+      selectFailed = true;
+      // Older schemas may not have home_chosen_at yet; retry without it.
+      const basic = await db
+        .from('profiles')
+        .select('name,email,avatar_url,home_id')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (!basic.error) {
+        data = basic.data;
+        selectFailed = false;
+      }
+    } else {
+      data = withHomeLock.data;
+    }
+
     if (data) {
       profile.name = data.name || profile.name;
       profile.email = data.email || profile.email;
       profile.avatar = data.avatar_url || profile.avatar;
       profile.homeId = data.home_id || profile.homeId;
-    } else {
+      profile.homeLocked = !!data.home_chosen_at;
+    } else if (!selectFailed) {
       await db.from('profiles').upsert({
         id: user.id,
         name: profile.name,
@@ -165,14 +185,49 @@ export async function signOut() {
 }
 
 export async function saveHome(homeId) {
-  if (!current) return;
+  if (!current) return { ok: false, reason: 'signed-out' };
+  if (current.homeLocked && current.homeId && current.homeId !== homeId) {
+    return { ok: false, reason: 'locked' };
+  }
+  const before = current;
   current = { ...current, homeId };
   writeCache(current);
   emit();
-  if (supabaseReady) {
-    try {
-      await db.from('profiles').update({ home_id: homeId }).eq('id', current.id);
-    } catch (e) { /* ignore */ }
+  if (!supabaseReady) return { ok: true, saved: false };
+
+  try {
+    const { error } = await db.rpc('choose_home', { p_home: homeId });
+    if (error) {
+      // Older schemas may not have the RPC yet; fall back to a direct update.
+      if (/function|schema cache|does not exist|Could not find/i.test(error.message || '')) {
+        let { error: updateError } = await db
+          .from('profiles')
+          .update({ home_id: homeId, home_chosen_at: new Date().toISOString() })
+          .eq('id', current.id);
+        if (updateError && /home_chosen_at|column/i.test(updateError.message || '')) {
+          // Pre-migration schema: still save the home, just without the lock flag.
+          ({ error: updateError } = await db
+            .from('profiles')
+            .update({ home_id: homeId })
+            .eq('id', current.id));
+        }
+        if (updateError) throw updateError;
+      } else {
+        throw error;
+      }
+    }
+    current = { ...current, homeLocked: true };
+    writeCache(current);
+    emit();
+    return { ok: true, saved: true };
+  } catch (e) {
+    const locked = String(e?.message || '').toLowerCase().includes('one home');
+    if (!locked && before) {
+      current = before;
+      writeCache(current);
+      emit();
+    }
+    return { ok: false, reason: locked ? 'locked' : 'error', error: e };
   }
 }
 

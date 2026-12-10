@@ -7,7 +7,7 @@
   <meta name="description" content="50 small virtual shop spaces outside the city. First 5 free; the rest ₹500/month. Email-first reservations, no payments taken here." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23101a2b'/%3E%3Ccircle cx='30' cy='10' r='4.5' fill='%23f4b04a'/%3E%3Crect x='7' y='19' width='7' height='13' rx='1.6' fill='%23f6efe0'/%3E%3Crect x='16' y='13' width='8' height='19' rx='1.6' fill='%23e4572e'/%3E%3Crect x='26' y='21' width='7' height='11' rx='1.6' fill='%23f4d06f'/%3E%3Cpath d='M4 32C10 29 14 34 20 31C26 28 30 33 36 30V36H4V32Z' fill='%232a9d8f'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./assets/fonts/fonts.css" />
-  <link rel="stylesheet" href="./shops.css?v=1" />
+  <link rel="stylesheet" href="./shops.css?v=2" />
 </head>
 <body>
   <div class="wrap">
@@ -56,9 +56,9 @@
         <label for="shop-tagline">One line</label>
         <input id="shop-tagline" maxlength="120" placeholder="What do you sell?">
         <label for="shop-website">Website</label>
-        <input id="shop-website" placeholder="shop.in" autocomplete="url">
+        <input id="shop-website" type="text" inputmode="url" pattern="(https?://)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/\S*)?" placeholder="https://shop.in" autocomplete="url">
         <label for="shop-email">Email</label>
-        <input id="shop-email" type="email" required placeholder="you@shop.in" autocomplete="email">
+        <input id="shop-email" type="email" pattern="[^@\s]+@[^@\s]+\.[A-Za-z]{2,}" required placeholder="you@shop.in" autocomplete="email">
         <button class="btn primary wide" id="shop-submit" type="submit">Request this shop</button>
       </form>
       <div class="success" id="shop-success" hidden>
@@ -70,6 +70,7 @@
     </div>
   </div>
 
-  <script type="module" src="./src/shops.js?v=1"></script>
+  <script src="./vendor/supabase.js"></script>
+  <script type="module" src="./src/shops.js?v=2"></script>
 </body>
 </html>

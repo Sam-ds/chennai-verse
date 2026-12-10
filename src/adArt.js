@@ -172,7 +172,7 @@ export function drawAvailableAd(ctx, W, H, meta) {
 
   ctx.fillStyle = tierColor;
   ctx.font = font(34, '700');
-  const price = meta && meta.price ? `${formatINR(meta.price)} / year` : 'Reserve this spot';
+  const price = meta && meta.price ? `${formatINR(meta.price)} · 3 months` : 'Request this spot';
   ctx.fillText(price, W / 2, H * 0.55 + 66);
   ctx.restore();
 

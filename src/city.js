@@ -8,7 +8,7 @@ import { SLOTS } from './ads.js?v=10';
 import {
   mulberry32, rand, randInt, pick, clamp, shade, polylineDist, sampleAlong,
 } from './utils.js';
-import { makeGroundTexture, makeGlassTexture } from './textures.js?v=7';
+import { makeGroundTexture, makeGlassTexture } from './textures.js?v=8';
 
 // ---------------------------------------------------------------------------
 // geometry helpers

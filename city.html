@@ -5,9 +5,18 @@
   <title>Chennai Pixel City — a million pixels of namma Chennai</title>
   <meta name="description" content="An interactive 3D billboard grid across Chennai. Reserve a virtual board on Marina Beach, Anna Salai, T. Nagar, OMR and more.">
   <meta name="theme-color" content="#0b1220">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Chennai Pixel City — a 3D Chennai with virtual billboards">
+  <meta property="og:description" content="Explore a hand-built 3D Chennai, reserve one of 50 virtual boards, drop a community pin and keep a daily streak.">
+  <meta property="og:image" content="https://sam-ds.github.io/chennai-verse/assets/hero-marina.jpg">
+  <meta property="og:url" content="https://sam-ds.github.io/chennai-verse/city.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Chennai Pixel City — a 3D Chennai with virtual billboards">
+  <meta name="twitter:description" content="Explore a hand-built 3D Chennai, reserve one of 50 virtual boards, drop a community pin and keep a daily streak.">
+  <meta name="twitter:image" content="https://sam-ds.github.io/chennai-verse/assets/hero-marina.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23101a2b'/%3E%3Crect x='6' y='18' width='8' height='16' rx='1.4' fill='%23d9cbb5'/%3E%3Crect x='16' y='10' width='9' height='24' rx='1.4' fill='%23d9cbb5'/%3E%3Crect x='27' y='20' width='7' height='14' rx='1.4' fill='%23d9cbb5'/%3E%3Cg fill='%2326323d'%3E%3Crect x='7.5' y='21' width='1.7' height='2'/%3E%3Crect x='10.8' y='21' width='1.7' height='2'/%3E%3Crect x='7.5' y='25' width='1.7' height='2'/%3E%3Crect x='10.8' y='25' width='1.7' height='2'/%3E%3Crect x='17.5' y='13' width='1.9' height='2.2'/%3E%3Crect x='21' y='13' width='1.9' height='2.2'/%3E%3Crect x='17.5' y='17' width='1.9' height='2.2'/%3E%3Crect x='21' y='17' width='1.9' height='2.2'/%3E%3Crect x='17.5' y='21' width='1.9' height='2.2'/%3E%3Crect x='21' y='21' width='1.9' height='2.2'/%3E%3Crect x='28.2' y='22.5' width='1.5' height='1.8'/%3E%3Crect x='31' y='22.5' width='1.5' height='1.8'/%3E%3Crect x='28.2' y='26' width='1.5' height='1.8'/%3E%3Crect x='31' y='26' width='1.5' height='1.8'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=40">
+  <link rel="stylesheet" href="./styles.css?v=41">
   <script type="importmap">
     {
       "imports": {
@@ -56,7 +65,7 @@
         </div>
         <div class="stat">
           <span id="stat-value">₹0</span>
-          <small>annual boards</small>
+          <small>board value</small>
         </div>
       </div>
       <button class="btn ghost" id="how-btn" type="button">How it works</button>
@@ -72,11 +81,14 @@
   <aside class="panel zones" id="zones" aria-label="Neighbourhoods">
     <div class="panel-head">
       <h2>Neighbourhoods</h2>
-      <span>50 boards</span>
+      <div class="panel-head-right">
+        <span>50 boards</span>
+        <button class="zones-toggle" id="zones-toggle" type="button" aria-expanded="true" title="Collapse neighbourhoods">–</button>
+      </div>
     </div>
     <div id="zone-list"></div>
     <button class="overview-link" id="overview-btn" type="button">
-      <span class="ring"></span> Whole city
+      <span class="ring"></span> All Chennai
     </button>
   </aside>
 
@@ -96,13 +108,13 @@
       <h2 id="detail-title">Your brand, here</h2>
       <p class="detail-desc" id="detail-desc"></p>
       <div class="price-row">
-        <span class="price" id="detail-price">₹75,000</span>
-        <span class="price-sub">/ year</span>
-        <span class="price-strike" id="detail-strike">₹1,50,000 public</span>
+        <span class="price" id="detail-price">₹7,999</span>
+        <span class="price-sub" id="detail-term">for 3 months</span>
         <span class="size" id="detail-size">26 × 13 ft</span>
       </div>
+      <p class="price-month" id="detail-permonth">₹2,666/mo</p>
 
-      <p class="fine" id="detail-price-note">Price follows tier and footfall, not board size alone.</p>
+      <p class="fine" id="detail-price-note">Founding rate · 50% off the public rate · GST extra.</p>
 
       <a class="btn primary" id="detail-visit" target="_blank" rel="noopener" hidden="">Visit sponsor ↗</a>
       <button class="btn ghost wide" id="detail-share" type="button" hidden="">Download share card</button>
@@ -110,7 +122,7 @@
       <form class="claim" id="claim" hidden="">
         <div class="field">
           <label for="claim-name">Brand name</label>
-          <input id="claim-name" name="name" maxlength="24" placeholder="Your brand" autocomplete="off" required="">
+          <input id="claim-name" name="name" maxlength="24" minlength="2" pattern=".*\S.*" placeholder="Your brand" autocomplete="organization" required="">
         </div>
         <div class="field">
           <label for="claim-tagline">Tagline</label>
@@ -118,7 +130,11 @@
         </div>
         <div class="field">
           <label for="claim-email-input">Email <span>(for the reservation)</span></label>
-          <input id="claim-email-input" name="email" type="email" placeholder="you@brand.in" autocomplete="email" required>
+          <input id="claim-email-input" name="email" type="email" pattern="[^@\s]+@[^@\s]+\.[A-Za-z]{2,}" placeholder="you@brand.in" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="claim-phone">Phone <span>(optional)</span></label>
+          <input id="claim-phone" name="phone" type="tel" pattern="[0-9+\-() ]{6,20}" inputmode="tel" placeholder="+91 98…" autocomplete="tel">
         </div>
         <div class="field">
           <label for="claim-term">Plan</label>
@@ -135,13 +151,13 @@
           </div>
           <div class="field">
             <label for="claim-url">Website</label>
-            <input id="claim-url" name="url" placeholder="brand.in" autocomplete="off">
+            <input id="claim-url" name="url" type="text" inputmode="url" pattern="(https?://)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/\S*)?" placeholder="https://brand.in" autocomplete="url">
           </div>
         </div>
-        <p class="hint">Live preview — 12-month virtual term in this demo.</p>
-        <button class="btn primary wide" id="claim-submit" type="submit">Reserve this slot</button>
-        <a class="btn ghost wide" id="claim-email" href="mailto:support@ikibikilabs.space">Email support to reserve</a>
-        <p class="fine">Demo checkout. Payments are wired later; email support@ikibikilabs.space to confirm.</p>
+        <p class="hint">Live preview — choose 1, 3 or 6 months.</p>
+        <button class="btn primary wide" id="claim-submit" type="submit">Request this slot</button>
+        <a class="btn ghost wide" id="claim-email" href="mailto:support@ikibikilabs.space">Email your request</a>
+        <p class="fine">No payment is taken here. Email support@ikibikilabs.space to confirm and pay.</p>
       </form>
     </div>
   </aside>
@@ -163,6 +179,19 @@
     <a class="dock-btn" href="./shops.html" title="Virtual Bazaar · open a virtual shop">🛍️ <span>Shops</span></a>
     <a class="dock-btn cta" href="./" title="Founding 50 offer">★ <span>Founding 50</span></a>
   </nav>
+
+  <div class="guide" id="guide" hidden>
+    <div class="guide-head">
+      <p class="eyebrow">First time here?</p>
+      <button class="guide-close" id="guide-close" type="button" aria-label="Dismiss guide">×</button>
+    </div>
+    <b>Three steps to a board</b>
+    <ol>
+      <li>Pick a neighbourhood from the list.</li>
+      <li>Tap a glowing board on the map.</li>
+      <li>Type your brand and request it by email.</li>
+    </ol>
+  </div>
 
   <div class="pin-gate" id="pin-gate" hidden>
     <span class="pin-gate-count" id="gate-count">14 people pinned</span>
@@ -206,10 +235,10 @@
       <i class="compass-needle" id="compass-needle"></i>
     </div>
     <div class="compass-meta">
-      <b id="compass-status">Open ground</b>
+      <b id="compass-status">Off-road</b>
       <span id="compass-road">No road nearby</span>
     </div>
-    <button class="compass-align" id="compass-align" type="button" disabled>Straighten</button>
+    <button class="compass-align" id="compass-align" type="button" disabled title="Turn to face the nearest road">Face road</button>
   </div>
 
   <div class="visit-prompt" id="visit-prompt" hidden>
@@ -312,7 +341,10 @@
       <div class="mc-streak">
         <div class="mc-streak-top">
           <div class="mc-streak-num"><b id="mc-streak">0</b><span>day streak</span></div>
-          <div class="mc-streak-meta"><span>Best <b id="mc-best">0</b></span></div>
+          <div class="mc-streak-meta">
+            <span>Best <b id="mc-best">0</b></span>
+            <span>Days logged <b id="mc-days">0</b></span>
+          </div>
         </div>
         <div class="mc-dots" id="mc-dots" aria-hidden="true"></div>
         <button class="btn primary wide" id="mc-checkin" type="button">Check in today</button>
@@ -335,6 +367,7 @@
         <button class="btn ghost" id="mc-visit" type="button" disabled="">Flat unlocks at day 14</button>
         <button class="btn ghost" id="mc-preview" type="button">Preview the flat</button>
       </div>
+      <p class="fine mc-flat-note">The flat reward is a virtual room you can visit, look out of and share as a postcard. It is not a real address.</p>
 
       <details class="mc-demo">
         <summary>Demo controls</summary>
@@ -421,10 +454,9 @@
         <div><b>03</b><span>Reserve the slot. Payments get wired in the next phase.</span></div>
       </div>
       <div class="tier-list" id="tier-list"></div>
-      <p class="fine">Private preview build — Marina Beach is the first detailed hero.
-        Sponsor artwork, Razorpay/Stripe checkout and Tripo3D landmark models arrive later.</p>
+      <p class="fine">Preview build. Boards are virtual, and sponsor artwork is a placeholder for now.</p>
       <div class="modal-actions">
-        <button class="btn ghost" id="clear-claims" type="button">Clear demo reservations</button>
+        <button class="btn ghost" id="clear-claims" type="button" data-debug-only hidden>Clear demo reservations</button>
         <button class="btn ghost" id="how-done" type="button">Back to the city</button>
         <a class="btn primary" href="./">Founding offer ↗</a>
       </div>
@@ -460,7 +492,7 @@
   </div>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=112"></script>
+  <script type="module" src="./src/main.js?v=113"></script>
 
 
 </body></html>

@@ -4,24 +4,26 @@ import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, ROADS, shoreX, sandWidth,
 } from './config.js?v=9';
 import { SLOTS, SLOT_BY_ID } from './ads.js?v=10';
-import { buildCity } from './city.js?v=20';
-import { buildLandmarks } from './landmarks.js?v=35';
-import { buildBillboards } from './billboards.js?v=12';
+import { buildCity } from './city.js?v=21';
+import { buildLandmarks } from './landmarks.js?v=36';
+import { buildBillboards } from './billboards.js?v=13';
 import { buildTraffic } from './traffic.js?v=9';
-import { buildOuter } from './outer.js?v=1';
-import { createUI } from './ui.js?v=10';
+import { buildOuter } from './outer.js?v=2';
+import { createUI } from './ui.js?v=11';
 import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=16';
-import { buildPinLayer } from './pinLayer.js?v=15';
-import { createPinUI } from './pinUI.js?v=13';
-import { createMyChennai } from './myChennai.js?v=6';
-import { createAuthUI } from './authUI.js?v=8';
-import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=7';
+import { buildPinLayer } from './pinLayer.js?v=16';
+import { createPinUI } from './pinUI.js?v=14';
+import { createMyChennai } from './myChennai.js?v=8';
+import { createAuthUI } from './authUI.js?v=9';
+import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=8';
 import { db, supabaseReady } from './supabase.js?v=6';
+import { fetchCheckinDays, saveCheckinDay } from './checkins.js?v=1';
+import { adoptServerDays, todayKey } from './streak.js?v=2';
 import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=3';
 import { makeVisitCard } from './visitCard.js?v=2';
-import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
-import { TERM_MONTHS } from './pricing.js?v=4';
-import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=1';
+import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=9';
+import { TERM_MONTHS } from './pricing.js?v=5';
+import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=2';
 import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=1';
 import { track } from './analytics.js';
 import { mulberry32, clamp, lerp, easeInOutCubic, polylineDist } from './utils.js';
@@ -82,6 +84,10 @@ controls.zoomSpeed = 0.9;
 controls.panSpeed = 0.8;
 controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
 controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
+// Touch: one-finger drag pans the map (like a map app); pinch/two-finger
+// rotates and zooms. This makes moving left/right/up/down obvious on phones.
+controls.touches.ONE = THREE.TOUCH.PAN;
+controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
 controls.minDistance = 55;
 controls.maxDistance = 920;
 controls.maxPolarAngle = Math.PI * 0.465;
@@ -89,7 +95,7 @@ controls.minPolarAngle = 0.1;
 controls.autoRotateSpeed = 0.32;
 controls.screenSpacePanning = false;
 controls.update();
-canvas.title = 'Drag to move · Shift/right-drag to orbit · Double-click to zoom in · Scroll to zoom';
+canvas.title = 'Drag or WASD to move · Shift/right-drag to orbit · Double-click to zoom in · Scroll to zoom';
 
 // ---------------------------------------------------------------------------
 // lights
@@ -192,7 +198,9 @@ const landmarks = buildLandmarks(scene);
 const billboards = buildBillboards(scene, SLOTS);
 const traffic = buildTraffic(scene);
 const outer = buildOuter(scene);
-const pinLayer = buildPinLayer(scene, [...loadPins(), ...loadCachedPins()]);
+const pinSeed = [...loadPins(), ...loadCachedPins()]
+  .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+const pinLayer = buildPinLayer(scene, pinSeed);
 // Everyone can see the community pins — signing in is only needed to drop one.
 let pinsVisible = true;
 pinLayer.group.visible = true;
@@ -209,7 +217,9 @@ function updateMyPinBtn() {
 if (myPinBtn) myPinBtn.addEventListener('click', () => goToMyPin());
 
 async function refreshPins(force = false) {
-  const list = await fetchPins({ force });
+  const list = (await fetchPins({ force }))
+    .slice()
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   for (const p of list) pinLayer.add(p);
   const count = pinLayer.all().length;
   const gc = document.getElementById('gate-count');
@@ -278,15 +288,39 @@ function loadHomeChoice() {
 function saveHomeChoice(id) {
   try { localStorage.setItem(HOME_KEY, id); } catch (e) { /* ignore */ }
 }
+let pendingHomeId = null;
 function chooseHome(id) {
+  const account = getAccount();
+  if (!account) {
+    pendingHomeId = id;
+    if (authUI) authUI.openSignup({ reason: 'home' });
+    ui.toast('Sign in to choose your one virtual home.');
+    return;
+  }
+  if (account.homeLocked && account.homeId && account.homeId !== id) {
+    ui.toast('Your home is already set — one home per account.');
+    return;
+  }
+  const previousId = landmarks.getActiveHome().id;
   if (!landmarks.setActiveHome(id)) return;
   saveHomeChoice(id);
-  saveHome(id);
   const h = landmarks.getActiveHome();
   myChennai.setHomeInfo({ label: h.name, flat: h.flat });
   myChennai.refresh();
   lookOutsideFlat();
-  ui.toast(`Home set: ${h.name} · ${h.flat}`);
+  saveHome(id).then((res) => {
+    if (res && res.ok) {
+      ui.toast(`Home set: ${h.name} · ${h.flat}. One home per account.`);
+      return;
+    }
+    if (res && res.reason === 'locked') {
+      ui.toast('Your home is already set — one home per account.');
+    } else if (res && res.ok === false) {
+      ui.toast('Could not save your home. Try again.');
+      landmarks.setActiveHome(previousId);
+      myChennai.refresh();
+    }
+  });
   track('home_choose', { id });
 }
 
@@ -300,6 +334,11 @@ const myChennai = createMyChennai({
   getHomes: () => landmarks.getHomes(),
   getActiveHome: () => landmarks.getActiveHome().id,
   onChooseHome: (id) => chooseHome(id),
+  onSignIn: () => { if (authUI) authUI.openSignup({ reason: 'home' }); },
+  onCheckIn: () => {
+    const account = getAccount();
+    if (account) saveCheckinDay(account.id, todayKey());
+  },
 });
 const savedHome = loadHomeChoice();
 if (savedHome) landmarks.setActiveHome(savedHome);
@@ -350,10 +389,12 @@ const authUI = createAuthUI({
     if (signedIn) {
       persistSessionPins();
       refreshPins(true);
+      syncAccountProgress(getAccount());
     }
     updateMyPinBtn();
     if (signedIn) refreshBoardDashboardLink();
     else setBoardDashboardVisible(false);
+    myChennai.refresh();
     if (!signedIn) {
       stopPinPlacement();
       pinUI.closeComposer();
@@ -368,17 +409,33 @@ const authUI = createAuthUI({
       pendingPinId = null;
       openPin(id);
     }
+    if (reason === 'home' && pendingHomeId) {
+      const id = pendingHomeId;
+      pendingHomeId = null;
+      setTimeout(() => chooseHome(id), 300);
+    }
   },
   onToast: (msg) => ui.toast(msg),
 });
 
+async function syncAccountProgress(account) {
+  if (!account) return;
+  const days = await fetchCheckinDays(account.id);
+  if (days && days.length) adoptServerDays(days);
+  myChennai.refresh();
+}
+
 initAuth().then((account) => {
-  if (account && account.homeId && !loadHomeChoice()) {
-    landmarks.setActiveHome(account.homeId);
-    const h = landmarks.getActiveHome();
-    myChennai.setHomeInfo({ label: h.name, flat: h.flat });
-    myChennai.refresh();
+  if (account) {
+    if (account.homeId) {
+      landmarks.setActiveHome(account.homeId);
+      saveHomeChoice(account.homeId);
+      const h = landmarks.getActiveHome();
+      myChennai.setHomeInfo({ label: h.name, flat: h.flat });
+    }
+    syncAccountProgress(account);
   }
+  myChennai.refresh();
 });
 
 // ---------------------------------------------------------------------------
@@ -391,7 +448,7 @@ let tourOn = false;
 let tourTimer = 0;
 let tourIndex = 0;
 let tourPhase = 'travel';
-const TOUR_TRAVEL = 2.6;
+const TOUR_TRAVEL = 1.6;
 const TOUR_DWELL = 6;
 let activeView = 'marina';
 
@@ -464,7 +521,7 @@ const flight = {
   toTarget: new THREE.Vector3(),
 };
 
-function flyTo(pos, target, dur = 1.7) {
+function flyTo(pos, target, dur = 1.0) {
   flight.fromPos.copy(camera.position);
   flight.fromTarget.copy(controls.target);
   flight.toPos.set(pos[0], pos[1], pos[2]);
@@ -514,10 +571,60 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// Orbit-mode keyboard panning, mirroring walk mode: WASD / arrow keys move the
+// city view left, right, up (forward) and down (back). Shift moves faster.
+const panKeys = new Set();
+const PAN_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'];
+window.addEventListener('keydown', (e) => {
+  if (walk.active) return;
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if (!PAN_KEYS.includes(k)) return;
+  panKeys.add(k);
+  if (k.startsWith('arrow')) e.preventDefault();
+});
+window.addEventListener('keyup', (e) => {
+  panKeys.delete(e.key.toLowerCase());
+});
+window.addEventListener('blur', () => panKeys.clear());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') panKeys.clear();
+});
+
+const panDir = new THREE.Vector3();
+const panRight = new THREE.Vector3();
+const panUp = new THREE.Vector3(0, 1, 0);
+function updateOrbitPan(dt) {
+  if (walk.active || tourOn || flight.active || !panKeys.size) return;
+  const forward = (panKeys.has('w') || panKeys.has('arrowup') ? 1 : 0)
+    - (panKeys.has('s') || panKeys.has('arrowdown') ? 1 : 0);
+  const side = (panKeys.has('d') || panKeys.has('arrowright') ? 1 : 0)
+    - (panKeys.has('a') || panKeys.has('arrowleft') ? 1 : 0);
+  if (!forward && !side) return;
+
+  camera.getWorldDirection(panDir);
+  panDir.y = 0;
+  if (panDir.lengthSq() < 0.0001) return;
+  panDir.normalize();
+  panRight.crossVectors(panDir, panUp).normalize();
+
+  const distance = camera.position.distanceTo(controls.target);
+  const speed = clamp(distance * 0.55, 24, 210) * (panKeys.has('shift') ? 1.8 : 1);
+  const dx = (panRight.x * side + panDir.x * forward) * speed * dt;
+  const dz = (panRight.z * side + panDir.z * forward) * speed * dt;
+  const nextX = clamp(controls.target.x + dx, -540, 430);
+  const nextZ = clamp(controls.target.z + dz, -460, 780);
+  camera.position.x += nextX - controls.target.x;
+  camera.position.z += nextZ - controls.target.z;
+  controls.target.x = nextX;
+  controls.target.z = nextZ;
+}
+
 // ---------------------------------------------------------------------------
 // cinematic tour — every place in the city, one smooth camera move each
 // ---------------------------------------------------------------------------
-function viewZone(id, dur = 1.7) {
+function viewZone(id, dur = 1.0) {
   const preset = id === 'overview' ? OVERVIEW_CAMERA : ZONE_BY_ID[id] && ZONE_BY_ID[id].camera;
   if (!preset) return;
   (window.__log = window.__log || []).push({ fn: 'view', id, t: performance.now() });
@@ -768,7 +875,7 @@ function updateWalkCompass() {
   compassNeedle.style.transform = `rotate(${-deg(walk.yaw)}deg)`;
   if (!road) {
     if (compassRoadNeedle) compassRoadNeedle.style.display = 'none';
-    if (compassStatus) compassStatus.textContent = 'Open ground';
+    if (compassStatus) compassStatus.textContent = 'Off-road';
     if (compassRoad) compassRoad.textContent = 'No road nearby';
     if (compassAlign) compassAlign.disabled = true;
     return;
@@ -923,7 +1030,7 @@ function exitWalk() {
   rotateOn = !!(walk.saved && walk.saved.rotateOn);
   walk.saved = null;
   zoomTarget = null;
-  flyTo([camSpot.x, 55, camSpot.z], [endX, 0, endZ], 0.9);
+  flyTo([camSpot.x, 55, camSpot.z], [endX, 0, endZ], 0.6);
   track('walk_end', { x: Math.round(endX), z: Math.round(endZ) });
   if (ui) ui.toast('Back to the skyline.');
 }
@@ -1682,7 +1789,7 @@ function openPin(id) {
       narrow ? 52 : 58,
       pin.z + (narrow ? 48 : 56),
     );
-    flyTo([camPos.x, camPos.y, camPos.z], [pin.x, 10, pin.z], 1.25);
+    flyTo([camPos.x, camPos.y, camPos.z], [pin.x, 10, pin.z], 0.9);
   }
   track('pin_open', { template: pin.template, zone: pin.zone });
 }
@@ -1724,7 +1831,7 @@ function lookOutsideFlat() {
   const p = landmarks.flatWindowPos;
   if (!p) return;
   const camPos = new THREE.Vector3(p.x + 34, p.y + 14, p.z + 58);
-  flyTo([camPos.x, camPos.y, camPos.z], [p.x, p.y - 2, p.z], 1.3);
+  flyTo([camPos.x, camPos.y, camPos.z], [p.x, p.y - 2, p.z], 1.0);
   track('flat_look_outside_view');
 }
 
@@ -1802,7 +1909,7 @@ function selectSlot(slot) {
     const camPos = p.clone()
       .add(n.multiplyScalar(dist))
       .add(new THREE.Vector3(0, narrow ? 36 : 26, 0));
-    flyTo([camPos.x, camPos.y, camPos.z], [p.x, p.y - (narrow ? 16 : 0), p.z], 1.25);
+    flyTo([camPos.x, camPos.y, camPos.z], [p.x, p.y - (narrow ? 16 : 0), p.z], 0.9);
   }
 }
 
@@ -1859,6 +1966,10 @@ function claimEmailPayload(slot, data) {
   const startsAt = new Date();
   const endsAt = new Date(startsAt);
   endsAt.setMonth(endsAt.getMonth() + term);
+  const rawUrl = (data.url || '').trim();
+  const website = rawUrl
+    ? (/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`)
+    : '';
   return {
     userId: (getAccount()?.id) || null,
     slotId: slot.id,
@@ -1869,8 +1980,9 @@ function claimEmailPayload(slot, data) {
     placement: slot.desc || slot.id,
     brandName: data.name || '',
     tagline: data.tagline || '',
-    website: data.url || '',
+    website,
     email: data.email || '',
+    phone: data.phone || '',
     color: data.color || '',
     amount,
     gst,
@@ -1882,40 +1994,23 @@ function claimEmailPayload(slot, data) {
   };
 }
 
+// A city claim is an email-first request, not a completed reservation: the
+// board stays available to everyone until payment is confirmed outside the app.
 function claimSlot(slot, data) {
-  const rawUrl = (data.url || '').trim();
-  const url = rawUrl
-    ? (/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`)
-    : 'https://example.com';
-  const domain = rawUrl.replace(/^https?:\/\//i, '').replace(/\/.*$/, '') || 'yourbrand.in';
   const payload = claimEmailPayload(slot, data);
-  slot.advertiser = {
-    name: data.name,
-    tagline: data.tagline || 'A new board on the Chennai grid.',
-    color: data.color || '#0e7490',
-    url,
-    domain,
-    key: 'custom',
-    termMonths: payload.termMonths,
-    startsAt: payload.startsAt,
-    endsAt: payload.endsAt,
-  };
-  billboards.drawSlot(slot);
-  saveClaims();
   saveBillboardReservation(payload).catch(() => {});
   const emailBtn = document.getElementById('claim-email');
   if (emailBtn) emailBtn.href = emailReserveLink(payload);
-  ui.updateStats();
-  ui.setActiveZone(activeView);
-  track('reserve_demo', {
+  track('reserve_request', {
     slot: slot.id,
     tier: slot.tier,
     zone: slot.zoneId,
-    value: slot.price,
-    brand: slot.advertiser.name,
+    value: payload.amount,
+    brand: payload.brandName,
     termMonths: payload.termMonths,
   });
-  if (getAccount()) setBoardDashboardVisible(true);
+  // Open the visitor's mail client so the request reaches support immediately.
+  window.location.href = emailReserveLink(payload);
 }
 
 const claimEmailBtn = document.getElementById('claim-email');
@@ -1930,8 +2025,11 @@ if (claimEmailBtn) {
       color: form.elements.color.value,
       url: form.elements.url.value.trim(),
       email: form.elements.email ? form.elements.email.value.trim() : '',
+      phone: form.elements.phone ? form.elements.phone.value.trim() : '',
+      term: form.elements.term ? Number(form.elements.term.value) : 3,
     } : {};
     e.preventDefault();
+    saveBillboardReservation(claimEmailPayload(slot, data)).catch(() => {});
     window.location.href = emailReserveLink(claimEmailPayload(slot, data));
   });
 }
@@ -2096,6 +2194,7 @@ function animate() {
       }
       camera.position.copy(controls.target).add(offset);
     }
+    updateOrbitPan(dt);
     controls.update();
   }
 
@@ -2191,32 +2290,64 @@ window.addEventListener('resize', () => {
 // ---------------------------------------------------------------------------
 const params = new URLSearchParams(window.location.search);
 const requested = params.get('zone');
+const debugMode = params.get('debug') === '1';
+
+// Demo controls and internal notes are for the preview team, not visitors.
+if (debugMode) {
+  for (const el of document.querySelectorAll('[data-debug-only]')) el.hidden = false;
+} else {
+  for (const el of document.querySelectorAll('[data-debug-only]')) el.remove();
+  const demoControls = document.querySelector('.mc-demo');
+  if (demoControls) demoControls.remove();
+}
+
+// First-visit guide: three steps, dismissible, never blocks the city.
+const guide = document.getElementById('guide');
+const GUIDE_KEY = 'chennai-guide-seen-v1';
+function dismissGuide() {
+  if (!guide) return;
+  guide.hidden = true;
+  try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) { /* ignore */ }
+}
+if (guide) {
+  let seen = false;
+  try { seen = !!localStorage.getItem(GUIDE_KEY); } catch (e) { /* ignore */ }
+  if (!seen) {
+    guide.hidden = false;
+    setTimeout(dismissGuide, 22000);
+  }
+  const close = document.getElementById('guide-close');
+  if (close) close.addEventListener('click', dismissGuide);
+}
+
+// Collapsible neighbourhood panel (desktop) so the map stays visible.
+const zonesPanel = document.getElementById('zones');
+const zonesToggle = document.getElementById('zones-toggle');
+if (zonesPanel && zonesToggle) {
+  zonesToggle.addEventListener('click', () => {
+    const collapsed = zonesPanel.classList.toggle('collapsed');
+    zonesToggle.textContent = collapsed ? '☰' : '–';
+    zonesToggle.title = collapsed ? 'Show neighbourhoods' : 'Collapse neighbourhoods';
+    zonesToggle.setAttribute('aria-expanded', String(!collapsed));
+  });
+}
+
 const initialView = (requested === 'overview' || (requested && ZONE_BY_ID[requested]))
   ? requested
-  : 'marina';
+  : 'overview';
 
 ui.setActiveZone(initialView);
 applyTheme(0);
 renderer.compile(scene, camera);
-viewZone(initialView, 3.2);
+viewZone(initialView, 1.0);
 animate();
-
-// Open in orbit, then drop into walk mode after the intro flight.
-const autoWalk = (!requested || requested === 'marina') && !params.get('visit') && params.get('mode') !== 'pin' && params.get('walk') !== '0';
-if (autoWalk) {
-  setTimeout(() => {
-    const detail = document.getElementById('detail');
-    const detailOpen = detail && !detail.hidden;
-    if (!walk.active && !pinMode && !detailOpen && !tourOn && !visitBlocked()) enterWalk();
-  }, 4600);
-}
 
 const visitId = params.get('visit');
 if (visitId) {
   const spot = VISIT_SPOTS.find((s) => s.id === visitId);
   if (spot) {
     setTimeout(() => {
-      flyTo([spot.x + 80, 95, spot.z + 95], [spot.x, 12, spot.z], 2.2);
+      flyTo([spot.x + 80, 95, spot.z + 95], [spot.x, 12, spot.z], 1.4);
       setTimeout(() => openVisitModal(spot, { fromLink: true }), 2300);
     }, 900);
   }

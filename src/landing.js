@@ -1,13 +1,13 @@
 import { ZONES, ZONE_BY_ID } from './config.js?v=9';
 import { SLOTS } from './ads.js?v=10';
 import { SEED_PINS, loadPins, templateFor, timeAgo } from './pins.js?v=16';
-import { getAccount } from './account.js?v=7';
-import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS, TERM_OPTIONS, priceFor } from './pricing.js?v=4';
-import { drawSponsorAd } from './adArt.js?v=2';
-import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
+import { getAccount } from './account.js?v=8';
+import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS, TERM_OPTIONS, priceFor } from './pricing.js?v=5';
+import { drawSponsorAd } from './adArt.js?v=3';
+import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=9';
 import { track, getUtm } from './analytics.js';
 import { formatINR } from './utils.js';
-import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=1';
+import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=2';
 
 const CLAIMS_KEY = 'chennai-pixel-city-claims-v1';
 const RESERVATIONS_KEY = 'chennai-pixel-city-founding-v1';
@@ -33,6 +33,7 @@ const SLOT_TIER = {
   mega: 'mega',
   premium: 'premium',
   standard: 'standard',
+  starter: 'starter',
   small: 'starter',
 };
 

@@ -19,8 +19,8 @@ export const PRICING = [
     founding: 7999,
     public: 15999,
     color: '#f4a63b',
-    blurb: 'The landmark takeover. Marina lighthouse, Chennai Central, Kathipara, OMR.',
-    features: ['One per neighbourhood', '1, 3 or 6-month terms', 'Launch film + share kit'],
+    blurb: 'The landmark takeover: Marina, Chennai Central and Kathipara.',
+    features: ['Three landmark boards', '1, 3 or 6-month terms', 'Launch film + share kit'],
   },
   {
     id: 'premium',
@@ -48,8 +48,8 @@ export const PRICING = [
     features: ['1, 3 or 6-month terms', 'Sponsor page', 'Share card + launch reel'],
   },
   {
-    id: 'small',
-    label: 'Small',
+    id: 'starter',
+    label: 'Starter',
     slots: 15,
     size: '0.5×',
     terms: { 1: 249, 3: 599, 6: 1099 },

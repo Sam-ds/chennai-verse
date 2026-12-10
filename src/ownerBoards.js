@@ -1,4 +1,4 @@
-import { initAuth, getAccount, signInWithGoogle, signOut, onAccount } from './account.js?v=7';
+import { initAuth, getAccount, signInWithGoogle, signOut, onAccount } from './account.js?v=8';
 import { db, supabaseReady } from './supabase.js?v=6';
 import { track } from './analytics.js';
 

@@ -2387,3 +2387,12 @@ body {
   .poster-tiers { left: 14px; bottom: 16px; }
   .poster-tiers span { font-size: 7px; padding: 3px 7px; }
 }
+
+.zone-from em {
+  font-style: normal;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-left: 2px;
+}

@@ -143,7 +143,7 @@ ZONES.forEach((zone, i) => {
     .map((s) => s.tier)
     .sort((a, b) => TIERS[a].founding - TIERS[b].founding)[0];
   const actualTier = minTierKey ? TIERS[minTierKey] : null;
-  const headlineTier = TIERS[zone.tier];
+  const tierCount = new Set(zoneSlots.map((s) => s.tier)).size;
   const card = document.createElement('a');
   card.className = 'zone-card';
   card.href = `./city.html?zone=${zone.id}&utm_source=landing&utm_medium=zone`;
@@ -151,14 +151,14 @@ ZONES.forEach((zone, i) => {
   card.innerHTML = `
     <div class="zone-stamp">
       <span class="zone-index">${String(i + 1).padStart(2, '0')}</span>
-      <span class="zone-tier">${actualTier ? (headlineTier ? headlineTier.label : actualTier.label) : 'Attraction'}</span>
+      <span class="zone-tier">${actualTier ? `${tierCount} tier${tierCount === 1 ? '' : 's'}` : 'Attraction'}</span>
       ${ZONE_ICONS[zone.id] || ''}
     </div>
     <div class="zone-body">
       <h3>${zone.name}</h3>
       <p>${zone.landmark}</p>
       <div class="zone-foot">
-        <span class="zone-from"><small>${actualTier ? 'From' : 'Attraction'}</small>${actualTier ? formatINR(actualTier.founding) : 'No boards'}</span>
+        <span class="zone-from"><small>${actualTier ? 'From' : 'Attraction'}</small>${actualTier ? `${formatINR(actualTier.founding)} <em>3 mo</em>` : ' No boards'}</span>
         <span class="zone-go">${actualTier ? 'Open in 3D' : 'Explore in 3D'} <span>↗</span></span>
       </div>
     </div>

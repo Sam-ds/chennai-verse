@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
-  THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, shoreX,
+  THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, ROADS, shoreX,
 } from './config.js?v=9';
 import { SLOTS, SLOT_BY_ID } from './ads.js?v=10';
 import { buildCity } from './city.js?v=19';
@@ -22,7 +22,7 @@ import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
 import { TERM_MONTHS } from './pricing.js?v=4';
 import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=1';
 import { track } from './analytics.js';
-import { mulberry32, clamp, lerp, easeInOutCubic } from './utils.js';
+import { mulberry32, clamp, lerp, easeInOutCubic, polylineDist } from './utils.js';
 
 const STORE_KEY = 'chennai-pixel-city-claims-v1';
 const BASE_ADVERTISERS = new Map(SLOTS.map((s) => [s.id, s.advertiser]));
@@ -87,7 +87,7 @@ controls.minPolarAngle = 0.1;
 controls.autoRotateSpeed = 0.32;
 controls.screenSpacePanning = false;
 controls.update();
-canvas.title = 'Drag to move · Right-drag to orbit · Scroll to zoom';
+canvas.title = 'Drag to move · Shift/right-drag to orbit · Double-click to zoom in · Scroll to zoom';
 
 // ---------------------------------------------------------------------------
 // lights
@@ -455,6 +455,13 @@ if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => zoomBy(1.28));
 controls.addEventListener('start', () => { zoomTarget = null; });
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Shift' && !walk.active) controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+});
+window.addEventListener('keyup', (e) => {
+  if (e.key === 'Shift' && !walk.active) controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+});
+
+window.addEventListener('keydown', (e) => {
   if (walk.active) return;
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -489,6 +496,7 @@ function setTour(on) {
 // walk mode — first-person stroll through the streets
 // ---------------------------------------------------------------------------
 const WALK_EYE = 2.6;
+const WALK_KEY = 'chennai-last-walk-v1';
 const walkHud = document.getElementById('walk-hud');
 const walkStick = document.getElementById('walk-stick');
 const walkStickKnob = document.getElementById('walk-stick-knob');
@@ -521,6 +529,74 @@ function clampWalkSpot(x, z) {
   return { x: nx, z: nz };
 }
 
+function safeWalkSpot(x, z) {
+  let spot = clampWalkSpot(x, z);
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (const road of ROADS) {
+      const clear = road.width / 2 + 3.5;
+      if (polylineDist(spot.x, spot.z, road.points) >= clear) continue;
+      let best = Infinity;
+      let bp = null;
+      let bdx = 0;
+      let bdz = 0;
+      const pts = road.points;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const ax = pts[i][0];
+        const az = pts[i][1];
+        const bx = pts[i + 1][0];
+        const bz = pts[i + 1][1];
+        const dx = bx - ax;
+        const dz = bz - az;
+        const len = Math.hypot(dx, dz) || 1;
+        let t = ((spot.x - ax) * dx + (spot.z - az) * dz) / (len * len);
+        t = Math.max(0, Math.min(1, t));
+        const px = ax + dx * t;
+        const pz = az + dz * t;
+        const d = Math.hypot(spot.x - px, spot.z - pz);
+        if (d < best) {
+          best = d;
+          bp = { x: px, z: pz };
+          bdx = dx / len;
+          bdz = dz / len;
+        }
+      }
+      if (!bp) continue;
+      const side = ((spot.x - bp.x) * bdz - (spot.z - bp.z) * bdx) >= 0 ? 1 : -1;
+      const next = clampWalkSpot(
+        bp.x + bdz * side * clear,
+        bp.z - bdx * side * clear,
+      );
+      spot = next;
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  return spot;
+}
+
+function loadWalkState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(WALK_KEY) || 'null');
+    if (!saved || !Number.isFinite(saved.x) || !Number.isFinite(saved.z)) return null;
+    const spot = clampWalkSpot(saved.x, saved.z);
+    return {
+      x: spot.x,
+      z: spot.z,
+      yaw: Number.isFinite(saved.yaw) ? saved.yaw : 0,
+      pitch: Number.isFinite(saved.pitch) ? clamp(saved.pitch, -1.15, 1.15) : 0,
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveWalkState(x, z, yaw, pitch) {
+  try {
+    localStorage.setItem(WALK_KEY, JSON.stringify({ x, z, yaw, pitch, savedAt: Date.now() }));
+  } catch (e) { /* ignore */ }
+}
+
 function setWalkButton(on) {
   if (!walkBtn) return;
   walkBtn.classList.toggle('active', on);
@@ -551,14 +627,25 @@ function enterWalk() {
     rotateOn,
   };
   zoomTarget = null;
-  const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
-  walk.yaw = Math.atan2(-dir.x, -dir.z);
-  walk.pitch = Math.asin(clamp(dir.y, -1, 1));
+  const savedWalk = loadWalkState();
+  let resumedWalk = false;
+  if (savedWalk) {
+    const safe = safeWalkSpot(savedWalk.x, savedWalk.z);
+    walk.pos.set(safe.x, 0, safe.z);
+    walk.yaw = savedWalk.yaw;
+    walk.pitch = savedWalk.pitch;
+    resumedWalk = true;
+  } else {
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    walk.yaw = Math.atan2(-dir.x, -dir.z);
+    walk.pitch = Math.asin(clamp(dir.y, -1, 1));
+    const spot = safeWalkSpot(controls.target.x, controls.target.z);
+    walk.pos.set(spot.x, 0, spot.z);
+  }
   walk.yawTarget = walk.yaw;
   walk.pitchTarget = walk.pitch;
-  const spot = clampWalkSpot(controls.target.x, controls.target.z);
-  walk.pos.set(spot.x, 0, spot.z);
+  const spot = { x: walk.pos.x, z: walk.pos.z };
   walk.keys.clear();
   walk.joy.x = 0;
   walk.joy.y = 0;
@@ -585,8 +672,10 @@ function enterWalk() {
   if (walkStickKnob) walkStickKnob.style.transform = '';
   setWalkButton(true);
   updateWalkCamera();
-  track('walk_start', { x: Math.round(spot.x), z: Math.round(spot.z) });
-  if (ui) ui.toast('Walk mode — WASD or arrows to move, drag to look.');
+  track('walk_start', { x: Math.round(spot.x), z: Math.round(spot.z), resumed: resumedWalk });
+  if (ui) ui.toast(resumedWalk
+    ? 'Walk mode — resumed your last spot. Drag to look, WASD to move.'
+    : 'Walk mode — WASD or arrows to move, drag to look.');
 }
 
 function exitWalk() {
@@ -611,6 +700,7 @@ function exitWalk() {
   landmarks.labels.visible = walk.labelsWereVisible;
   const endX = walk.pos.x;
   const endZ = walk.pos.z;
+  saveWalkState(endX, endZ, walk.yaw, walk.pitch);
   const backX = endX + Math.sin(walk.yaw) * 95;
   const backZ = endZ + Math.cos(walk.yaw) * 95;
   const camSpot = clampWalkSpot(backX, backZ);
@@ -1223,6 +1313,32 @@ canvas.addEventListener('pointerup', (e) => {
 canvas.addEventListener('pointercancel', () => {
   walk.dragging = false;
   cancelLongPress();
+});
+
+canvas.addEventListener('dblclick', (e) => {
+  if (walk.active || pinMode) return;
+  const hit = pickAt(e.clientX, e.clientY);
+  if (hit.flat) {
+    myChennai.openFlat();
+    return;
+  }
+  if (hit.pinId) {
+    openPin(hit.pinId);
+    return;
+  }
+  if (hit.boardId) {
+    selectSlot(SLOT_BY_ID[hit.boardId]);
+    return;
+  }
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  camera.updateMatrixWorld();
+  raycaster.setFromCamera(pointer, camera);
+  const landHit = raycaster.intersectObject(city.land, false)[0];
+  if (!landHit) return;
+  const p = landHit.point;
+  flyTo([p.x + 60, 58, p.z + 70], [p.x, 0, p.z], 0.8);
+  ui.toast('Zoomed into this spot.');
 });
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 // Public pricing model for the 50 boards inside the 3D city.
 
-export const FOUNDING_CAP = 50;
-export const FOUNDING_SEED = 16; // demo boards already claimed in the city build
+export const FOUNDING_CAP = 5;
+export const FOUNDING_SEED = 0; // the first 5 confirmed requests are founding partners
 export const TERM_MONTHS = 3;
 export const TERM_OPTIONS = [
   { months: 1, label: '1-month trial' },
@@ -20,7 +20,7 @@ export const PRICING = [
     public: 15999,
     color: '#f4a63b',
     blurb: 'The landmark takeover: Marina, Chennai Central and Kathipara.',
-    features: ['Three landmark boards', '1, 3 or 6-month terms', 'Launch film + share kit'],
+    features: ['Three landmark boards', '1, 3 or 6-month terms', 'Share card'],
   },
   {
     id: 'premium',
@@ -32,7 +32,7 @@ export const PRICING = [
     public: 7999,
     color: '#e4572e',
     blurb: 'Prime boards on Anna Salai, T. Nagar, OMR and the airport corridor.',
-    features: ['Premium placement', '1, 3 or 6-month terms', 'Sponsor page + link'],
+    features: ['Premium placement', '1, 3 or 6-month terms', 'Share card'],
     popular: true,
   },
   {
@@ -45,7 +45,7 @@ export const PRICING = [
     public: 2999,
     color: '#2a9d8f',
     blurb: 'Neighbourhood boards for clinics, gyms, cafés and growing D2C brands.',
-    features: ['1, 3 or 6-month terms', 'Sponsor page', 'Share card + launch reel'],
+    features: ['1, 3 or 6-month terms', 'Share card'],
   },
   {
     id: 'starter',
@@ -57,7 +57,7 @@ export const PRICING = [
     public: 1199,
     color: '#6c8ebf',
     blurb: 'The local-hero spot. Shops, studios, tuition centres and creators.',
-    features: ['1, 3 or 6-month terms', 'Sponsor page', 'Founding badge'],
+    features: ['1, 3 or 6-month terms', 'Share card'],
   },
 ];
 

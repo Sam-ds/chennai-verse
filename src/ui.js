@@ -208,7 +208,7 @@ export function createUI({ zones, slots, handlers }) {
       return;
     }
     handlers.onClaim(activeSlot, data);
-    toast(`Request received — pending payment. Finish by emailing support@ikibikilabs.space.`);
+    toast('Request ready — copy or email the details.');
   });
 
   // ---------- hover tooltip ----------

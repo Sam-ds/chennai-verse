@@ -1,5 +1,5 @@
 import { db, supabaseReady } from './supabase.js?v=6';
-import { TERM_MONTHS } from './pricing.js?v=5';
+import { TERM_MONTHS } from './pricing.js?v=6';
 
 // Billboard enquiries are stored in chennai.billboard_reservations.
 // Payments are not wired yet, so the status starts as "pending_email".
@@ -45,23 +45,23 @@ export function emailReserveLink(data) {
   const tier = data.tierLabel || data.tier || 'board';
   const zone = data.zoneName || data.zoneId || 'Chennai';
   const term = data.termMonths || TERM_MONTHS;
-  const subject = `Reserve a ${tier} board — ${zone} · Chennai Pixel City`;
+  const subject = `Request a ${tier} board — ${zone} · Chennai Pixel City`;
   const lines = [
     'Hi Chennai Pixel City team,',
     '',
-    `I’d like to reserve the ${tier} board in ${zone}.`,
+    `I’d like to request the ${tier} board in ${zone}.`,
     data.placement ? `Placement: ${data.placement}` : '',
     '',
     `Brand: ${data.brandName || data.name || ''}`,
     `One line: ${data.tagline || ''}`,
     `Website: ${data.website || data.url || ''}`,
-    `Email: ${data.email || ''}`,
+    `Email ID: ${data.email || ''}`,
     `Phone: ${data.phone || ''}`,
     '',
     `Plan: ${term} months`,
     data.total != null ? `Quoted: ${money(data.amount)} + GST ${money(data.gst)} = ${money(data.total)}` : '',
     '',
-    'Please send the payment link and the next steps.',
+    'Please confirm availability and send the next steps.',
     '',
     'Thanks!',
   ].join('\n');

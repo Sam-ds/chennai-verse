@@ -9,7 +9,7 @@ import { buildLandmarks } from './landmarks.js?v=36';
 import { buildBillboards } from './billboards.js?v=13';
 import { buildTraffic } from './traffic.js?v=9';
 import { buildOuter } from './outer.js?v=2';
-import { createUI } from './ui.js?v=11';
+import { createUI } from './ui.js?v=12';
 import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=16';
 import { buildPinLayer } from './pinLayer.js?v=16';
 import { createPinUI } from './pinUI.js?v=14';
@@ -22,8 +22,8 @@ import { adoptServerDays, todayKey } from './streak.js?v=2';
 import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=3';
 import { makeVisitCard } from './visitCard.js?v=2';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=9';
-import { TERM_MONTHS } from './pricing.js?v=5';
-import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=2';
+import { TERM_MONTHS } from './pricing.js?v=6';
+import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=3';
 import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=1';
 import { track } from './analytics.js';
 import { mulberry32, clamp, lerp, easeInOutCubic, polylineDist } from './utils.js';
@@ -1014,9 +1014,6 @@ function enterWalk() {
   updateWalkCamera();
   updateWalkCompass();
   track('walk_start', { x: Math.round(spot.x), z: Math.round(spot.z), resumed: !startAtMarina });
-  if (ui) ui.toast(startAtMarina
-    ? 'Walk mode — starting on the Marina beach road. WASD or arrows to move.'
-    : 'Walk mode — starting where you are. WASD or arrows to move, drag to look.');
 }
 
 function exitWalk() {
@@ -2017,13 +2014,95 @@ function claimEmailPayload(slot, data) {
   };
 }
 
+function requestText(payload) {
+  const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+  return [
+    'Hi Chennai Pixel City team,',
+    '',
+    'I would like to request a virtual board.',
+    `Board: ${payload.placement} (${payload.tierLabel})`,
+    `Zone: ${payload.zoneName}`,
+    `Term: ${payload.termMonths} month${payload.termMonths === 1 ? '' : 's'}`,
+    `Price: ${money(payload.amount)} + GST ${money(payload.gst)} = ${money(payload.total)}`,
+    `Brand: ${payload.brandName}`,
+    payload.tagline ? `Tagline: ${payload.tagline}` : '',
+    payload.website ? `Website: ${payload.website}` : '',
+    `Email ID: ${payload.email}`,
+    payload.phone ? `Phone: ${payload.phone}` : '',
+    '',
+    'Please confirm availability and send the next steps.',
+    '',
+    'Send to: support@ikibikilabs.space',
+  ].filter((line) => line != null).join('\n');
+}
+
+function setRequestStatus(text) {
+  const el = document.getElementById('request-status');
+  if (el) el.textContent = text;
+}
+
+function openRequestSheet(payload) {
+  const modal = document.getElementById('request-modal');
+  if (!modal) return;
+  const textEl = document.getElementById('request-text');
+  const copyBtn = document.getElementById('request-copy');
+  const mailLink = document.getElementById('request-mail');
+  const text = requestText(payload);
+  if (textEl) textEl.textContent = text;
+  const eyebrow = document.getElementById('request-eyebrow');
+  if (eyebrow) eyebrow.textContent = `${payload.tierLabel} · ${payload.zoneName}`;
+  if (mailLink) mailLink.href = emailReserveLink(payload);
+  setRequestStatus('Sending us the copied details confirms your request. No payment is taken here.');
+  modal.hidden = false;
+  if (copyBtn) {
+    copyBtn.onclick = () => {
+      const done = () => {
+        ui.toast('Request details copied. Email them to support@ikibikilabs.space.');
+        track('request_copy', { tier: payload.tier, zone: payload.zoneId });
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => window.prompt('Copy these request details', text));
+      } else {
+        window.prompt('Copy these request details', text);
+      }
+    };
+  }
+  track('request_sheet', { tier: payload.tier, zone: payload.zoneId });
+}
+
+function closeRequestSheet() {
+  const modal = document.getElementById('request-modal');
+  if (modal) modal.hidden = true;
+}
+
+const requestModalEl = document.getElementById('request-modal');
+if (requestModalEl) {
+  requestModalEl.addEventListener('click', (e) => {
+    if (e.target === requestModalEl) closeRequestSheet();
+  });
+  const closeBtn = document.getElementById('request-close');
+  if (closeBtn) closeBtn.addEventListener('click', closeRequestSheet);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !requestModalEl.hidden) closeRequestSheet();
+  });
+}
+
 // A city claim is an email-first request, not a completed reservation: the
 // board stays available to everyone until payment is confirmed outside the app.
 function claimSlot(slot, data) {
   const payload = claimEmailPayload(slot, data);
-  saveBillboardReservation(payload).catch(() => {});
   const emailBtn = document.getElementById('claim-email');
   if (emailBtn) emailBtn.href = emailReserveLink(payload);
+  openRequestSheet(payload);
+  saveBillboardReservation(payload)
+    .then((res) => {
+      setRequestStatus(res && res.ok
+        ? 'Request saved with your email ID. Send the copied details to support@ikibikilabs.space to confirm.'
+        : 'Request ready. Send the copied details to support@ikibikilabs.space to confirm.');
+    })
+    .catch(() => {
+      setRequestStatus('Request ready. Send the copied details to support@ikibikilabs.space to confirm.');
+    });
   track('reserve_request', {
     slot: slot.id,
     tier: slot.tier,
@@ -2032,8 +2111,6 @@ function claimSlot(slot, data) {
     brand: payload.brandName,
     termMonths: payload.termMonths,
   });
-  // Open the visitor's mail client so the request reaches support immediately.
-  window.location.href = emailReserveLink(payload);
 }
 
 const claimEmailBtn = document.getElementById('claim-email');
@@ -2052,8 +2129,13 @@ if (claimEmailBtn) {
       term: form.elements.term ? Number(form.elements.term.value) : 3,
     } : {};
     e.preventDefault();
-    saveBillboardReservation(claimEmailPayload(slot, data)).catch(() => {});
-    window.location.href = emailReserveLink(claimEmailPayload(slot, data));
+    const payload = claimEmailPayload(slot, data);
+    openRequestSheet(payload);
+    saveBillboardReservation(payload)
+      .then((res) => setRequestStatus(res && res.ok
+        ? 'Request saved with your email ID. Send the copied details to support@ikibikilabs.space to confirm.'
+        : 'Request ready. Send the copied details to support@ikibikilabs.space to confirm.'))
+      .catch(() => setRequestStatus('Request ready. Send the copied details to support@ikibikilabs.space to confirm.'));
   });
 }
 
@@ -2365,6 +2447,16 @@ applyTheme(0);
 renderer.compile(scene, camera);
 viewZone(initialView, 1.0);
 animate();
+
+// ?board=<slot-id> deep-links a board preview from the rate card.
+const boardParam = params.get('board');
+if (boardParam && SLOT_BY_ID[boardParam]) {
+  const slot = SLOT_BY_ID[boardParam];
+  activeView = slot.zoneId;
+  ui.setActiveZone(slot.zoneId);
+  setTimeout(() => selectSlot(slot), 500);
+  track('preview_board', { slot: slot.id, tier: slot.tier, zone: slot.zoneId });
+}
 
 const visitId = params.get('visit');
 if (visitId) {

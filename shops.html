@@ -56,9 +56,9 @@
         <label for="shop-tagline">One line</label>
         <input id="shop-tagline" maxlength="120" placeholder="What do you sell?">
         <label for="shop-website">Website</label>
-        <input id="shop-website" type="text" inputmode="url" pattern="(https?://)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/\S*)?" placeholder="https://shop.in" autocomplete="url">
+        <input id="shop-website" type="text" inputmode="url" pattern="(https?://)?[A-Za-z0-9.\-]+\.[A-Za-z]{2,}(/\S*)?" placeholder="https://shop.in" autocomplete="url">
         <label for="shop-email">Email</label>
-        <input id="shop-email" type="email" pattern="[^@\s]+@[^@\s]+\.[A-Za-z]{2,}" required placeholder="you@shop.in" autocomplete="email">
+        <input id="shop-email" type="email" pattern="[^@\s]+@[^@\s]+\.[A-Za-z]{2,}" required placeholder="Email ID" autocomplete="email">
         <button class="btn primary wide" id="shop-submit" type="submit">Request this shop</button>
       </form>
       <div class="success" id="shop-success" hidden>

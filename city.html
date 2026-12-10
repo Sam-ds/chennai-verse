@@ -16,7 +16,7 @@
   <meta name="twitter:image" content="https://sam-ds.github.io/chennai-verse/assets/hero-marina.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23101a2b'/%3E%3Crect x='6' y='18' width='8' height='16' rx='1.4' fill='%23d9cbb5'/%3E%3Crect x='16' y='10' width='9' height='24' rx='1.4' fill='%23d9cbb5'/%3E%3Crect x='27' y='20' width='7' height='14' rx='1.4' fill='%23d9cbb5'/%3E%3Cg fill='%2326323d'%3E%3Crect x='7.5' y='21' width='1.7' height='2'/%3E%3Crect x='10.8' y='21' width='1.7' height='2'/%3E%3Crect x='7.5' y='25' width='1.7' height='2'/%3E%3Crect x='10.8' y='25' width='1.7' height='2'/%3E%3Crect x='17.5' y='13' width='1.9' height='2.2'/%3E%3Crect x='21' y='13' width='1.9' height='2.2'/%3E%3Crect x='17.5' y='17' width='1.9' height='2.2'/%3E%3Crect x='21' y='17' width='1.9' height='2.2'/%3E%3Crect x='17.5' y='21' width='1.9' height='2.2'/%3E%3Crect x='21' y='21' width='1.9' height='2.2'/%3E%3Crect x='28.2' y='22.5' width='1.5' height='1.8'/%3E%3Crect x='31' y='22.5' width='1.5' height='1.8'/%3E%3Crect x='28.2' y='26' width='1.5' height='1.8'/%3E%3Crect x='31' y='26' width='1.5' height='1.8'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=41">
+  <link rel="stylesheet" href="./styles.css?v=42">
   <script type="importmap">
     {
       "imports": {
@@ -130,11 +130,11 @@
         </div>
         <div class="field">
           <label for="claim-email-input">Email <span>(for the reservation)</span></label>
-          <input id="claim-email-input" name="email" type="email" pattern="[^@\s]+@[^@\s]+\.[A-Za-z]{2,}" placeholder="you@brand.in" autocomplete="email" required>
+          <input id="claim-email-input" name="email" type="email" pattern="[^@\s]+@[^@\s]+\.[A-Za-z]{2,}" placeholder="Email ID" autocomplete="email" required>
         </div>
         <div class="field">
           <label for="claim-phone">Phone <span>(optional)</span></label>
-          <input id="claim-phone" name="phone" type="tel" pattern="[0-9+\-() ]{6,20}" inputmode="tel" placeholder="+91 98…" autocomplete="tel">
+          <input id="claim-phone" name="phone" type="tel" pattern="[0-9+\- ]{6,20}" inputmode="tel" placeholder="+91 98…" autocomplete="tel">
         </div>
         <div class="field">
           <label for="claim-term">Plan</label>
@@ -151,7 +151,7 @@
           </div>
           <div class="field">
             <label for="claim-url">Website</label>
-            <input id="claim-url" name="url" type="text" inputmode="url" pattern="(https?://)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/\S*)?" placeholder="https://brand.in" autocomplete="url">
+            <input id="claim-url" name="url" type="text" inputmode="url" pattern="(https?://)?[A-Za-z0-9.\-]+\.[A-Za-z]{2,}(/\S*)?" placeholder="https://brand.in" autocomplete="url">
           </div>
         </div>
         <p class="hint">Live preview — choose 1, 3 or 6 months.</p>
@@ -440,6 +440,21 @@
   <div class="tooltip" id="tooltip" role="status" hidden=""></div>
   <div class="toast" id="toast" role="status"></div>
 
+  <div class="modal" id="request-modal" hidden>
+    <div class="modal-card request-card">
+      <button class="icon-btn close" id="request-close" type="button" aria-label="Close">×</button>
+      <p class="eyebrow" id="request-eyebrow">Board request</p>
+      <h2 id="request-title">Your request is ready.</h2>
+      <p class="request-lede">Copy these details and send them to <b>support@ikibikilabs.space</b> to confirm availability.</p>
+      <pre class="request-text" id="request-text"></pre>
+      <div class="request-actions">
+        <button class="btn primary" id="request-copy" type="button">Copy details</button>
+        <a class="btn ghost" id="request-mail" href="mailto:support@ikibikilabs.space">Open email app</a>
+      </div>
+      <p class="fine" id="request-status"></p>
+    </div>
+  </div>
+
   <div class="modal" id="how" hidden="">
     <div class="modal-card">
       <button class="icon-btn close" id="how-close" type="button" aria-label="Close">×</button>
@@ -492,7 +507,7 @@
   </div>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=115"></script>
+  <script type="module" src="./src/main.js?v=116"></script>
 
 
 </body></html>

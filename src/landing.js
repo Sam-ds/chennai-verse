@@ -2,12 +2,12 @@ import { ZONES, ZONE_BY_ID } from './config.js?v=9';
 import { SLOTS } from './ads.js?v=10';
 import { SEED_PINS, loadPins, templateFor, timeAgo } from './pins.js?v=16';
 import { getAccount } from './account.js?v=8';
-import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS, TERM_OPTIONS, priceFor } from './pricing.js?v=5';
+import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS, TERM_OPTIONS, priceFor } from './pricing.js?v=6';
 import { drawSponsorAd } from './adArt.js?v=3';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=9';
 import { track, getUtm } from './analytics.js';
 import { formatINR } from './utils.js';
-import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=2';
+import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=3';
 
 const CLAIMS_KEY = 'chennai-pixel-city-claims-v1';
 const RESERVATIONS_KEY = 'chennai-pixel-city-founding-v1';
@@ -162,6 +162,11 @@ PRICING.forEach((tier) => {
   const base = priceFor(tier, TERM_MONTHS);
   const trial = priceFor(tier, 1);
   const half = priceFor(tier, 6);
+  const previewSlot = firstAvailableSlot(tier.id)
+    || SLOTS.find((s) => s.tier === slotTierFor(tier.id));
+  const previewHref = previewSlot
+    ? `./city.html?board=${encodeURIComponent(previewSlot.id)}&utm_source=landing&utm_medium=preview`
+    : './city.html';
   card.innerHTML = `
     ${tier.popular ? '<span class="sticker">Popular</span>' : ''}
     <div class="price-top">
@@ -175,11 +180,10 @@ PRICING.forEach((tier) => {
     <ul class="price-features">
       ${tier.features.map((f) => `<li>${f}</li>`).join('')}
     </ul>
-    <button class="btn btn-ink price-btn" type="button" data-tier="${tier.id}">Choose ${tier.label}</button>
+    <a class="btn btn-ink price-btn" href="${previewHref}" data-tier="${tier.id}">Preview in 3D</a>
   `;
-  card.querySelector('button').addEventListener('click', () => {
-    track('select_tier', { tier: tier.id });
-    openCheckout({ tier: tier.id });
+  card.querySelector('a.price-btn').addEventListener('click', () => {
+    track('preview_tier', { tier: tier.id, slot: previewSlot ? previewSlot.id : '' });
   });
   priceGrid.appendChild(card);
 });

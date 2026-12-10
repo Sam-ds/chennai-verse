@@ -1,7 +1,7 @@
 // Sponsor + billboard inventory for Chennai Pixel City.
 // Prices are illustrative (INR / year). Payments are not wired yet.
 
-import { TIERS } from './config.js?v=8';
+import { TIERS } from './config.js?v=9';
 
 export const SPONSORS = {
   marinaSurf: {

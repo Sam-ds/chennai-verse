@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { makeLabelTexture, makeSignTexture, makeGlowTexture, makeClockTexture } from './textures.js?v=4';
-import { shoreX, sandWidth } from './config.js?v=8';
+import { makeLabelTexture, makeSignTexture, makeGlowTexture, makeClockTexture } from './textures.js?v=7';
+import { shoreX, sandWidth } from './config.js?v=9';
 import { mulberry32, pick } from './utils.js';
 
 // ---------------------------------------------------------------------------
@@ -2187,6 +2187,10 @@ export function buildLandmarks(scene) {
   addLabel(labels, 'Chepauk Stadium', 200, 32, -150, '#4c86a8');
   addLabel(labels, 'Football Ground', -240, 20, 380, '#6a8d3e');
   addLabel(labels, 'Chennai Circuit', -120, 32, 720, '#e4572e');
+  addLabel(labels, 'Chennai Airport', -360, 30, 520, '#4c86a8');
+  addLabel(labels, 'Virtual Bazaar', 0, 20, 500, '#f2a33c');
+  addLabel(labels, 'Supermarket', -200, 18, 480, '#6a8d3e');
+  addLabel(labels, 'Parking', -500, 14, 200, '#8a9099');
   addLabel(labels, 'Marina Fuel', -292, 16, -246, '#f2a33c');
   addLabel(labels, 'OMR Fuel', -176, 16, 350, '#2a9d8f');
 

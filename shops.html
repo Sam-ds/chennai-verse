@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Virtual Bazaar — open a virtual shop · Chennai Pixel City</title>
+  <meta name="description" content="50 small virtual shop spaces outside the city. First 5 free; the rest ₹500/month. Email-first reservations, no payments taken here." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23101a2b'/%3E%3Ccircle cx='30' cy='10' r='4.5' fill='%23f4b04a'/%3E%3Crect x='7' y='19' width='7' height='13' rx='1.6' fill='%23f6efe0'/%3E%3Crect x='16' y='13' width='8' height='19' rx='1.6' fill='%23e4572e'/%3E%3Crect x='26' y='21' width='7' height='11' rx='1.6' fill='%23f4d06f'/%3E%3Cpath d='M4 32C10 29 14 34 20 31C26 28 30 33 36 30V36H4V32Z' fill='%232a9d8f'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="./shops.css?v=1" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="back" href="./city.html?zone=overview">← Back to the city</a>
+      <div class="brand"><span>🛍️</span> Virtual Bazaar</div>
+      <div class="pill">5 free · 45 paid</div>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">Outside the city · small shop spaces</p>
+      <h1>Open a shop in the <em>bazaar.</em></h1>
+      <p>50 small virtual shopfronts beside the city. The first 5 are free for the first month. The rest are ₹500/month. No payment is taken here — reserve, then email support to confirm.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#shops">Browse the 50 spaces</a>
+        <a class="btn" href="mailto:support@ikibikilabs.space?subject=Virtual%20Bazaar%20question">Ask support</a>
+      </div>
+    </section>
+
+    <section id="shops">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">The bazaar</p>
+          <h2>50 spaces. Pick one.</h2>
+        </div>
+        <p class="note">Free spaces: 01–05 · Paid: 06–50 at ₹500/month</p>
+      </div>
+      <div class="shop-grid" id="shop-grid" aria-label="Virtual shop spaces"></div>
+    </section>
+
+    <footer class="foot">
+      <span>All shops are virtual. No physical storefront is rented.</span>
+      <a href="./city.html?zone=overview">Back to Chennai Pixel City</a>
+    </footer>
+  </div>
+
+  <div class="modal" id="shop-modal" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+      <button class="close" id="shop-close" type="button" aria-label="Close">×</button>
+      <p class="eyebrow" id="shop-eyebrow">Shop 01</p>
+      <h2 id="shop-title">Open this shop.</h2>
+      <p class="fine" id="shop-plan">Free for the first month.</p>
+      <form id="shop-form">
+        <label for="shop-name">Shop name</label>
+        <input id="shop-name" maxlength="40" required placeholder="Your shop" autocomplete="organization">
+        <label for="shop-tagline">One line</label>
+        <input id="shop-tagline" maxlength="120" placeholder="What do you sell?">
+        <label for="shop-website">Website</label>
+        <input id="shop-website" placeholder="shop.in" autocomplete="url">
+        <label for="shop-email">Email</label>
+        <input id="shop-email" type="email" required placeholder="you@shop.in" autocomplete="email">
+        <button class="btn primary wide" id="shop-submit" type="submit">Request this shop</button>
+      </form>
+      <div class="success" id="shop-success" hidden>
+        <h3>Request saved.</h3>
+        <p>Email support to confirm and get the next steps.</p>
+        <a class="btn primary wide" id="shop-email-link" href="mailto:support@ikibikilabs.space">Email support@ikibikilabs.space</a>
+        <button class="btn wide" id="shop-again" type="button">Choose another shop</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/shops.js?v=1"></script>
+</body>
+</html>

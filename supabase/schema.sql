@@ -120,7 +120,119 @@ create policy "pins_delete_own" on chennai.pins
   for delete to authenticated using (auth.uid() = author_id);
 
 -- ---------------------------------------------------------------------------
--- 3) Trigger — auto-create a profile on signup
+-- 3) chennai.billboard_reservations
+--    Stores billboard enquiries/reservations with plan dates. The current
+--    checkout is an email-first preview; payments can be wired in later.
+-- ---------------------------------------------------------------------------
+create table if not exists chennai.billboard_reservations (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid references auth.users(id) on delete set null,
+  slot_id       text,
+  tier          text not null,
+  zone_id       text,
+  brand_name    text not null check (char_length(brand_name) between 1 and 40),
+  tagline       text check (char_length(tagline) <= 120),
+  website       text,
+  email         text not null check (char_length(email) between 5 and 200),
+  phone         text,
+  color         text,
+  amount_inr    integer,
+  gst_inr       integer,
+  total_inr     integer,
+  term_months   int not null default 3 check (term_months between 1 and 36),
+  starts_at     timestamptz not null default now(),
+  ends_at       timestamptz not null,
+  status        text not null default 'pending_email'
+                  check (status in ('pending_email','contacted','paid','active','expired','cancelled')),
+  source        text not null default 'web',
+  notes         text,
+  created_at    timestamptz not null default now()
+);
+
+alter table chennai.billboard_reservations add column if not exists user_id uuid references auth.users(id) on delete set null;
+alter table chennai.billboard_reservations add column if not exists slot_id text;
+alter table chennai.billboard_reservations add column if not exists zone_id text;
+alter table chennai.billboard_reservations add column if not exists tagline text;
+alter table chennai.billboard_reservations add column if not exists website text;
+alter table chennai.billboard_reservations add column if not exists phone text;
+alter table chennai.billboard_reservations add column if not exists color text;
+alter table chennai.billboard_reservations add column if not exists amount_inr integer;
+alter table chennai.billboard_reservations add column if not exists gst_inr integer;
+alter table chennai.billboard_reservations add column if not exists total_inr integer;
+alter table chennai.billboard_reservations add column if not exists term_months int default 3;
+alter table chennai.billboard_reservations add column if not exists starts_at timestamptz default now();
+alter table chennai.billboard_reservations add column if not exists ends_at timestamptz;
+alter table chennai.billboard_reservations add column if not exists status text default 'pending_email';
+alter table chennai.billboard_reservations add column if not exists source text default 'web';
+alter table chennai.billboard_reservations add column if not exists notes text;
+alter table chennai.billboard_reservations add column if not exists created_at timestamptz default now();
+
+create index if not exists billboard_reservations_email_idx on chennai.billboard_reservations (email);
+create index if not exists billboard_reservations_slot_idx on chennai.billboard_reservations (slot_id);
+create index if not exists billboard_reservations_status_idx on chennai.billboard_reservations (status, created_at desc);
+create index if not exists billboard_reservations_ends_idx on chennai.billboard_reservations (ends_at);
+
+alter table chennai.billboard_reservations enable row level security;
+
+drop policy if exists "billboard_reservations_insert_request" on chennai.billboard_reservations;
+create policy "billboard_reservations_insert_request" on chennai.billboard_reservations
+  for insert to anon, authenticated
+  with check (
+    status = 'pending_email'
+    and term_months between 1 and 36
+    and char_length(email) between 5 and 200
+    and char_length(brand_name) between 1 and 40
+    and (user_id is null or user_id = auth.uid())
+  );
+
+drop policy if exists "billboard_reservations_select_own" on chennai.billboard_reservations;
+create policy "billboard_reservations_select_own" on chennai.billboard_reservations
+  for select to authenticated using (auth.uid() = user_id);
+
+-- ---------------------------------------------------------------------------
+-- 4) chennai.virtual_shops
+--    50 small shop spaces: first 5 free, others ₹500/month.
+-- ---------------------------------------------------------------------------
+create table if not exists chennai.virtual_shops (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid references auth.users(id) on delete set null,
+  shop_no       int not null check (shop_no between 1 and 50),
+  name          text not null check (char_length(name) between 1 and 40),
+  tagline       text check (char_length(tagline) <= 120),
+  website       text,
+  email         text not null check (char_length(email) between 5 and 200),
+  price_monthly int not null default 500 check (price_monthly >= 0),
+  term_months   int not null default 1 check (term_months between 1 and 12),
+  starts_at     timestamptz not null default now(),
+  ends_at       timestamptz not null,
+  status        text not null default 'pending_email'
+                  check (status in ('pending_email','contacted','paid','active','expired','cancelled')),
+  created_at    timestamptz not null default now()
+);
+
+create index if not exists virtual_shops_no_idx on chennai.virtual_shops (shop_no);
+create index if not exists virtual_shops_email_idx on chennai.virtual_shops (email);
+create index if not exists virtual_shops_ends_idx on chennai.virtual_shops (ends_at);
+
+alter table chennai.virtual_shops enable row level security;
+
+drop policy if exists "virtual_shops_insert_request" on chennai.virtual_shops;
+create policy "virtual_shops_insert_request" on chennai.virtual_shops
+  for insert to anon, authenticated
+  with check (
+    status = 'pending_email'
+    and term_months between 1 and 12
+    and char_length(email) between 5 and 200
+    and char_length(name) between 1 and 40
+    and (user_id is null or user_id = auth.uid())
+  );
+
+drop policy if exists "virtual_shops_select_own" on chennai.virtual_shops;
+create policy "virtual_shops_select_own" on chennai.virtual_shops
+  for select to authenticated using (auth.uid() = user_id);
+
+-- ---------------------------------------------------------------------------
+-- 5) Trigger — auto-create a profile on signup
 -- ---------------------------------------------------------------------------
 create or replace function chennai.handle_new_user()
 returns trigger
@@ -191,3 +303,9 @@ $$;
 grant usage on schema chennai to anon, authenticated, service_role;
 grant select, insert, update, delete on chennai.profiles to authenticated;
 grant select, insert, update, delete on chennai.pins to authenticated;
+grant insert on chennai.billboard_reservations to anon, authenticated;
+grant select on chennai.billboard_reservations to authenticated;
+grant all on chennai.billboard_reservations to service_role;
+grant insert on chennai.virtual_shops to anon, authenticated;
+grant select on chennai.virtual_shops to authenticated;
+grant all on chennai.virtual_shops to service_role;

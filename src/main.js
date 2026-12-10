@@ -2,15 +2,16 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, shoreX,
-} from './config.js?v=8';
+} from './config.js?v=9';
 import { SLOTS, SLOT_BY_ID } from './ads.js?v=8';
-import { buildCity } from './city.js?v=13';
-import { buildLandmarks } from './landmarks.js?v=25';
-import { buildBillboards } from './billboards.js?v=9';
+import { buildCity } from './city.js?v=16';
+import { buildLandmarks } from './landmarks.js?v=28';
+import { buildBillboards } from './billboards.js?v=12';
 import { buildTraffic } from './traffic.js?v=9';
-import { createUI } from './ui.js?v=8';
+import { buildOuter } from './outer.js?v=1';
+import { createUI } from './ui.js?v=10';
 import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=14';
-import { buildPinLayer } from './pinLayer.js?v=11';
+import { buildPinLayer } from './pinLayer.js?v=14';
 import { createPinUI } from './pinUI.js?v=12';
 import { createMyChennai } from './myChennai.js?v=6';
 import { createAuthUI } from './authUI.js?v=8';
@@ -18,7 +19,8 @@ import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=7';
 import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=2';
 import { makeVisitCard } from './visitCard.js?v=2';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
-import { TERM_MONTHS } from './pricing.js?v=3';
+import { TERM_MONTHS } from './pricing.js?v=4';
+import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=1';
 import { track } from './analytics.js';
 import { mulberry32, clamp, lerp, easeInOutCubic } from './utils.js';
 
@@ -184,6 +186,7 @@ const city = buildCity(scene);
 const landmarks = buildLandmarks(scene);
 const billboards = buildBillboards(scene, SLOTS);
 const traffic = buildTraffic(scene);
+const outer = buildOuter(scene);
 const pinLayer = buildPinLayer(scene, loadPins());
 let pinsVisible = isSignedIn();
 pinLayer.group.visible = true;
@@ -937,12 +940,15 @@ function pickAt(clientX, clientY) {
     : null;
   const raceTarget = landmarks.raceHit;
   const race = raceTarget ? raycaster.intersectObject(raceTarget, false)[0] : null;
+  const bazaarTarget = outer.bazaar.hit;
+  const bazaar = raycaster.intersectObject(bazaarTarget, false)[0];
   const items = [];
   if (pin) items.push({ d: pin.distance, type: 'pin', id: pin.object.userData.pinId });
   if (board) items.push({ d: board.distance, type: 'board', id: board.object.userData.billboardId });
   if (flat) items.push({ d: flat.distance, type: 'flat' });
   if (wonderland) items.push({ d: wonderland.distance, type: 'wonderland' });
   if (race) items.push({ d: race.distance, type: 'race' });
+  if (bazaar) items.push({ d: bazaar.distance, type: 'bazaar' });
   items.sort((a, b) => a.d - b.d);
   const first = items[0];
   return {
@@ -951,6 +957,7 @@ function pickAt(clientX, clientY) {
     flat: !!(first && first.type === 'flat'),
     wonderland: !!(first && first.type === 'wonderland'),
     race: !!(first && first.type === 'race'),
+    bazaar: !!(first && first.type === 'bazaar'),
   };
 }
 
@@ -1031,6 +1038,10 @@ canvas.addEventListener('pointerup', (e) => {
       window.location.href = './race.html';
       return;
     }
+    if (hit.bazaar) {
+      window.location.href = './shops.html';
+      return;
+    }
     if (hit.flat) {
       myChennai.openFlat();
       return;
@@ -1085,6 +1096,10 @@ canvas.addEventListener('pointerup', (e) => {
   }
   if (hit.race) {
     window.location.href = './race.html';
+    return;
+  }
+  if (hit.bazaar) {
+    window.location.href = './shops.html';
     return;
   }
   if (hit.flat) {
@@ -1378,15 +1393,45 @@ function saveClaims() {
   } catch (e) { /* ignore */ }
 }
 
+function claimEmailPayload(slot, data) {
+  const tier = TIERS[slot.tier];
+  const zone = ZONE_BY_ID[slot.zoneId];
+  const term = Number(data.term || TERM_MONTHS);
+  const amount = (tier.terms && tier.terms[term]) || tier.founding;
+  const gst = Math.round(amount * 0.18);
+  const total = amount + gst;
+  const startsAt = new Date();
+  const endsAt = new Date(startsAt);
+  endsAt.setMonth(endsAt.getMonth() + term);
+  return {
+    slotId: slot.id,
+    tier: slot.tier,
+    tierLabel: tier.label,
+    zoneId: slot.zoneId,
+    zoneName: zone ? zone.name : 'Chennai',
+    placement: slot.desc || slot.id,
+    brandName: data.name || '',
+    tagline: data.tagline || '',
+    website: data.url || '',
+    email: data.email || '',
+    color: data.color || '',
+    amount,
+    gst,
+    total,
+    termMonths: term,
+    startsAt: startsAt.toISOString(),
+    endsAt: endsAt.toISOString(),
+    source: 'city',
+  };
+}
+
 function claimSlot(slot, data) {
   const rawUrl = (data.url || '').trim();
   const url = rawUrl
     ? (/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`)
     : 'https://example.com';
   const domain = rawUrl.replace(/^https?:\/\//i, '').replace(/\/.*$/, '') || 'yourbrand.in';
-  const startsAt = new Date();
-  const endsAt = new Date(startsAt);
-  endsAt.setMonth(endsAt.getMonth() + TERM_MONTHS);
+  const payload = claimEmailPayload(slot, data);
   slot.advertiser = {
     name: data.name,
     tagline: data.tagline || 'A new board on the Chennai grid.',
@@ -1394,12 +1439,15 @@ function claimSlot(slot, data) {
     url,
     domain,
     key: 'custom',
-    termMonths: TERM_MONTHS,
-    startsAt: startsAt.toISOString(),
-    endsAt: endsAt.toISOString(),
+    termMonths: payload.termMonths,
+    startsAt: payload.startsAt,
+    endsAt: payload.endsAt,
   };
   billboards.drawSlot(slot);
   saveClaims();
+  saveBillboardReservation(payload).catch(() => {});
+  const emailBtn = document.getElementById('claim-email');
+  if (emailBtn) emailBtn.href = emailReserveLink(payload);
   ui.updateStats();
   ui.setActiveZone(activeView);
   track('reserve_demo', {
@@ -1408,7 +1456,25 @@ function claimSlot(slot, data) {
     zone: slot.zoneId,
     value: slot.price,
     brand: slot.advertiser.name,
-    termMonths: TERM_MONTHS,
+    termMonths: payload.termMonths,
+  });
+}
+
+const claimEmailBtn = document.getElementById('claim-email');
+if (claimEmailBtn) {
+  claimEmailBtn.addEventListener('click', (e) => {
+    const slot = SLOT_BY_ID[selectedId];
+    if (!slot) return;
+    const form = document.getElementById('claim');
+    const data = form ? {
+      name: form.elements.name.value.trim(),
+      tagline: form.elements.tagline.value.trim(),
+      color: form.elements.color.value,
+      url: form.elements.url.value.trim(),
+      email: form.elements.email ? form.elements.email.value.trim() : '',
+    } : {};
+    e.preventDefault();
+    window.location.href = emailReserveLink(claimEmailPayload(slot, data));
   });
 }
 
@@ -1460,6 +1526,7 @@ function animate() {
 
   city.update(elapsed);
   landmarks.update(elapsed);
+  outer.update(elapsed);
   billboards.update(elapsed);
   traffic.update(elapsed);
   pinLayer.update(elapsed);

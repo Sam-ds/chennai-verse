@@ -1,4 +1,4 @@
-import { TIERS } from './config.js?v=8';
+import { TIERS } from './config.js?v=9';
 import { formatCompactINR, formatINR } from './utils.js';
 
 const $ = (id) => document.getElementById(id);
@@ -99,6 +99,8 @@ export function createUI({ zones, slots, handlers }) {
     const tier = TIERS[slot.tier];
     const zone = zones.find((z) => z.id === slot.zoneId);
     const founding = tier.founding ?? slot.price;
+    const selectedTerm = form.elements.term ? Number(form.elements.term.value || 3) : 3;
+    const termPrice = (tier.terms && tier.terms[selectedTerm]) || founding;
     $('detail-zone').textContent = zone ? zone.name : '';
     $('detail-tier').textContent = `${tier.label} tier`;
     $('detail-dot').style.setProperty('--c', tier.color);
@@ -118,9 +120,9 @@ export function createUI({ zones, slots, handlers }) {
       $('detail-share').hidden = false;
       form.hidden = true;
     } else {
-      $('detail-price').textContent = formatINR(founding);
+      $('detail-price').textContent = formatINR(termPrice);
       $('detail-strike').hidden = false;
-      $('detail-strike').textContent = `${formatINR(slot.price)} public`;
+      $('detail-strike').textContent = `${formatINR(termPrice * 2)} public`;
       $('detail-badge').textContent = 'Available';
       $('detail-badge').classList.remove('claimed');
       $('detail-title').textContent = 'Your brand, here';
@@ -133,7 +135,7 @@ export function createUI({ zones, slots, handlers }) {
       form.elements.name.value = '';
       form.elements.tagline.value = '';
       form.elements.url.value = '';
-      $('claim-submit').textContent = `Reserve this slot · ${formatINR(founding)} founding`;
+      $('claim-submit').textContent = `Reserve this slot · ${formatINR(termPrice)} · ${selectedTerm} mo`;
       handlers.onPreview({ name: '', tagline: '', color: '#0e7490', url: '' });
     }
     detail.scrollTop = 0;
@@ -156,6 +158,18 @@ export function createUI({ zones, slots, handlers }) {
     if (activeSlot && handlers.onShareCard) handlers.onShareCard(activeSlot);
   });
 
+  function updateClaimPrice() {
+    if (!activeSlot || activeSlot.advertiser) return;
+    const tier = TIERS[activeSlot.tier];
+    const term = form.elements.term ? Number(form.elements.term.value || 3) : 3;
+    const price = (tier.terms && tier.terms[term]) || tier.founding || activeSlot.price;
+    $('detail-price').textContent = formatINR(price);
+    $('detail-strike').textContent = `${formatINR(price * 2)} public`;
+    $('claim-submit').textContent = `Reserve this slot · ${formatINR(price)} · ${term} mo`;
+  }
+
+  if (form.elements.term) form.elements.term.addEventListener('change', updateClaimPrice);
+
   form.addEventListener('input', () => {
     if (!activeSlot || activeSlot.advertiser) return;
     const data = {
@@ -163,6 +177,8 @@ export function createUI({ zones, slots, handlers }) {
       tagline: form.elements.tagline.value.trim(),
       color: form.elements.color.value,
       url: form.elements.url.value.trim(),
+      email: form.elements.email ? form.elements.email.value.trim() : '',
+      term: form.elements.term ? Number(form.elements.term.value) : 3,
     };
     handlers.onPreview(data);
     setThumb(thumbUrlFor(activeSlot));
@@ -176,6 +192,8 @@ export function createUI({ zones, slots, handlers }) {
       tagline: form.elements.tagline.value.trim(),
       color: form.elements.color.value,
       url: form.elements.url.value.trim(),
+      email: form.elements.email ? form.elements.email.value.trim() : '',
+      term: form.elements.term ? Number(form.elements.term.value) : 3,
     };
     if (!data.name) {
       form.elements.name.focus();
@@ -184,7 +202,7 @@ export function createUI({ zones, slots, handlers }) {
     handlers.onClaim(activeSlot, data);
     showSlot(activeSlot);
     updateStats();
-    toast(`${data.name} now owns this board. Payments are wired next.`);
+    toast(`${data.name} now owns this board. Email support@ikibikilabs.space to confirm.`);
   });
 
   // ---------- hover tooltip ----------

@@ -1,16 +1,18 @@
-import { ZONES, ZONE_BY_ID } from './config.js?v=8';
+import { ZONES, ZONE_BY_ID } from './config.js?v=9';
 import { SLOTS } from './ads.js?v=8';
 import { SEED_PINS, loadPins, templateFor, timeAgo } from './pins.js?v=14';
 import { getAccount } from './account.js?v=7';
-import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS } from './pricing.js?v=3';
+import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS, TERM_OPTIONS, priceFor } from './pricing.js?v=4';
 import { drawSponsorAd } from './adArt.js?v=2';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
 import { track, getUtm } from './analytics.js';
 import { formatINR } from './utils.js';
+import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=1';
 
 const CLAIMS_KEY = 'chennai-pixel-city-claims-v1';
 const RESERVATIONS_KEY = 'chennai-pixel-city-founding-v1';
 const $ = (id) => document.getElementById(id);
+const coTerm = $('co-term');
 
 const state = {
   name: '',
@@ -18,6 +20,7 @@ const state = {
   color: '#0e7490',
   tier: 'mega',
   zone: 'marina',
+  term: TERM_MONTHS,
   slotId: null,
   lastReservation: null,
 };
@@ -155,14 +158,17 @@ PRICING.forEach((tier) => {
   const card = document.createElement('article');
   card.className = `price-card${tier.popular ? ' popular' : ''}`;
   card.style.setProperty('--tier', tier.color);
+  const base = priceFor(tier, TERM_MONTHS);
+  const trial = priceFor(tier, 1);
+  const half = priceFor(tier, 6);
   card.innerHTML = `
     ${tier.popular ? '<span class="sticker">Popular</span>' : ''}
     <div class="price-top">
       <span class="price-name">${tier.label}</span>
       <span class="price-size">${tier.size} size</span>
     </div>
-    <div class="price-amount">${formatINR(tier.founding)}<small> / yr</small></div>
-    <div class="price-public">Public <s>${formatINR(tier.public)}</s> · 50% off</div>
+    <div class="price-amount">${formatINR(base)}<small> / 3 months</small></div>
+    <div class="price-public">1-month trial ${formatINR(trial)} · 6 months ${formatINR(half)}</div>
     <div class="price-slots">${tier.slots} of 50 boards</div>
     <p class="price-blurb">${tier.blurb}</p>
     <ul class="price-features">
@@ -231,7 +237,12 @@ if (coZoneEl) coZoneEl.innerHTML = ZONES.map((z) => `<option value="${z.id}">${z
 const HERO_TIERS = PRICING;
 for (const select of [$('pv-tier'), $('co-tier')].filter(Boolean)) {
   select.innerHTML = HERO_TIERS.map((t) => (
-    `<option value="${t.id}"${t.id === state.tier ? ' selected' : ''}>${t.label} — ${formatINR(t.founding)}</option>`
+    `<option value="${t.id}"${t.id === state.tier ? ' selected' : ''}>${t.label} — ${formatINR(priceFor(t, TERM_MONTHS))} / 3 months</option>`
+  )).join('');
+}
+if (coTerm) {
+  coTerm.innerHTML = TERM_OPTIONS.map((t) => (
+    `<option value="${t.months}"${t.months === TERM_MONTHS ? ' selected' : ''}>${t.label}</option>`
   )).join('');
 }
 
@@ -396,8 +407,10 @@ function openCheckout(prefill = {}) {
   const nextZone = prefill.zone || (fallback ? fallback.zoneId : state.zone) || 'marina';
   state.tier = nextTier;
   state.zone = nextZone;
+  state.term = prefill.term || state.term || TERM_MONTHS;
   coTier.value = nextTier;
   coZone.value = nextZone;
+  if (coTerm) coTerm.value = String(state.term);
   coName.value = prefill.name || state.name || '';
   coTagline.value = prefill.tagline || state.tagline || '';
   coColor.value = prefill.color || state.color || '#0e7490';
@@ -432,21 +445,24 @@ function checkoutAd() {
 
 function checkoutTotals() {
   const tier = PRICING_BY_ID[coTier.value] || PRICING_BY_ID.mega;
-  const gst = Math.round(tier.founding * 0.18);
-  return { tier, gst, total: tier.founding + gst };
+  const term = Number(state.term || TERM_MONTHS);
+  const price = priceFor(tier, term);
+  const gst = Math.round(price * 0.18);
+  return { tier, term, price, gst, total: price + gst };
 }
 
 function drawCheckout() {
-  const { tier } = checkoutTotals();
+  const { tier, price } = checkoutTotals();
+  const termLabel = (TERM_OPTIONS.find((t) => t.months === state.term) || {}).label || `${state.term} months`;
   const meta = {
     zoneName: zoneName(coZone.value),
-    tierLabel: tier.label,
+    tierLabel: `${tier.label} · ${termLabel}`,
     tierColor: tier.color,
-    price: tier.founding,
+    price,
   };
   checkoutCtx.clearRect(0, 0, checkoutCanvas.width, checkoutCanvas.height);
   drawSponsorAd(checkoutCtx, checkoutCanvas.width, checkoutCanvas.height, checkoutAd(), meta);
-  $('co-price').textContent = formatINR(tier.founding);
+  $('co-price').textContent = formatINR(price);
   $('co-gst').textContent = formatINR(checkoutTotals().gst);
   $('co-total').textContent = formatINR(checkoutTotals().total);
   $('co-submit').textContent = `Reserve · ${formatINR(checkoutTotals().total)}`;
@@ -467,6 +483,13 @@ coTier.addEventListener('change', () => {
   refreshCheckoutSlots();
   drawCheckout();
 });
+if (coTerm) {
+  coTerm.addEventListener('change', () => {
+    state.term = Number(coTerm.value) || TERM_MONTHS;
+    drawCheckout();
+    track('select_term', { term: state.term });
+  });
+}
 coSlot.addEventListener('change', updatePlacement);
 
 $('checkout-close').addEventListener('click', closeCheckout);
@@ -485,7 +508,7 @@ checkoutForm.addEventListener('submit', (e) => {
     coEmail.focus();
     return;
   }
-  const { tier, gst, total } = checkoutTotals();
+  const { tier, price, gst, total, term } = checkoutTotals();
   const slot = selectedCheckoutSlot();
   const zone = ZONE_BY_ID[coZone.value] || ZONE_BY_ID.marina;
   const placement = {
@@ -500,12 +523,12 @@ checkoutForm.addEventListener('submit', (e) => {
   const index = Math.min(FOUNDING_CAP, FOUNDING_SEED + getCityClaims() + list.length + 1);
   const startsAt = new Date();
   const endsAt = new Date(startsAt);
-  endsAt.setMonth(endsAt.getMonth() + TERM_MONTHS);
+  endsAt.setMonth(endsAt.getMonth() + term);
   const reservation = {
     id: `founding-${Date.now()}`,
     index,
     tier: tier.id,
-    tierLabel: tier.label,
+    tierLabel: `${tier.label} · ${term} months`,
     placement,
     name: coName.value.trim(),
     tagline: coTagline.value.trim(),
@@ -513,10 +536,10 @@ checkoutForm.addEventListener('submit', (e) => {
     url: coUrl.value.trim(),
     email: coEmail.value.trim(),
     phone: coPhone.value.trim(),
-    price: tier.founding,
+    price,
     gst,
     total,
-    termMonths: TERM_MONTHS,
+    termMonths: term,
     startsAt: startsAt.toISOString(),
     endsAt: endsAt.toISOString(),
     createdAt: new Date().toISOString(),
@@ -525,6 +548,34 @@ checkoutForm.addEventListener('submit', (e) => {
   };
   list.push(reservation);
   saveReservations(list);
+  const emailPayload = {
+    userId: null,
+    slotId: placement.slotId,
+    tier: tier.id,
+    tierLabel: tier.label,
+    zoneId: zone.id,
+    zoneName: zone.name,
+    placement: placement.boardLine,
+    brandName: reservation.name,
+    tagline: reservation.tagline,
+    website: reservation.url,
+    email: reservation.email,
+    phone: reservation.phone,
+    color: reservation.color,
+    amount: reservation.price,
+    gst: reservation.gst,
+    total: reservation.total,
+    termMonths: reservation.termMonths,
+    startsAt: reservation.startsAt,
+    endsAt: reservation.endsAt,
+    source: 'landing',
+  };
+  saveBillboardReservation(emailPayload).catch(() => {});
+  const emailHref = emailReserveLink(emailPayload);
+  const successEmail = $('success-email-link');
+  if (successEmail) successEmail.href = emailHref;
+  const checkoutEmail = $('co-email-link');
+  if (checkoutEmail) checkoutEmail.href = emailHref;
   state.lastReservation = reservation;
   state.name = reservation.name;
   state.tagline = reservation.tagline;
@@ -549,7 +600,7 @@ checkoutForm.addEventListener('submit', (e) => {
   if (termEl) {
     const start = startsAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
     const end = endsAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-    termEl.textContent = `${TERM_MONTHS}-month term · ${start} to ${end}`;
+    termEl.textContent = `${reservation.termMonths}-month term · ${start} to ${end}`;
   }
   const cityLink = $('success-city');
   if (cityLink) cityLink.href = `./city.html?zone=${zone.id}&utm_source=landing&utm_medium=success`;

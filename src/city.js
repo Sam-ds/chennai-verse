@@ -3,12 +3,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   PALETTE, shoreX, sandWidth, ROADS, RIVER, RIVER_WIDTH,
   DISTRICTS, STYLE_CONFIG, LANDMARKS, METRO, WINDOW_LIMIT,
-} from './config.js?v=8';
+} from './config.js?v=9';
 import { SLOTS } from './ads.js?v=8';
 import {
   mulberry32, rand, randInt, pick, clamp, shade, polylineDist, sampleAlong,
 } from './utils.js';
-import { makeGroundTexture, makeGlassTexture } from './textures.js?v=4';
+import { makeGroundTexture, makeGlassTexture } from './textures.js?v=7';
 
 // ---------------------------------------------------------------------------
 // geometry helpers
@@ -174,8 +174,21 @@ export function buildCity(scene) {
   landShape.closePath();
   const landGeo = new THREE.ShapeGeometry(landShape);
   landGeo.rotateX(-Math.PI / 2);
+  landGeo.computeBoundingBox();
+  {
+    const pos = landGeo.attributes.position;
+    const uv = landGeo.attributes.uv;
+    const bb = landGeo.boundingBox;
+    const w = Math.max(1, bb.max.x - bb.min.x);
+    const d = Math.max(1, bb.max.z - bb.min.z);
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (pos.getX(i) - bb.min.x) / w, (pos.getZ(i) - bb.min.z) / d);
+    }
+    uv.needsUpdate = true;
+  }
   const groundTex = makeGroundTexture();
-  groundTex.repeat.set(1 / 70, 1 / 70);
+  groundTex.repeat.set(1, 1);
+  groundTex.wrapS = groundTex.wrapT = THREE.ClampToEdgeWrapping;
   const landMat = new THREE.MeshStandardMaterial({
     color: '#eff1e6',
     map: groundTex,

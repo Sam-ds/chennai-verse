@@ -27,10 +27,10 @@ export const PALETTE = {
 };
 
 export const TIERS = {
-  mega: { id: 'mega', label: 'Mega', color: '#f4a63b', price: 39999, founding: 19999 },
-  premium: { id: 'premium', label: 'Premium', color: '#e4572e', price: 14999, founding: 7999 },
-  standard: { id: 'standard', label: 'Standard', color: '#2a9d8f', price: 5999, founding: 2999 },
-  starter: { id: 'starter', label: 'Starter', color: '#6c8ebf', price: 1999, founding: 999 },
+  mega: { id: 'mega', label: 'Mega', color: '#f4a63b', price: 15999, founding: 7999, terms: { 1: 2999, 3: 7999, 6: 14999 } },
+  premium: { id: 'premium', label: 'Premium', color: '#e4572e', price: 7999, founding: 3999, terms: { 1: 1499, 3: 3999, 6: 6999 } },
+  standard: { id: 'standard', label: 'Standard', color: '#2a9d8f', price: 2999, founding: 1499, terms: { 1: 599, 3: 1499, 6: 2699 } },
+  starter: { id: 'starter', label: 'Starter', color: '#6c8ebf', price: 1199, founding: 599, terms: { 1: 249, 3: 599, 6: 1099 } },
 };
 
 export const OVERVIEW_CAMERA = {

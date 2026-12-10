@@ -152,7 +152,7 @@ export function makeGlowTexture() {
 }
 
 export function makeGroundTexture() {
-  const S = 512;
+  const S = 1024;
   const canvas = document.createElement('canvas');
   canvas.width = S;
   canvas.height = S;
@@ -160,43 +160,86 @@ export function makeGroundTexture() {
   ctx.fillStyle = '#c2c9ad';
   ctx.fillRect(0, 0, S, S);
   // broad, soft patches of grass and dry earth so the city floor reads as
-  // ground rather than a flat white sheet.
-  for (let i = 0; i < 16; i++) {
+  // ground rather than a flat white sheet. Patches near an edge are repeated
+  // on the opposite edge so the texture tiles without visible square seams.
+  function wrapped(x, y, r) {
+    const xs = [x];
+    if (x < r) xs.push(x + S);
+    if (x > S - r) xs.push(x - S);
+    const ys = [y];
+    if (y < r) ys.push(y + S);
+    if (y > S - r) ys.push(y - S);
+    const out = [];
+    for (const xx of xs) for (const yy of ys) out.push([xx, yy]);
+    return out;
+  }
+  for (let i = 0; i < 40; i++) {
     const x = Math.random() * S;
     const y = Math.random() * S;
-    const r = 46 + Math.random() * 120;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    const green = Math.random() > 0.42;
-    g.addColorStop(0, green ? 'rgba(104,128,82,0.2)' : 'rgba(150,136,108,0.16)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    const r = 80 + Math.random() * 300;
+    const green = Math.random() > 0.4;
+    for (const [xx, yy] of wrapped(x, y, r)) {
+      const g = ctx.createRadialGradient(xx, yy, 0, xx, yy, r);
+      g.addColorStop(0, green ? 'rgba(92,120,72,0.2)' : 'rgba(150,136,108,0.15)');
+      g.addColorStop(0.6, green ? 'rgba(108,134,86,0.08)' : 'rgba(166,150,120,0.06)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(xx - r, yy - r, r * 2, r * 2);
+    }
+  }
+  // irregular dry-earth patches
+  for (let i = 0; i < 44; i++) {
+    const x = Math.random() * S;
+    const y = Math.random() * S;
+    const rx = 24 + Math.random() * 76;
+    const sx = 1.4 + Math.random() * 2.4;
+    const sy = 0.55 + Math.random() * 1.1;
+    const alpha = 0.03 + Math.random() * 0.05;
+    for (const [xx, yy] of wrapped(x, y, rx * 2.4)) {
+      ctx.save();
+      ctx.translate(xx, yy);
+      ctx.scale(sx, sy);
+      ctx.fillStyle = `rgba(150,136,108,${alpha})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
   // fine speckle
-  for (let i = 0; i < 3200; i++) {
+  for (let i = 0; i < 5200; i++) {
     const x = Math.random() * S;
     const y = Math.random() * S;
-    const a = Math.random() * 0.1;
-    ctx.fillStyle = Math.random() > 0.4 ? `rgba(76,100,60,${a})` : `rgba(232,226,205,${a})`;
-    ctx.fillRect(x, y, 1.6, 1.6);
+    const a = Math.random() * 0.09;
+    const color = Math.random() > 0.4 ? `rgba(76,100,60,${a})` : `rgba(232,226,205,${a})`;
+    const rad = 0.8 + Math.random() * 1.2;
+    for (const [xx, yy] of wrapped(x, y, rad)) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(xx, yy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
-  // faint paving grid
-  ctx.strokeStyle = 'rgba(84,100,72,0.07)';
-  ctx.lineWidth = 1;
-  for (let i = 0; i <= S; i += 64) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, S);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, i);
-    ctx.lineTo(S, i);
-    ctx.stroke();
+  // tiny grass strokes keep the surface organic instead of tiled
+  for (let i = 0; i < 2200; i++) {
+    const x = Math.random() * S;
+    const y = Math.random() * S;
+    const a = Math.random() * Math.PI * 2;
+    const len = 4 + Math.random() * 9;
+    const stroke = `rgba(72,98,58,${0.04 + Math.random() * 0.08})`;
+    for (const [xx, yy] of wrapped(x, y, len)) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(xx, yy);
+      ctx.lineTo(xx + Math.cos(a) * len, yy + Math.sin(a) * len);
+      ctx.stroke();
+    }
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(26, 26);
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.repeat.set(1, 1);
   texture.anisotropy = 8;
   return texture;
 }

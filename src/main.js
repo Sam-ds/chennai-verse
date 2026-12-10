@@ -8,7 +8,7 @@ import { buildCity } from './city.js?v=24';
 import { buildLandmarks } from './landmarks.js?v=39';
 import { buildBillboards } from './billboards.js?v=13';
 import { buildTraffic } from './traffic.js?v=9';
-import { buildOuter } from './outer.js?v=6';
+import { buildOuter } from './outer.js?v=10';
 import { createUI } from './ui.js?v=13';
 import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=16';
 import { buildPinLayer } from './pinLayer.js?v=16';
@@ -1413,15 +1413,45 @@ if (concertDock) concertDock.addEventListener('click', () => viewConcert());
 const concertLiveEl = document.getElementById('concert-live');
 const concertScreenEl = document.getElementById('concert-screen');
 const concertSoundEl = document.getElementById('concert-sound');
-const CONCERT_VIDEO = 'c68_7rF0SyM';
-const CONCERT_FRAME = (autoplay) =>
-  `https://www.youtube-nocookie.com/embed/${CONCERT_VIDEO}?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3${autoplay ? '&autoplay=1&mute=1' : ''}`;
+// When a visitor asks us to post a video, put its URL here. It then becomes the
+// public default on the stage; visitors with their own preview link keep theirs.
+const STAGE_DEFAULT = '';
+const STAGE_STORE = 'chennai-stage-preview';
+const STAGE_CAMERA = [[-300, 13, 590], [-300, 9, 638]];
 let concertActive = false;
-let concertLoaded = false;
 let concertPrevControls = true;
 let concertPlayer = null;
 let concertMuted = true;
 let ytApiPromise = null;
+
+function readStoredPreview() {
+  try {
+    const raw = localStorage.getItem(STAGE_STORE) || '';
+    return raw.slice(0, 500);
+  } catch (e) {
+    return '';
+  }
+}
+
+let stagePreview = readStoredPreview();
+
+function parseStageUrl(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return null;
+  let url;
+  try {
+    url = new URL(text);
+  } catch (e) {
+    return null;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  const yt = text.match(
+    /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i,
+  );
+  if (yt) return { kind: 'yt', id: yt[1] };
+  if (/\.(mp4|webm|ogv|ogg|m4v)$/i.test(url.pathname)) return { kind: 'video', url: url.href };
+  return { kind: 'embed', url: url.href };
+}
 
 function loadYouTubeApi() {
   if (window.YT && window.YT.Player) return Promise.resolve();
@@ -1445,48 +1475,95 @@ function setConcertMuted(muted) {
       else concertPlayer.unMute();
     } catch (e) { /* player not ready */ }
   }
+  const video = concertScreenEl && concertScreenEl.querySelector('video');
+  if (video) video.muted = muted;
   if (concertSoundEl) {
     concertSoundEl.textContent = muted ? 'Sound on' : 'Sound off';
     concertSoundEl.setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off');
   }
 }
 
-function mountConcertVideo() {
-  if (!concertScreenEl || concertLoaded) return;
-  concertLoaded = true;
-  concertScreenEl.innerHTML = '<div id="concert-player"></div>';
-  loadYouTubeApi()
-    .then(() => {
-      if (!concertActive) {
-        concertLoaded = false;
-        if (concertScreenEl) concertScreenEl.innerHTML = '';
-        return;
-      }
-      concertPlayer = new window.YT.Player('concert-player', {
-        videoId: CONCERT_VIDEO,
-        playerVars: {
-          autoplay: 1, mute: 1, playsinline: 1, rel: 0,
-          modestbranding: 1, iv_load_policy: 3,
-        },
-        events: {
-          onReady: (e) => {
-            e.target.mute();
-            e.target.playVideo();
-            setConcertMuted(true);
-            // The click that opened the auditorium counts as a gesture on most browsers.
-            setTimeout(() => { if (concertActive) setConcertMuted(false); }, 1400);
+function clearStageMedia() {
+  if (concertPlayer) {
+    try { concertPlayer.destroy(); } catch (e) { /* already gone */ }
+    concertPlayer = null;
+  }
+  if (concertScreenEl) concertScreenEl.innerHTML = '';
+}
+
+function mountStageMedia() {
+  if (!concertScreenEl) return;
+  clearStageMedia();
+  const source = stagePreview || STAGE_DEFAULT;
+  const parsed = parseStageUrl(source);
+  if (!parsed || !concertActive) {
+    if (concertSoundEl) concertSoundEl.hidden = true;
+    return;
+  }
+  if (concertSoundEl) concertSoundEl.hidden = parsed.kind === 'embed';
+  if (parsed.kind === 'yt') {
+    const host = document.createElement('div');
+    host.id = 'concert-player';
+    concertScreenEl.append(host);
+    const wanted = stagePreview || STAGE_DEFAULT;
+    loadYouTubeApi()
+      .then(() => {
+        if (!concertActive || (stagePreview || STAGE_DEFAULT) !== wanted) return;
+        concertPlayer = new window.YT.Player('concert-player', {
+          videoId: parsed.id,
+          playerVars: {
+            autoplay: 1, mute: 1, playsinline: 1, rel: 0,
+            modestbranding: 1, iv_load_policy: 3,
           },
-          onStateChange: (e) => {
-            if (e.data === 1 && concertMuted) setConcertMuted(false);
+          events: {
+            onReady: (e) => {
+              e.target.mute();
+              e.target.playVideo();
+              setConcertMuted(true);
+              setTimeout(() => { if (concertActive) setConcertMuted(false); }, 1400);
+            },
+            onStateChange: (e) => {
+              if (e.data === 1 && concertMuted) setConcertMuted(false);
+            },
           },
-        },
+        });
+      })
+      .catch(() => {
+        if (!concertScreenEl) return;
+        const frame = document.createElement('iframe');
+        frame.src = `https://www.youtube-nocookie.com/embed/${parsed.id}?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3`;
+        frame.title = 'Stage preview';
+        frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        frame.referrerPolicy = 'strict-origin-when-cross-origin';
+        frame.allowFullscreen = true;
+        concertScreenEl.append(frame);
       });
-    })
-    .catch(() => {
-      if (concertScreenEl) {
-        concertScreenEl.innerHTML = `<iframe src="${CONCERT_FRAME(true)}" title="Open Auditorium — Semmozhiyaana Thamizh Mozhiyaam" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
-      }
-    });
+    return;
+  }
+  if (parsed.kind === 'video') {
+    const video = document.createElement('video');
+    video.src = parsed.url;
+    video.controls = true;
+    video.autoplay = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    concertScreenEl.append(video);
+    setConcertMuted(true);
+    video.addEventListener('canplay', () => {
+      video.muted = false;
+      video.play().catch(() => {});
+      setConcertMuted(false);
+    }, { once: true });
+    return;
+  }
+  const frame = document.createElement('iframe');
+  frame.src = parsed.url;
+  frame.title = 'Stage preview';
+  frame.allow = 'autoplay; encrypted-media; picture-in-picture';
+  frame.referrerPolicy = 'strict-origin-when-cross-origin';
+  frame.allowFullscreen = true;
+  concertScreenEl.append(frame);
 }
 
 function viewConcert() {
@@ -1501,11 +1578,12 @@ function enterConcert() {
   ui.setActiveZone('overview');
   controls.enabled = false;
   controls.autoRotate = false;
-  flyTo([-300, 10.5, 684], [-300, 10.5, 638], 1.1);
+  flyTo(STAGE_CAMERA[0], STAGE_CAMERA[1], 1.1);
   if (concertLiveEl) concertLiveEl.hidden = false;
   setConcertMuted(true);
-  mountConcertVideo();
+  mountStageMedia();
   updateConcertOverlay();
+  if (!stagePreview && !STAGE_DEFAULT) setTimeout(openStagePanel, 900);
   track('concert_open');
 }
 
@@ -1514,12 +1592,8 @@ function exitConcert() {
   concertActive = false;
   controls.enabled = concertPrevControls;
   if (concertLiveEl) concertLiveEl.hidden = true;
-  if (concertPlayer) {
-    try { concertPlayer.destroy(); } catch (e) { /* already gone */ }
-    concertPlayer = null;
-  }
-  if (concertScreenEl) concertScreenEl.innerHTML = '';
-  concertLoaded = false;
+  clearStageMedia();
+  closeStagePanel();
   track('concert_close');
 }
 
@@ -1565,8 +1639,94 @@ function updateConcertOverlay() {
 const concertExit = document.getElementById('concert-exit');
 if (concertExit) concertExit.addEventListener('click', exitConcert);
 if (concertSoundEl) concertSoundEl.addEventListener('click', () => setConcertMuted(!concertMuted));
+
+const stageModal = document.getElementById('stage-modal');
+const stageUrlEl = document.getElementById('stage-url');
+const stageStatusEl = document.getElementById('stage-status');
+
+function openStagePanel() {
+  if (!concertActive) enterConcert();
+  if (!stageModal) return;
+  if (stageUrlEl) stageUrlEl.value = stagePreview || STAGE_DEFAULT || '';
+  if (stageStatusEl) {
+    stageStatusEl.textContent = stagePreview
+      ? 'Your preview is saved in this browser only.'
+      : 'Nothing is playing yet. Paste a link to try it on the stage.';
+  }
+  stageModal.hidden = false;
+  setTimeout(() => { if (stageUrlEl) stageUrlEl.focus(); }, 60);
+  track('stage_panel');
+}
+
+function closeStagePanel() {
+  if (stageModal) stageModal.hidden = true;
+}
+
+function applyStagePreview() {
+  const raw = stageUrlEl ? stageUrlEl.value.trim() : '';
+  if (!raw) {
+    if (stageStatusEl) stageStatusEl.textContent = 'Paste a link first.';
+    return;
+  }
+  const parsed = parseStageUrl(raw);
+  if (!parsed) {
+    if (stageStatusEl) {
+      stageStatusEl.textContent = 'That link did not work. Use a YouTube URL or a direct .mp4 / .webm link.';
+    }
+    return;
+  }
+  stagePreview = parsed.kind === 'yt' ? `https://www.youtube.com/watch?v=${parsed.id}` : parsed.url;
+  try { localStorage.setItem(STAGE_STORE, stagePreview); } catch (e) { /* private mode */ }
+  if (!concertActive) enterConcert();
+  mountStageMedia();
+  if (stageStatusEl) {
+    stageStatusEl.textContent = 'Playing on the stage screen. Preview only — email us to have it posted.';
+  }
+  setTimeout(closeStagePanel, 900);
+  track('stage_preview');
+}
+
+function clearStagePreview() {
+  stagePreview = '';
+  try { localStorage.removeItem(STAGE_STORE); } catch (e) { /* private mode */ }
+  if (concertActive) {
+    clearStageMedia();
+    if (concertSoundEl) concertSoundEl.hidden = true;
+  }
+  if (stageUrlEl) stageUrlEl.value = '';
+  if (stageStatusEl) stageStatusEl.textContent = 'Preview cleared.';
+  track('stage_preview_clear');
+}
+
+const stagePlayBtn = document.getElementById('stage-play');
+if (stagePlayBtn) stagePlayBtn.addEventListener('click', applyStagePreview);
+const stageClearBtn = document.getElementById('stage-clear');
+if (stageClearBtn) stageClearBtn.addEventListener('click', clearStagePreview);
+const stageCloseBtn = document.getElementById('stage-close');
+if (stageCloseBtn) stageCloseBtn.addEventListener('click', closeStagePanel);
+const concertPickBtn = document.getElementById('concert-pick');
+if (concertPickBtn) concertPickBtn.addEventListener('click', openStagePanel);
+if (stageModal) {
+  stageModal.addEventListener('click', (e) => {
+    if (e.target === stageModal) closeStagePanel();
+  });
+}
+if (stageUrlEl) {
+  stageUrlEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      applyStagePreview();
+    }
+  });
+}
+
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && concertActive) exitConcert();
+  if (e.key !== 'Escape') return;
+  if (stageModal && !stageModal.hidden) {
+    closeStagePanel();
+    return;
+  }
+  if (concertActive) exitConcert();
 });
 
 // ---------------------------------------------------------------------------

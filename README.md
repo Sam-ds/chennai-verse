@@ -92,11 +92,11 @@ This is a static site — no build step.
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 3. `.github/workflows/pages.yml` publishes the repo root on every push.
 
-Site URL: `https://sam-ds.github.io/chennai-verse/`
+Site URL: `https://www.chennaiverse.in/`
 
 Add it to **Supabase → Authentication → URL Configuration**:
-- **Site URL**: `https://sam-ds.github.io/chennai-verse/`
-- **Redirect URLs**: `https://sam-ds.github.io/chennai-verse/**` (keep `http://127.0.0.1:5173/**` for local).
+- **Site URL**: `https://www.chennaiverse.in/`
+- **Redirect URLs**: `https://www.chennaiverse.in/**` (keep `http://127.0.0.1:5173/**` for local).
 
 ## Supabase
 

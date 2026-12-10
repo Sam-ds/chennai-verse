@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { shoreX } from './config.js?v=9';
-import { makeSignTexture } from './textures.js?v=8';
+import { makeSignTexture } from './textures.js?v=10';
 
 // ---------------------------------------------------------------------------
 // Outer Chennai — forest ring, airport, parking, supermarket, virtual bazaar.
@@ -418,19 +418,20 @@ function buildAuditorium(parent) {
   addBox(g, 46, 1.2, 16, ax, 0.6, az + 20, '#5b3f2a');
   addBox(g, 46, 0.2, 16, ax, 1.3, az + 20, '#7a5233');
 
-  // back wall + stage screen
+  // back wall + stage screen (the screen faces the seats)
   addBox(g, 47, 20, 1.2, ax, 10, az + 28, '#171b20');
-  addBox(g, 38, 16, 0.7, ax, 9.5, az + 28.35, '#0b0f14');
+  addBox(g, 38, 16, 0.7, ax, 9.5, az + 27.05, '#0b0f14');
   const screenW = 34;
   const screenH = 13.5;
   const stageScreen = new THREE.Mesh(
     new THREE.PlaneGeometry(screenW, screenH),
     new THREE.MeshBasicMaterial({ color: '#05070a', toneMapped: false }),
   );
-  stageScreen.position.set(ax, 9.5, az + 28.8);
+  stageScreen.position.set(ax, 9.5, az + 26.6);
+  stageScreen.rotation.y = Math.PI;
   g.add(stageScreen);
-  addSign(g, 'OPEN AUDITORIUM', 28, 2.6, ax, 18.3, az + 28.8, {
-    bg: '#111a20', fg: '#f4d06f', width: 1024, height: 120, border: false,
+  const stageSign = addSign(g, 'OPEN AUDITORIUM', 28, 2.6, ax, 18.3, az + 26.55, {
+    bg: '#111a20', fg: '#f4d06f', width: 1024, height: 120, border: false, rotY: Math.PI,
   });
   for (const dx of [-21, 21]) {
     addBox(g, 3.2, 16, 1, ax + dx, 8, az + 27.4, '#5a1d2a');
@@ -544,7 +545,7 @@ function buildAuditorium(parent) {
       color: colorHex, emissive: new THREE.Color(colorHex), emissiveIntensity: 0.2, roughness: 0.35,
     });
     const strip = new THREE.Mesh(new THREE.BoxGeometry(0.4, 11, 0.4), m);
-    strip.position.set(ax + dx, 6.5, az + 27.2);
+    strip.position.set(ax + dx, 6.5, az + 26.3);
     g.add(strip);
     ledStrips.push(m);
   }
@@ -553,7 +554,7 @@ function buildAuditorium(parent) {
     blending: THREE.AdditiveBlending,
   });
   const screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(screenW + 8, screenH + 6), screenGlowMat);
-  screenGlow.position.set(ax, 9.5, az + 28.55);
+  screenGlow.position.set(ax, 9.5, az + 26.45);
   g.add(screenGlow);
 
   let night = 0;

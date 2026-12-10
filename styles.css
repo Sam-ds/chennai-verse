@@ -2374,13 +2374,13 @@ body.pin-placing .pin-cta {
     #08101d;
 }
 .loader-inner {
-  width: min(320px, calc(100vw - 42px));
-  padding: 28px 24px 24px;
-  border: 1px solid rgba(246, 239, 224, 0.13);
-  border-radius: 24px;
-  background: linear-gradient(160deg, rgba(20, 34, 52, 0.82), rgba(7, 14, 25, 0.9));
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.48), inset 0 1px rgba(255,255,255,.06);
-  backdrop-filter: blur(18px);
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 .loader-logo { width: 72px; height: 72px; margin-bottom: 18px; }
 .loader-logo svg { width: 72px; height: 72px; }
@@ -3212,3 +3212,23 @@ body.walking .pin-hint { display: none; }
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+/* auditorium preview panel */
+.stage-card { width: min(560px, 100%); }
+.stage-label { display: block; margin: 16px 0 6px; font-size: 9px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.stage-input {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.stage-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(244, 166, 59, 0.18); }
+.stage-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.stage-actions .btn { flex: 1 1 160px; }
+.stage-note { margin: 14px 0 0; font-size: 10.5px; line-height: 1.6; color: var(--muted); }
+.stage-note a { color: var(--accent); }
+.concert-screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }

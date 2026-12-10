@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeGlowTexture } from './textures.js?v=8';
+import { makeGlowTexture } from './textures.js?v=10';
 import { pinColor } from './pins.js?v=16';
 
 /**

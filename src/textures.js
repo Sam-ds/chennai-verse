@@ -55,7 +55,16 @@ export function makeSignTexture(text, opts = {}) {
   ctx.textBaseline = 'middle';
   const size = fitFont(ctx, text, W - 80, H * 0.5, 22, '700');
   ctx.font = `${size}px ${FONT_STACK}`;
-  ctx.fillText(text, W / 2, H / 2 + 2);
+  if (opts.mirror) {
+    // Signs rotated to face the other way read correctly from that side.
+    ctx.save();
+    ctx.translate(W, 0);
+    ctx.scale(-1, 1);
+    ctx.fillText(text, W / 2, H / 2 + 2);
+    ctx.restore();
+  } else {
+    ctx.fillText(text, W / 2, H / 2 + 2);
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;

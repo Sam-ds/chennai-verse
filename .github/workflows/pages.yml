@@ -37,6 +37,11 @@ jobs:
         with:
           path: dist
 
+      # GitHub's artifact metadata can lag a few seconds behind the upload;
+      # give it a moment so deploy-pages can always find the github-pages artifact.
+      - name: Wait for artifact metadata
+        run: sleep 10
+
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

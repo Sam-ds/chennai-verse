@@ -2396,3 +2396,14 @@ body {
   color: var(--muted);
   margin-left: 2px;
 }
+
+.faq-group {
+  margin: 18px 0 0;
+  padding: 6px 0 10px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--marigold);
+}
+.faq-group:first-child { margin-top: 0; }

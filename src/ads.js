@@ -315,7 +315,7 @@ export const SLOTS = [
     desc: 'Low board facing the promenade — perfect for food and film.',
   }),
   slot({
-    id: 'besant-04', zone: 'besant', tier: 'starter', size: [10, 5],
+    id: 'besant-04', zone: 'besant', tier: 'starter', size: [8, 4],
     x: 150, z: 262, type: 'pole', y: 10, rotY: 0.75, advertiser: null,
     desc: 'Starter board at the Adyar–Besant junction.',
   }),

@@ -1,5 +1,5 @@
 import { ZONES, ZONE_BY_ID } from './config.js?v=9';
-import { SLOTS } from './ads.js?v=9';
+import { SLOTS } from './ads.js?v=10';
 import { SEED_PINS, loadPins, templateFor, timeAgo } from './pins.js?v=14';
 import { getAccount } from './account.js?v=7';
 import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS, TERM_OPTIONS, priceFor } from './pricing.js?v=4';

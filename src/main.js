@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
-  THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, ROADS, shoreX,
+  THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, ROADS, shoreX, sandWidth,
 } from './config.js?v=9';
 import { SLOTS, SLOT_BY_ID } from './ads.js?v=10';
 import { buildCity } from './city.js?v=20';
@@ -716,6 +716,15 @@ function safeWalkSpot(x, z) {
   return spot;
 }
 
+const MARINA_WALK_START = (() => {
+  // Pavement on the land side of Kamarajar Salai (the Marina beach road).
+  const z = 36;
+  const roadX = shoreX(z) - sandWidth(z) - 15;
+  const spot = safeWalkSpot(roadX - 13, z);
+  return { x: spot.x, z: spot.z, yaw: -Math.PI / 2, pitch: 0 };
+})();
+let walkEnteredThisPage = false;
+
 function nearestRoadInfo(x, z) {
   let best = Infinity;
   let road = null;
@@ -788,22 +797,6 @@ if (compassAlign) {
   });
 }
 
-function loadWalkState() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(WALK_KEY) || 'null');
-    if (!saved || !Number.isFinite(saved.x) || !Number.isFinite(saved.z)) return null;
-    const spot = clampWalkSpot(saved.x, saved.z);
-    return {
-      x: spot.x,
-      z: spot.z,
-      yaw: Number.isFinite(saved.yaw) ? saved.yaw : 0,
-      pitch: Number.isFinite(saved.pitch) ? clamp(saved.pitch, -1.15, 1.15) : 0,
-    };
-  } catch (e) {
-    return null;
-  }
-}
-
 function saveWalkState(x, z, yaw, pitch) {
   try {
     localStorage.setItem(WALK_KEY, JSON.stringify({ x, z, yaw, pitch, savedAt: Date.now() }));
@@ -840,17 +833,20 @@ function enterWalk() {
     rotateOn,
   };
   zoomTarget = null;
-  const savedWalk = loadWalkState();
-  let resumedWalk = false;
-  if (savedWalk) {
-    const safe = safeWalkSpot(savedWalk.x, savedWalk.z);
-    walk.pos.set(safe.x, 0, safe.z);
-    walk.yaw = savedWalk.yaw;
-    walk.pitch = savedWalk.pitch;
-    resumedWalk = true;
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  // First walk in a fresh Marina visit always starts on the beach road; after
+  // that, walking starts from wherever the viewer already is in the city.
+  const firstOnPage = !walkEnteredThisPage;
+  walkEnteredThisPage = true;
+  const startAtMarina = firstOnPage
+    && activeView === 'marina'
+    && (!requested || requested === 'marina');
+  if (startAtMarina) {
+    walk.pos.set(MARINA_WALK_START.x, 0, MARINA_WALK_START.z);
+    walk.yaw = MARINA_WALK_START.yaw;
+    walk.pitch = MARINA_WALK_START.pitch;
   } else {
-    const dir = new THREE.Vector3();
-    camera.getWorldDirection(dir);
     walk.yaw = Math.atan2(-dir.x, -dir.z);
     walk.pitch = Math.asin(clamp(dir.y, -1, 1));
     const spot = safeWalkSpot(controls.target.x, controls.target.z);
@@ -887,10 +883,10 @@ function enterWalk() {
   setWalkButton(true);
   updateWalkCamera();
   updateWalkCompass();
-  track('walk_start', { x: Math.round(spot.x), z: Math.round(spot.z), resumed: resumedWalk });
-  if (ui) ui.toast(resumedWalk
-    ? 'Walk mode — resumed your last spot. Drag to look, WASD to move.'
-    : 'Walk mode — WASD or arrows to move, drag to look.');
+  track('walk_start', { x: Math.round(spot.x), z: Math.round(spot.z), resumed: !startAtMarina });
+  if (ui) ui.toast(startAtMarina
+    ? 'Walk mode — starting on the Marina beach road. WASD or arrows to move.'
+    : 'Walk mode — starting where you are. WASD or arrows to move, drag to look.');
 }
 
 function exitWalk() {

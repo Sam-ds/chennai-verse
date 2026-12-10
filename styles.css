@@ -3314,3 +3314,38 @@ body.walking .pin-hint { display: none; }
   backdrop-filter: blur(10px);
   font-size: 11px;
 }
+
+/* mobile zoom rail: + / - stacked on the right, clear of the crowded dock */
+.zoom-rail { display: none; }
+@media (max-width: 760px) {
+  .zoom-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: fixed;
+    right: 10px;
+    bottom: 104px;
+    z-index: 22;
+  }
+  .zoom-fab {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: rgba(8, 12, 10, 0.82);
+    color: var(--text);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  }
+  .zoom-fab:active { background: rgba(232, 163, 58, 0.22); color: var(--accent); }
+  #btn-zoom-in, #btn-zoom-out { display: none; }
+  #dock .dock-sep:first-of-type { display: none; }
+  body.walking .zoom-rail { display: none; }
+}

@@ -3170,9 +3170,14 @@ body.walking .pin-hint { display: none; }
   white-space: nowrap;
 }
 .concert-badge { color: #ff4f9a; font-size: 8px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-.concert-hud-title { color: var(--muted); font-size: 10px; }
+.concert-hud-title { color: var(--muted); font-size: 10px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .concert-hud-title a { color: var(--accent); }
-.concert-hud-link { color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.concert-hud-link { color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; flex: 0 0 auto; }
+.concert-badge { flex: 0 0 auto; }
+.concert-sound, .concert-exit { flex: 0 0 auto; }
+@media (max-width: 1000px) {
+  .concert-hud-title { display: none; }
+}
 .concert-exit {
   padding: 5px 10px;
   border: 1px solid var(--line);

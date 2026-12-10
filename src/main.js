@@ -10,9 +10,9 @@ import { buildBillboards } from './billboards.js?v=12';
 import { buildTraffic } from './traffic.js?v=9';
 import { buildOuter } from './outer.js?v=1';
 import { createUI } from './ui.js?v=10';
-import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=15';
-import { buildPinLayer } from './pinLayer.js?v=14';
-import { createPinUI } from './pinUI.js?v=12';
+import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=16';
+import { buildPinLayer } from './pinLayer.js?v=15';
+import { createPinUI } from './pinUI.js?v=13';
 import { createMyChennai } from './myChennai.js?v=6';
 import { createAuthUI } from './authUI.js?v=8';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=7';
@@ -21,6 +21,7 @@ import { makeVisitCard } from './visitCard.js?v=2';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
 import { TERM_MONTHS } from './pricing.js?v=4';
 import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=1';
+import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=1';
 import { track } from './analytics.js';
 import { mulberry32, clamp, lerp, easeInOutCubic, polylineDist } from './utils.js';
 
@@ -214,7 +215,7 @@ async function refreshPins(force = false) {
   if (gc) gc.textContent = `${count} ${count === 1 ? 'person' : 'people'} pinned`;
   updateMyPinBtn();
 }
-// Fetch once for every visitor (cached for 5 minutes afterwards).
+// Fetch once for every visitor (cached for 15 minutes afterwards).
 refreshPins();
 
 function persistSessionPins() {
@@ -1757,6 +1758,7 @@ function selectSlot(slot) {
   }
   (window.__log = window.__log || []).push({ fn: 'select', id: slot.id, t: performance.now() });
   track('open_board', { slot: slot.id, tier: slot.tier, zone: slot.zoneId, claimed: !!slot.advertiser });
+  recordClick(slot.id);
   if (selectedId && selectedId !== slot.id) {
     const prev = SLOT_BY_ID[selectedId];
     if (prev) billboards.drawSlot(prev);
@@ -1830,6 +1832,7 @@ function claimEmailPayload(slot, data) {
   const endsAt = new Date(startsAt);
   endsAt.setMonth(endsAt.getMonth() + term);
   return {
+    userId: (getAccount()?.id) || null,
     slotId: slot.id,
     tier: slot.tier,
     tierLabel: tier.label,
@@ -1937,6 +1940,74 @@ function clearClaims() {
 const clock = new THREE.Clock();
 let elapsed = 0;
 let firstFrame = true;
+
+// Board impressions: sampled at 2 Hz, counted once the board stays on screen
+// (and faces the camera) for about a second. boardMetrics dedupes per session,
+// so wandering the city can't inflate a single board's numbers.
+const impressionPos = new THREE.Vector3();
+const impressionNdc = new THREE.Vector3();
+const impressionNormal = new THREE.Vector3();
+const impressionToCam = new THREE.Vector3();
+const impressionQuat = new THREE.Quaternion();
+const impressionHeld = new Map();
+let impressionClock = 0;
+const IMPRESSION_STEP = 0.5;
+const IMPRESSION_HOLD = 1;
+const IMPRESSION_MAX_DIST = 330;
+
+function sampleBoardImpressions(dt) {
+  if (document.visibilityState !== 'visible') return;
+  impressionClock += dt;
+  if (impressionClock < IMPRESSION_STEP) return;
+  const step = impressionClock;
+  impressionClock = 0;
+  camera.updateMatrixWorld();
+  const focal = window.innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  for (const item of billboards.itemsList()) {
+    const id = item.slot.id;
+    if (hasImpression(id)) continue;
+    if (!item.group.visible) {
+      impressionHeld.delete(id);
+      continue;
+    }
+    item.screen.getWorldPosition(impressionPos);
+    const dist = camera.position.distanceTo(impressionPos);
+    if (dist < 2 || dist > IMPRESSION_MAX_DIST) {
+      impressionHeld.delete(id);
+      continue;
+    }
+    item.group.getWorldQuaternion(impressionQuat);
+    impressionNormal.set(0, 0, 1).applyQuaternion(impressionQuat);
+    impressionToCam.copy(camera.position).sub(impressionPos).normalize();
+    if (impressionNormal.dot(impressionToCam) < 0.12) {
+      impressionHeld.delete(id);
+      continue;
+    }
+    impressionNdc.copy(impressionPos).project(camera);
+    if (impressionNdc.z < -1 || impressionNdc.z > 1
+      || Math.abs(impressionNdc.x) > 0.98 || Math.abs(impressionNdc.y) > 0.98) {
+      impressionHeld.delete(id);
+      continue;
+    }
+    const widthPx = (item.slot.size[0] / dist) * focal;
+    const heightPx = (item.slot.size[1] / dist) * focal;
+    if (widthPx < 44 || heightPx < 18) {
+      impressionHeld.delete(id);
+      continue;
+    }
+    const held = (impressionHeld.get(id) || 0) + step;
+    if (held >= IMPRESSION_HOLD) {
+      impressionHeld.delete(id);
+      recordImpression(id);
+    } else {
+      impressionHeld.set(id, held);
+    }
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') impressionHeld.clear();
+});
 
 function animate() {
   requestAnimationFrame(animate);
@@ -2070,6 +2141,7 @@ function animate() {
     if (pinId) ui.hideTooltip();
   }
 
+  sampleBoardImpressions(dt);
   renderer.render(scene, camera);
 
   if (firstFrame) {

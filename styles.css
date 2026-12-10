@@ -191,6 +191,13 @@ button {
 
 .btn:active { transform: translateY(1px); }
 
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .btn.primary {
   background: linear-gradient(180deg, #ffbd5a, var(--accent));
   color: #1b1204;

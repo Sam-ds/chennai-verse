@@ -316,3 +316,104 @@ grant all on chennai.billboard_reservations to service_role;
 grant insert on chennai.virtual_shops to anon, authenticated;
 grant select on chennai.virtual_shops to authenticated;
 grant all on chennai.virtual_shops to service_role;
+
+-- ---------------------------------------------------------------------------
+-- 7) Board metrics (impressions + clicks)
+--    One row per board per day keeps the table tiny: ~50 boards × 365 days.
+--    Writes are batched by the browser (one call per visit, not per frame) and
+--    reads are owner-only through my_board_stats().
+-- ---------------------------------------------------------------------------
+create table if not exists chennai.board_daily_stats (
+  slot_id      text not null,
+  day          date not null,
+  impressions  bigint not null default 0,
+  clicks       bigint not null default 0,
+  updated_at   timestamptz not null default now(),
+  primary key (slot_id, day)
+);
+
+create index if not exists board_daily_stats_day_idx on chennai.board_daily_stats (day desc);
+
+alter table chennai.board_daily_stats enable row level security;
+-- No direct grants: anonymous visitors only get the ingest function below,
+-- and owners read aggregate rows through my_board_stats().
+
+-- Ingest one batched payload: [{ "slot_id": "...", "impressions": 1, "clicks": 0 }, ...]
+create or replace function chennai.record_board_events(p_events jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = chennai, public
+as $$
+declare
+  stats_day date := (now() at time zone 'Asia/Kolkata')::date;
+begin
+  if p_events is null or jsonb_typeof(p_events) <> 'array' then
+    return;
+  end if;
+
+  insert into chennai.board_daily_stats (slot_id, day, impressions, clicks)
+  select
+    e.slot_id,
+    stats_day,
+    least(sum(greatest(coalesce(e.impressions, 0), 0)), 5000),
+    least(sum(greatest(coalesce(e.clicks, 0), 0)), 1000)
+  from jsonb_to_recordset(p_events) as e(slot_id text, impressions int, clicks int)
+  where e.slot_id is not null and char_length(e.slot_id) <= 64
+  group by e.slot_id
+  on conflict (slot_id, day) do update
+    set impressions = chennai.board_daily_stats.impressions + excluded.impressions,
+        clicks = chennai.board_daily_stats.clicks + excluded.clicks,
+        updated_at = now();
+end;
+$$;
+
+-- Owner-only read. A board belongs to whoever reserved it: matched by user id
+-- when signed in, or by the reservation email (Google-verified) otherwise.
+-- Returns this calendar year's daily rows (Asia/Kolkata) so the dashboard can
+-- show fixed periods: today, this month and this year.
+create or replace function chennai.my_board_stats()
+returns table (
+  slot_id      text,
+  brand_name   text,
+  zone_id      text,
+  day          date,
+  impressions  bigint,
+  clicks       bigint
+)
+language sql
+security definer
+set search_path = chennai, public
+as $$
+  with mine as (
+    select distinct on (r.slot_id)
+      r.slot_id, r.brand_name, r.zone_id
+    from chennai.billboard_reservations r
+    where r.slot_id is not null
+      and r.status not in ('cancelled', 'expired')
+      and (
+        r.user_id = auth.uid()
+        or lower(r.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      )
+    order by r.slot_id, r.created_at desc
+  )
+  select
+    m.slot_id,
+    m.brand_name,
+    m.zone_id,
+    s.day,
+    s.impressions,
+    s.clicks
+  from mine m
+  left join chennai.board_daily_stats s
+    on s.slot_id = m.slot_id
+   and s.day >= date_trunc('year', now() at time zone 'Asia/Kolkata')::date
+  order by s.day nulls last;
+$$;
+
+revoke all on function chennai.record_board_events(jsonb) from public;
+grant execute on function chennai.record_board_events(jsonb) to anon, authenticated;
+
+revoke all on function chennai.my_board_stats() from public;
+grant execute on function chennai.my_board_stats() to authenticated;
+

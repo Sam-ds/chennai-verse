@@ -291,16 +291,10 @@ create index if not exists billboard_reservations_ends_idx on chennai.billboard_
 
 alter table chennai.billboard_reservations enable row level security;
 
+-- Requests arrive by email; the browser never writes rows. Owners still read
+-- their own requests, and the service role (admin) records confirmed requests.
 drop policy if exists "billboard_reservations_insert_request" on chennai.billboard_reservations;
-create policy "billboard_reservations_insert_request" on chennai.billboard_reservations
-  for insert to anon, authenticated
-  with check (
-    status = 'pending_email'
-    and term_months between 1 and 36
-    and char_length(email) between 5 and 200
-    and char_length(brand_name) between 1 and 40
-    and (user_id is null or user_id = auth.uid())
-  );
+revoke insert on chennai.billboard_reservations from anon, authenticated;
 
 drop policy if exists "billboard_reservations_select_own" on chennai.billboard_reservations;
 create policy "billboard_reservations_select_own" on chennai.billboard_reservations
@@ -334,15 +328,7 @@ create index if not exists virtual_shops_ends_idx on chennai.virtual_shops (ends
 alter table chennai.virtual_shops enable row level security;
 
 drop policy if exists "virtual_shops_insert_request" on chennai.virtual_shops;
-create policy "virtual_shops_insert_request" on chennai.virtual_shops
-  for insert to anon, authenticated
-  with check (
-    status = 'pending_email'
-    and term_months between 1 and 12
-    and char_length(email) between 5 and 200
-    and char_length(name) between 1 and 40
-    and (user_id is null or user_id = auth.uid())
-  );
+revoke insert on chennai.virtual_shops from anon, authenticated;
 
 drop policy if exists "virtual_shops_select_own" on chennai.virtual_shops;
 create policy "virtual_shops_select_own" on chennai.virtual_shops
@@ -422,10 +408,8 @@ grant select, insert, update, delete on chennai.profiles to authenticated;
 grant select, insert on chennai.checkins to authenticated;
 grant select, insert, update, delete on chennai.pins to authenticated;
 grant select on chennai.pins to anon;
-grant insert on chennai.billboard_reservations to anon, authenticated;
 grant select on chennai.billboard_reservations to authenticated;
 grant all on chennai.billboard_reservations to service_role;
-grant insert on chennai.virtual_shops to anon, authenticated;
 grant select on chennai.virtual_shops to authenticated;
 grant all on chennai.virtual_shops to service_role;
 

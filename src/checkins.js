@@ -1,4 +1,4 @@
-import { db, supabaseReady } from './supabase.js?v=7';
+import { db, supabaseReady } from './supabase.js?v=8';
 
 // Durable "days logged" history for signed-in visitors. One row per user per
 // day, so the streak can be rebuilt on any device. Guests keep the local-only

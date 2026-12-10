@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { makeGlowTexture } from './textures.js?v=11';
-import { pinColor } from './pins.js?v=17';
+import { makeGlowTexture } from './textures.js?v=12';
+import { pinColor } from './pins.js?v=18';
 
 /**
  * Vertical "community pin" beacons: a ground ring, a thin stem and a glowing orb.

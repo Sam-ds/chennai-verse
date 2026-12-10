@@ -2,29 +2,29 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, ROADS, shoreX,
-} from './config.js?v=10';
-import { SLOTS, SLOT_BY_ID } from './ads.js?v=12';
-import { buildCity } from './city.js?v=25';
-import { buildLandmarks } from './landmarks.js?v=40';
-import { buildBillboards } from './billboards.js?v=14';
-import { buildTraffic } from './traffic.js?v=10';
-import { buildOuter } from './outer.js?v=11';
-import { createUI } from './ui.js?v=14';
-import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=17';
-import { buildPinLayer } from './pinLayer.js?v=17';
-import { createPinUI } from './pinUI.js?v=15';
-import { createMyChennai } from './myChennai.js?v=9';
-import { createAuthUI } from './authUI.js?v=10';
-import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=9';
-import { db, supabaseReady } from './supabase.js?v=7';
-import { fetchCheckinDays, saveCheckinDay } from './checkins.js?v=2';
-import { adoptServerDays, todayKey } from './streak.js?v=3';
-import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=4';
-import { makeVisitCard } from './visitCard.js?v=3';
-import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=11';
-import { TERM_MONTHS } from './pricing.js?v=7';
-import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=5';
-import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=2';
+} from './config.js?v=11';
+import { SLOTS, SLOT_BY_ID } from './ads.js?v=13';
+import { buildCity } from './city.js?v=26';
+import { buildLandmarks } from './landmarks.js?v=41';
+import { buildBillboards } from './billboards.js?v=15';
+import { buildTraffic } from './traffic.js?v=11';
+import { buildOuter } from './outer.js?v=12';
+import { createUI } from './ui.js?v=15';
+import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=18';
+import { buildPinLayer } from './pinLayer.js?v=18';
+import { createPinUI } from './pinUI.js?v=16';
+import { createMyChennai } from './myChennai.js?v=10';
+import { createAuthUI } from './authUI.js?v=11';
+import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=10';
+import { db, supabaseReady } from './supabase.js?v=8';
+import { fetchCheckinDays, saveCheckinDay } from './checkins.js?v=3';
+import { adoptServerDays, todayKey } from './streak.js?v=4';
+import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=5';
+import { makeVisitCard } from './visitCard.js?v=4';
+import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=12';
+import { TERM_MONTHS } from './pricing.js?v=8';
+import { emailReserveLink } from './billboardDb.js?v=6';
+import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=3';
 import { track } from './analytics.js';
 import { mulberry32, clamp, lerp, easeInOutCubic, polylineDist } from './utils.js';
 
@@ -2401,15 +2401,7 @@ function claimSlot(slot, data) {
   const emailBtn = document.getElementById('claim-email');
   if (emailBtn) emailBtn.href = emailReserveLink(payload);
   openRequestSheet(payload);
-  saveBillboardReservation(payload)
-    .then((res) => {
-      setRequestStatus(res && res.ok
-        ? 'Request saved with your email ID. Send the copied details to support@ikibikilabs.space to confirm.'
-        : 'Request ready. Send the copied details to support@ikibikilabs.space to confirm.');
-    })
-    .catch(() => {
-      setRequestStatus('Request ready. Send the copied details to support@ikibikilabs.space to confirm.');
-    });
+  setRequestStatus('Request ready. Send the copied details to support@ikibikilabs.space to confirm.');
   track('reserve_request', {
     slot: slot.id,
     tier: slot.tier,
@@ -2438,11 +2430,7 @@ if (claimEmailBtn) {
     e.preventDefault();
     const payload = claimEmailPayload(slot, data);
     openRequestSheet(payload);
-    saveBillboardReservation(payload)
-      .then((res) => setRequestStatus(res && res.ok
-        ? 'Request saved with your email ID. Send the copied details to support@ikibikilabs.space to confirm.'
-        : 'Request ready. Send the copied details to support@ikibikilabs.space to confirm.'))
-      .catch(() => setRequestStatus('Request ready. Send the copied details to support@ikibikilabs.space to confirm.'));
+    setRequestStatus('Request ready. Send the copied details to support@ikibikilabs.space to confirm.');
   });
 }
 

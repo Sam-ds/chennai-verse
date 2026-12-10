@@ -1,7 +1,7 @@
 // Sponsor + billboard inventory for Chennai Verse.
 // Prices are illustrative (INR per term). Payments are not wired yet.
 
-import { TIERS } from './config.js?v=10';
+import { TIERS } from './config.js?v=11';
 
 export const SPONSORS = {
   marinaSurf: {

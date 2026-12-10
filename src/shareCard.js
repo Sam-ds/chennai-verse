@@ -1,5 +1,5 @@
-import { drawSponsorAd } from './adArt.js?v=4';
-import { FONT_STACK, SERIF_STACK } from './utils.js?v=5';
+import { drawSponsorAd } from './adArt.js?v=5';
+import { FONT_STACK, SERIF_STACK } from './utils.js?v=6';
 
 const fontA = (size, weight = '600') => `${weight} ${size}px ${FONT_STACK}`;
 const fontS = (size, weight = '600', italic = false) => `${italic ? 'italic ' : ''}${weight} ${size}px ${SERIF_STACK}`;

@@ -1,5 +1,5 @@
-import { initAuth, getAccount, signInWithGoogle, signOut, onAccount } from './account.js?v=9';
-import { db, supabaseReady } from './supabase.js?v=7';
+import { initAuth, getAccount, signInWithGoogle, signOut, onAccount } from './account.js?v=10';
+import { db, supabaseReady } from './supabase.js?v=8';
 import { track } from './analytics.js';
 
 const $ = (id) => document.getElementById(id);

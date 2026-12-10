@@ -1,4 +1,4 @@
-import { supabase, db, supabaseReady } from './supabase.js?v=7';
+import { supabase, db, supabaseReady } from './supabase.js?v=8';
 
 // A synchronous cache of the signed-in profile, so existing UI code can keep
 // calling getAccount()/isSignedIn() without awaiting. Supabase is the source of

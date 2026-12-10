@@ -1,4 +1,4 @@
-import { getAccount, signInWithGoogle, signOut, onAccount } from './account.js?v=9';
+import { getAccount, signInWithGoogle, signOut, onAccount } from './account.js?v=10';
 import { track } from './analytics.js';
 
 const $ = (id) => document.getElementById(id);

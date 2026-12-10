@@ -1,5 +1,5 @@
-import { saveShopRequest, shopEmailLink } from './shopDb.js?v=2';
-import { getAccount } from './account.js?v=9';
+import { shopEmailLink } from './shopDb.js?v=3';
+import { getAccount } from './account.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 const grid = $('shop-grid');
@@ -62,7 +62,6 @@ form.addEventListener('submit', async (e) => {
   emailLink.href = link;
   form.hidden = true;
   success.hidden = false;
-  try { await saveShopRequest(data); } catch (err) { /* email path still works */ }
 });
 
 $('shop-again').addEventListener('click', closeShop);

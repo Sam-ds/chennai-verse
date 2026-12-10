@@ -15,7 +15,7 @@ import { createPinUI } from './pinUI.js?v=11';
 import { createMyChennai } from './myChennai.js?v=6';
 import { createAuthUI } from './authUI.js?v=8';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=7';
-import { nearestVisit, visitCaption } from './visits.js?v=2';
+import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=2';
 import { makeVisitCard } from './visitCard.js?v=2';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=8';
 import { track } from './analytics.js';
@@ -764,13 +764,11 @@ const visitTitle = document.getElementById('visit-title');
 const visitLine = document.getElementById('visit-line');
 const visitDownload = document.getElementById('visit-download');
 const visitNative = document.getElementById('visit-native');
-const visitCaptionBtn = document.getElementById('visit-caption');
 const VISITED_KEY = 'chennai-visited-places-v1';
 
 let promptSpot = null;
 let dismissedVisit = null;
 let currentVisitSpot = null;
-let visitBlob = null;
 
 function visitBlocked() {
   return !!document.querySelector(
@@ -826,8 +824,6 @@ function openVisitModal(spot) {
   if (visitLine) visitLine.textContent = spot.line;
   visitModal.hidden = false;
   if (visitPrompt) visitPrompt.hidden = true;
-  visitBlob = null;
-  canvas.toBlob((blob) => { visitBlob = blob; }, 'image/png');
 }
 
 function closeVisitModal() {
@@ -835,7 +831,6 @@ function closeVisitModal() {
   visitModal.hidden = true;
   if (currentVisitSpot) dismissedVisit = currentVisitSpot.id;
   currentVisitSpot = null;
-  visitBlob = null;
 }
 
 function downloadVisitCard() {
@@ -846,30 +841,23 @@ function downloadVisitCard() {
   a.click();
 }
 
-async function shareVisitCard() {
-  if (!visitBlob) { downloadVisitCard(); return; }
-  const file = new File([visitBlob], `${currentVisitSpot?.id || 'chennai'}-visit.png`, { type: 'image/png' });
-  if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-    try {
-      await navigator.share({
-        title: currentVisitSpot?.name || 'Chennai visit',
-        text: currentVisitSpot ? visitCaption(currentVisitSpot, getAccount()) : 'I was here in Chennai Pixel City.',
-        files: [file],
-      });
-    } catch (e) { /* cancelled */ }
-  } else {
-    downloadVisitCard();
-    if (ui) ui.toast('Visit card downloaded.');
-  }
+function visitLink(spot) {
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('visit', spot.id);
+  return url.toString();
 }
 
-async function copyVisitCaption() {
+async function copyVisitLink() {
   if (!currentVisitSpot) return;
+  const link = visitLink(currentVisitSpot);
+  const text = `${visitCaption(currentVisitSpot, getAccount())}\n${link}`;
   try {
-    await navigator.clipboard.writeText(visitCaption(currentVisitSpot, getAccount()));
-    if (ui) ui.toast('Caption copied.');
+    await navigator.clipboard.writeText(text);
+    if (ui) ui.toast('Visit link copied — it opens this virtual place.');
   } catch (e) {
-    if (ui) ui.toast('Could not copy — download the card instead.');
+    window.prompt('Copy this virtual visit link', text);
   }
 }
 
@@ -891,8 +879,7 @@ if (visitModal) {
   });
 }
 if (visitDownload) visitDownload.addEventListener('click', downloadVisitCard);
-if (visitNative) visitNative.addEventListener('click', shareVisitCard);
-if (visitCaptionBtn) visitCaptionBtn.addEventListener('click', copyVisitCaption);
+if (visitNative) visitNative.addEventListener('click', copyVisitLink);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && visitModal && !visitModal.hidden) closeVisitModal();
 });
@@ -1595,6 +1582,18 @@ ui.setActiveZone(initialView);
 applyTheme(0);
 viewZone(initialView, 3.2);
 animate();
+
+const visitId = params.get('visit');
+if (visitId) {
+  const spot = VISIT_SPOTS.find((s) => s.id === visitId);
+  if (spot) {
+    setTimeout(() => {
+      flyTo([spot.x + 80, 95, spot.z + 95], [spot.x, 12, spot.z], 2.2);
+      setTimeout(() => openVisitModal(spot), 2300);
+    }, 900);
+  }
+}
+
 track('view_city', {
   view: initialView,
   width: window.innerWidth,

@@ -29,9 +29,15 @@ export async function saveBillboardReservation(data) {
     status: 'pending_email',
     source: data.source || 'web',
     notes: String(data.notes || '').slice(0, 500) || null,
+    is_founding: data.founding !== false,
   };
   try {
-    const { error } = await db.from('billboard_reservations').insert(row);
+    let { error } = await db.from('billboard_reservations').insert(row);
+    if (error && /is_founding|column/i.test(error.message || '')) {
+      // Pre-migration schema: save the request without the founding flag.
+      const { is_founding, ...legacy } = row;
+      ({ error } = await db.from('billboard_reservations').insert(legacy));
+    }
     if (error) throw error;
     return { ok: true, row };
   } catch (error) {

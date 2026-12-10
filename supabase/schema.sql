@@ -255,6 +255,34 @@ alter table chennai.billboard_reservations add column if not exists status text 
 alter table chennai.billboard_reservations add column if not exists source text default 'web';
 alter table chennai.billboard_reservations add column if not exists notes text;
 alter table chennai.billboard_reservations add column if not exists created_at timestamptz default now();
+alter table chennai.billboard_reservations add column if not exists is_founding boolean not null default false;
+
+-- Hard cap: only the first five confirmed requests can be founding partners.
+-- Later requests are still accepted, but stored as ordinary sponsor requests.
+create or replace function chennai.cap_founding_partners()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.is_founding then
+    perform pg_advisory_xact_lock(72026);
+    if (
+      select count(*)
+      from chennai.billboard_reservations
+      where is_founding
+        and status not in ('cancelled', 'expired')
+    ) >= 5 then
+      new.is_founding := false;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists reservations_cap_founding on chennai.billboard_reservations;
+create trigger reservations_cap_founding
+  before insert on chennai.billboard_reservations
+  for each row execute function chennai.cap_founding_partners();
 
 create index if not exists billboard_reservations_email_idx on chennai.billboard_reservations (email);
 create index if not exists billboard_reservations_slot_idx on chennai.billboard_reservations (slot_id);

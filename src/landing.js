@@ -7,7 +7,7 @@ import { drawSponsorAd } from './adArt.js?v=3';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=9';
 import { track, getUtm } from './analytics.js';
 import { formatINR } from './utils.js';
-import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=3';
+import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=4';
 
 const CLAIMS_KEY = 'chennai-pixel-city-claims-v1';
 const RESERVATIONS_KEY = 'chennai-pixel-city-founding-v1';

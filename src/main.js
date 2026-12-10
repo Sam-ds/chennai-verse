@@ -23,7 +23,7 @@ import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=3';
 import { makeVisitCard } from './visitCard.js?v=2';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=9';
 import { TERM_MONTHS } from './pricing.js?v=6';
-import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=3';
+import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=4';
 import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=1';
 import { track } from './analytics.js';
 import { mulberry32, clamp, lerp, easeInOutCubic, polylineDist } from './utils.js';

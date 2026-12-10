@@ -1412,10 +1412,82 @@ if (concertDock) concertDock.addEventListener('click', () => viewConcert());
 
 const concertLiveEl = document.getElementById('concert-live');
 const concertScreenEl = document.getElementById('concert-screen');
-const CONCERT_VIDEO = 'K4DyBUG242c';
+const concertSoundEl = document.getElementById('concert-sound');
+const CONCERT_VIDEO = 'c68_7rF0SyM';
+const CONCERT_FRAME = (autoplay) =>
+  `https://www.youtube-nocookie.com/embed/${CONCERT_VIDEO}?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3${autoplay ? '&autoplay=1&mute=1' : ''}`;
 let concertActive = false;
 let concertLoaded = false;
 let concertPrevControls = true;
+let concertPlayer = null;
+let concertMuted = true;
+let ytApiPromise = null;
+
+function loadYouTubeApi() {
+  if (window.YT && window.YT.Player) return Promise.resolve();
+  if (ytApiPromise) return ytApiPromise;
+  ytApiPromise = new Promise((resolve, reject) => {
+    window.onYouTubeIframeAPIReady = () => resolve();
+    const script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    script.onerror = () => reject(new Error('YouTube API failed'));
+    document.head.appendChild(script);
+    setTimeout(() => reject(new Error('YouTube API timeout')), 9000);
+  });
+  return ytApiPromise;
+}
+
+function setConcertMuted(muted) {
+  concertMuted = muted;
+  if (concertPlayer) {
+    try {
+      if (muted) concertPlayer.mute();
+      else concertPlayer.unMute();
+    } catch (e) { /* player not ready */ }
+  }
+  if (concertSoundEl) {
+    concertSoundEl.textContent = muted ? 'Sound on' : 'Sound off';
+    concertSoundEl.setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off');
+  }
+}
+
+function mountConcertVideo() {
+  if (!concertScreenEl || concertLoaded) return;
+  concertLoaded = true;
+  concertScreenEl.innerHTML = '<div id="concert-player"></div>';
+  loadYouTubeApi()
+    .then(() => {
+      if (!concertActive) {
+        concertLoaded = false;
+        if (concertScreenEl) concertScreenEl.innerHTML = '';
+        return;
+      }
+      concertPlayer = new window.YT.Player('concert-player', {
+        videoId: CONCERT_VIDEO,
+        playerVars: {
+          autoplay: 1, mute: 1, playsinline: 1, rel: 0,
+          modestbranding: 1, iv_load_policy: 3,
+        },
+        events: {
+          onReady: (e) => {
+            e.target.mute();
+            e.target.playVideo();
+            setConcertMuted(true);
+            // The click that opened the auditorium counts as a gesture on most browsers.
+            setTimeout(() => { if (concertActive) setConcertMuted(false); }, 1400);
+          },
+          onStateChange: (e) => {
+            if (e.data === 1 && concertMuted) setConcertMuted(false);
+          },
+        },
+      });
+    })
+    .catch(() => {
+      if (concertScreenEl) {
+        concertScreenEl.innerHTML = `<iframe src="${CONCERT_FRAME(true)}" title="Open Auditorium — Semmozhiyaana Thamizh Mozhiyaam" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+      }
+    });
+}
 
 function viewConcert() {
   enterConcert();
@@ -1431,10 +1503,8 @@ function enterConcert() {
   controls.autoRotate = false;
   flyTo([-300, 10.5, 684], [-300, 10.5, 638], 1.1);
   if (concertLiveEl) concertLiveEl.hidden = false;
-  if (!concertLoaded && concertScreenEl) {
-    concertScreenEl.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${CONCERT_VIDEO}?rel=0&modestbranding=1" title="Open Auditorium — NoCopyrightSounds" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
-    concertLoaded = true;
-  }
+  setConcertMuted(true);
+  mountConcertVideo();
   updateConcertOverlay();
   track('concert_open');
 }
@@ -1444,6 +1514,10 @@ function exitConcert() {
   concertActive = false;
   controls.enabled = concertPrevControls;
   if (concertLiveEl) concertLiveEl.hidden = true;
+  if (concertPlayer) {
+    try { concertPlayer.destroy(); } catch (e) { /* already gone */ }
+    concertPlayer = null;
+  }
   if (concertScreenEl) concertScreenEl.innerHTML = '';
   concertLoaded = false;
   track('concert_close');
@@ -1490,6 +1564,7 @@ function updateConcertOverlay() {
 
 const concertExit = document.getElementById('concert-exit');
 if (concertExit) concertExit.addEventListener('click', exitConcert);
+if (concertSoundEl) concertSoundEl.addEventListener('click', () => setConcertMuted(!concertMuted));
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && concertActive) exitConcert();
 });

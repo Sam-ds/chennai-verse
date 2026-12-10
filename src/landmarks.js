@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeLabelTexture, makeSignTexture, makeGlowTexture, makeClockTexture } from './textures.js?v=7';
 import { shoreX, sandWidth } from './config.js?v=9';
 import { mulberry32, pick } from './utils.js';
@@ -1702,21 +1703,197 @@ function buildBanyanGarden(parent) {
   const g = new THREE.Group();
   parent.add(g);
   const bx = 250, bz = 430;
+  const rnd = mulberry32(4242);
   addBox(g, 84, 0.18, 72, bx, 0.09, bz, '#7fae62');
   addBox(g, 3, 0.06, 64, bx, 0.24, bz, '#e9dcc3');
-  // trunk
-  addCyl(g, 2.8, 4.2, 10, bx, 5, bz, '#6b4a2a', 12);
-  // wide canopy
-  for (const [dx, dz, r, y] of [
-    [0, 0, 11, 14], [-9, 4, 8, 12], [9, -3, 9, 13], [4, 9, 7, 11],
-    [-6, -8, 7.5, 12], [12, 8, 6.5, 11], [-12, -2, 6.5, 11],
-  ]) addSphere(g, r, bx + dx, y, bz + dz, '#4f8a4a', { seg: 10, scaleY: 0.65 });
-  // aerial roots
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    const r = 8 + (i % 3) * 3;
-    addCyl(g, 0.16, 0.2, 7, bx + Math.cos(a) * r, 3.5, bz + Math.sin(a) * r, '#7a5a3a', 5);
+
+  // Geometries are baked and merged so the whole tree is a handful of meshes.
+  const barkMat = mat('#6b4a2a', { rough: 0.95 });
+  const darkMat = mat('#543a22', { rough: 0.95 });
+  const droopMat = mat('#7a5a3a', { rough: 1 });
+  const moundMat = new THREE.MeshStandardMaterial({ color: '#5f7a3e', roughness: 1, metalness: 0 });
+  const leafMats = ['#3f7a3a', '#4a8b42', '#356c34', '#5a9b4e', '#2f6134']
+    .map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, metalness: 0, flatShading: false }));
+  const leafGeo = new THREE.IcosahedronGeometry(1, 1);
+
+  const orders = { bark: [], dark: [], droop: [], mound: [] };
+  const leaves = leafMats.map(() => []);
+  const bake = new THREE.Object3D();
+  const upVec = new THREE.Vector3(0, 1, 0);
+
+  const pushLimb = (bucket, pts, r0, r1, opts = {}) => {
+    const seg = opts.seg ?? 5;
+    const radial = opts.radial ?? 7;
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+    let prev = curve.getPoint(0);
+    for (let i = 1; i <= seg; i++) {
+      const t = i / seg;
+      const p = curve.getPoint(t);
+      const dir = new THREE.Vector3().subVectors(p, prev);
+      const len = dir.length() || 0.001;
+      const rA = r0 + (r1 - r0) * ((i - 1) / seg);
+      const rB = r0 + (r1 - r0) * t;
+      const geo = new THREE.CylinderGeometry(rB, rA, len, radial, 1, opts.open !== false);
+      bake.position.copy(prev).add(p).multiplyScalar(0.5);
+      bake.quaternion.setFromUnitVectors(upVec, dir.normalize());
+      bake.scale.set(1, 1, 1);
+      bake.updateMatrix();
+      geo.applyMatrix4(bake.matrix);
+      bucket.push(geo);
+      prev = p;
+    }
+  };
+  const pushLeaf = (x, y, z, r) => {
+    const geo = leafGeo.clone();
+    bake.position.set(x, y, z);
+    bake.quaternion.setFromEuler(new THREE.Euler(rnd() * 3.14, rnd() * 3.14, rnd() * 3.14));
+    bake.scale.set(
+      r * (0.92 + rnd() * 0.3),
+      r * (0.72 + rnd() * 0.28),
+      r * (0.92 + rnd() * 0.3),
+    );
+    bake.updateMatrix();
+    geo.applyMatrix4(bake.matrix);
+    leaves[Math.floor(rnd() * leaves.length)].push(geo);
+  };
+
+  // --- bark: buttressed, gnarled trunk -------------------------------------
+  const bark = 'bark';
+  const barkDark = 'dark';
+  // Root flares spreading out from the foot of the trunk.
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2 + 0.2;
+    const reach = 3.2 + (i % 3) * 0.9;
+    pushLimb(orders[i % 2 ? bark : barkDark], [
+      [bx + Math.cos(a) * 1.1, 2.6, bz + Math.sin(a) * 1.1],
+      [bx + Math.cos(a) * (reach * 0.6), 1.05, bz + Math.sin(a) * (reach * 0.6)],
+      [bx + Math.cos(a) * reach, 0.02, bz + Math.sin(a) * reach],
+    ], 1.15, 0.22, { seg: 3, radial: 6 });
   }
+  // Main trunk — thick, slightly twisted.
+  pushLimb(orders[bark], [
+    [bx, 0, bz],
+    [bx + 0.9, 3.2, bz - 0.7],
+    [bx - 0.6, 7.2, bz + 0.8],
+    [bx + 0.3, 11.2, bz - 0.2],
+  ], 3.6, 1.9, { seg: 7, radial: 12, open: false });
+
+  // --- spreading main branches --------------------------------------------
+  const branchCount = 8;
+  for (let i = 0; i < branchCount; i++) {
+    const a = (i / branchCount) * Math.PI * 2 + 0.35;
+    const reach = 9 + (i % 3) * 3.2;
+    const topY = 14.5 + rnd() * 4.5;
+    const tip = [bx + Math.cos(a) * reach, topY, bz + Math.sin(a) * reach];
+    pushLimb(orders[bark], [
+      [bx + (rnd() - 0.5) * 1.4, 9.4 + rnd() * 1.2, bz + (rnd() - 0.5) * 1.4],
+      [bx + Math.cos(a) * reach * 0.45, 12 + rnd() * 1.8, bz + Math.sin(a) * reach * 0.45],
+      tip,
+    ], 1.5, 0.35, { seg: 5, radial: 8 });
+    // a couple of forked limbs off each branch
+    for (let k = 0; k < 2; k++) {
+      const fa = a + (k ? 0.5 : -0.55) + (rnd() - 0.5) * 0.3;
+      const fr = reach + 2.5 + rnd() * 3;
+      pushLimb(orders[bark], [
+        [(tip[0] + bx) / 2, topY - 0.6, (tip[2] + bz) / 2],
+        [bx + Math.cos(fa) * fr, topY + 1.6 + rnd() * 1.8, bz + Math.sin(fa) * fr],
+      ], 0.42, 0.12, { seg: 3, radial: 6 });
+    }
+  }
+
+  // --- dense, wide, drooping canopy ---------------------------------------
+  // Dome of foliage: wide and flat on top, heavier toward the middle.
+  const rings = [
+    { rr: 0, n: 1, y: 22.5 },
+    { rr: 5.5, n: 6, y: 21.5 },
+    { rr: 11, n: 12, y: 19.5 },
+    { rr: 16.5, n: 18, y: 17.2 },
+  ];
+  for (const ring of rings) {
+    for (let i = 0; i < ring.n; i++) {
+      const a = (i / ring.n) * Math.PI * 2 + ring.rr;
+      const jr = ring.rr + (rnd() - 0.5) * 2.4;
+      pushLeaf(
+        bx + Math.cos(a) * jr,
+        ring.y + (rnd() - 0.5) * 2.4,
+        bz + Math.sin(a) * jr,
+        3.4 + rnd() * 2.1,
+      );
+    }
+  }
+  // Drooping skirt around the rim.
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + 0.4;
+    const jr = 17 + rnd() * 4;
+    pushLeaf(
+      bx + Math.cos(a) * jr,
+      13.4 + rnd() * 2.2,
+      bz + Math.sin(a) * jr,
+      2.8 + rnd() * 1.6,
+    );
+  }
+  // darker mass underneath to give the crown depth
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const jr = 6 + rnd() * 9;
+    pushLeaf(
+      bx + Math.cos(a) * jr,
+      13.5 + rnd() * 1.6,
+      bz + Math.sin(a) * jr,
+      2.6 + rnd() * 1.4,
+    );
+  }
+
+  // --- pillar roots: aerial roots that reach the ground -------------------
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2 + rnd() * 0.25;
+    const r = 5.5 + rnd() * 12.5;
+    const topY = 13 + rnd() * 3;
+    const x = bx + Math.cos(a) * r;
+    const z = bz + Math.sin(a) * r;
+    const bow = 0.5 + rnd() * 0.9;
+    pushLimb(orders[i % 3 ? bark : barkDark], [
+      [x + Math.cos(a) * bow, 0.05, z + Math.sin(a) * bow],
+      [x + Math.cos(a) * bow * 0.5, topY * 0.5, z + Math.sin(a) * bow * 0.5],
+      [x, topY, z],
+    ], 0.62, 0.3, { seg: 3, radial: 6 });
+    // little root mound where it meets the soil
+    const mound = new THREE.SphereGeometry(0.9, 8, 5);
+    mound.scale(1, 0.35, 1);
+    mound.translate(x + Math.cos(a) * bow, 0.12, z + Math.sin(a) * bow);
+    orders.mound.push(mound);
+  }
+
+  // --- dangling aerial roots that never reach the ground ------------------
+  for (let i = 0; i < 16; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = 6 + rnd() * 12;
+    const x = bx + Math.cos(a) * r;
+    const z = bz + Math.sin(a) * r;
+    const topY = 13.5 + rnd() * 3;
+    const drop = 2.6 + rnd() * 5;
+    pushLimb(orders.droop, [
+      [x, topY, z],
+      [x + Math.cos(a) * 0.4, topY - drop * 0.5, z + Math.sin(a) * 0.4],
+      [x + Math.cos(a) * 0.15, topY - drop, z + Math.sin(a) * 0.15],
+    ], 0.09, 0.05, { seg: 3, radial: 4 });
+  }
+
+  // --- merge and add the tree --------------------------------------------
+  const addMerged = (list, material) => {
+    if (!list.length) return;
+    const mesh = new THREE.Mesh(mergeGeometries(list, false), material);
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    g.add(mesh);
+  };
+  addMerged(orders.bark, barkMat);
+  addMerged(orders.dark, darkMat);
+  addMerged(orders.droop, droopMat);
+  addMerged(orders.mound, moundMat);
+  leaves.forEach((list, i) => addMerged(list, leafMats[i]));
+
+  // --- garden surroundings -------------------------------------------------
   // lawn, pond, benches
   addCyl(g, 6, 6, 0.12, bx - 26, 0.24, bz + 20, '#4c86a8', 16);
   for (const [x, z] of [[bx - 20, bz - 20], [bx + 24, bz + 16], [bx + 20, bz - 24]]) {
@@ -2183,7 +2360,7 @@ export function buildLandmarks(scene) {
   addLabel(labels, 'Guindy National Park', -320, 18, 190, '#6a8d3e');
   addLabel(labels, 'Vandalur Zoo', 120, 34, 600, '#e4572e');
   addLabel(labels, 'Semmozhi Poonga', -430, 16, 330, '#b56576');
-  addLabel(labels, 'Adyar Banyan', 250, 28, 430, '#6a8d3e');
+  addLabel(labels, 'Adyar Banyan', 250, 32, 430, '#6a8d3e');
   addLabel(labels, 'Chepauk Stadium', 80, 32, -150, '#4c86a8');
   addLabel(labels, 'Football Ground', -240, 20, 380, '#6a8d3e');
   addLabel(labels, 'Chennai Circuit', -120, 32, 720, '#e4572e');

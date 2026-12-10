@@ -4,7 +4,7 @@ import { SEED_PINS, loadPins, templateFor, timeAgo } from './pins.js?v=16';
 import { getAccount } from './account.js?v=8';
 import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS, TERM_OPTIONS, priceFor } from './pricing.js?v=6';
 import { drawSponsorAd } from './adArt.js?v=3';
-import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=9';
+import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=10';
 import { track, getUtm } from './analytics.js';
 import { formatINR } from './utils.js';
 import { emailReserveLink } from './billboardDb.js?v=4';
@@ -34,8 +34,8 @@ const state = {
 };
 
 // ---------------------------------------------------------------------------
-// placement helpers — the 3D city has 50 real, clickable boards. The founding
-// checkout shows those exact positions, not just a size tier.
+// placement helpers — the 3D city has 50 real, clickable boards. The preview
+// shows those exact positions, not just a size tier.
 // ---------------------------------------------------------------------------
 const SLOT_TIER = {
   mega: 'mega',
@@ -293,7 +293,7 @@ function drawPreview() {
   const badge = $('pv-badge');
   const caption = $('pv-caption');
   if (badge) badge.textContent = `${tier.label} spot`;
-  if (caption) caption.textContent = `${zone.name} · founding ${formatINR(tier.founding)}`;
+  if (caption) caption.textContent = `${zone.name} · from ${formatINR(tier.founding)}`;
 }
 
 function onPreview(id, ev, fn) {
@@ -648,7 +648,7 @@ $('download-share').addEventListener('click', () => {
     tierColor: tier.color,
     index: r.index,
   });
-  downloadCanvas(card, `${slugify(r.name)}-founding-board.png`);
+  downloadCanvas(card, `${slugify(r.name)}-board.png`);
   track('share_card_success', { tier: r.tier });
 });
 

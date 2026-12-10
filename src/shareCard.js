@@ -197,7 +197,7 @@ export function buildShareCard(adCanvas, ad, meta = {}) {
 
   // meta under board
   const zone = (meta.zoneName || 'Chennai').toUpperCase();
-  const tier = (meta.tierLabel || 'Founding').toUpperCase();
+  const tier = (meta.tierLabel || 'Board').toUpperCase();
   const index = meta.index ? `#${String(meta.index).padStart(3, '0')}` : '';
   const total = meta.total || 100;
 

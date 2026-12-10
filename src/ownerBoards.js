@@ -251,7 +251,7 @@ async function load() {
     if (!boards.length) {
       showMessage(
         'No boards found for this account.',
-        'Reserve a board inside the city or on the founding page using this email, then come back.',
+        'Request a board inside the city or from the home page using this email, then come back.',
       );
       track('board_dashboard_empty');
       return;

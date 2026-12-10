@@ -1,7 +1,7 @@
 // Public pricing model for the 50 boards inside the 3D city.
 
 export const FOUNDING_CAP = 5;
-export const FOUNDING_SEED = 0; // the first 5 confirmed requests are founding partners
+export const FOUNDING_SEED = 0; // first 5 requests can be good-cause boards
 export const TERM_MONTHS = 3;
 export const TERM_OPTIONS = [
   { months: 1, label: '1-month trial' },

@@ -9,7 +9,7 @@ import { buildLandmarks } from './landmarks.js?v=41';
 import { buildBillboards } from './billboards.js?v=15';
 import { buildTraffic } from './traffic.js?v=11';
 import { buildOuter } from './outer.js?v=12';
-import { createUI } from './ui.js?v=15';
+import { createUI } from './ui.js?v=16';
 import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=18';
 import { buildPinLayer } from './pinLayer.js?v=18';
 import { createPinUI } from './pinUI.js?v=16';
@@ -2799,6 +2799,19 @@ applyTheme(0);
 renderer.compile(scene, camera);
 viewZone(initialView, 1.0);
 animate();
+
+// One-time nudge: how to fly to a spot, then walk from it.
+const TELEPORT_TIP_KEY = 'chennai-teleport-tip-v1';
+try {
+  if (!localStorage.getItem(TELEPORT_TIP_KEY)) {
+    localStorage.setItem(TELEPORT_TIP_KEY, '1');
+    setTimeout(() => {
+      ui.toast(isCoarsePointer()
+        ? 'Double-tap an empty spot to fly there — then tap Walk to stroll from that spot.'
+        : 'Double-click an empty spot to fly there — then Walk starts from that spot.', 9000);
+    }, 2600);
+  }
+} catch (e) { /* private mode */ }
 
 // ?board=<slot-id> deep-links a board preview from the rate card.
 const boardParam = params.get('board');

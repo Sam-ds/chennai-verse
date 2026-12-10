@@ -326,11 +326,11 @@ export function createUI({ zones, slots, handlers }) {
   });
 
   // ---------- misc ----------
-  function toast(msg) {
+  function toast(msg, ms = 4200) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4200);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
   }
 
   function setNightUI(on) {

@@ -15,6 +15,8 @@ import { createPinUI } from './pinUI.js?v=11';
 import { createMyChennai } from './myChennai.js?v=6';
 import { createAuthUI } from './authUI.js?v=8';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=7';
+import { nearestVisit, visitCaption } from './visits.js?v=1';
+import { makeVisitCard } from './visitCard.js?v=1';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=7';
 import { track } from './analytics.js';
 import { mulberry32, clamp, lerp, easeInOutCubic } from './utils.js';
@@ -748,6 +750,154 @@ if (walkStick) {
 }
 
 // ---------------------------------------------------------------------------
+// proximity visit check-ins
+// ---------------------------------------------------------------------------
+const visitPrompt = document.getElementById('visit-prompt');
+const visitIcon = document.getElementById('visit-icon');
+const visitName = document.getElementById('visit-name');
+const visitShareBtn = document.getElementById('visit-share');
+const visitCloseBtn = document.getElementById('visit-close');
+const visitModal = document.getElementById('visit-modal');
+const visitModalClose = document.getElementById('visit-modal-close');
+const visitPreview = document.getElementById('visit-preview');
+const visitTitle = document.getElementById('visit-title');
+const visitLine = document.getElementById('visit-line');
+const visitDownload = document.getElementById('visit-download');
+const visitNative = document.getElementById('visit-native');
+const visitCaptionBtn = document.getElementById('visit-caption');
+const VISITED_KEY = 'chennai-visited-places-v1';
+
+let promptSpot = null;
+let dismissedVisit = null;
+let currentVisitSpot = null;
+let visitBlob = null;
+
+function visitBlocked() {
+  return !!document.querySelector(
+    '.pin-modal:not([hidden]), .pin-card:not([hidden]), .auth-modal:not([hidden]), '
+    + '.mc-modal:not([hidden]), .flat-modal:not([hidden]), .visit-modal:not([hidden]), .modal:not([hidden])',
+  ) || document.body.classList.contains('pin-placing');
+}
+
+function hideVisitPrompt() {
+  if (visitPrompt) visitPrompt.hidden = true;
+  promptSpot = null;
+}
+
+function updateVisitPrompt() {
+  if (!visitPrompt) return;
+  const focus = walk.active ? camera.position : controls.target;
+  const spot = nearestVisit(focus.x, focus.z);
+  if (!spot) {
+    dismissedVisit = null;
+    hideVisitPrompt();
+    return;
+  }
+  if (dismissedVisit === spot.id || visitBlocked()) {
+    hideVisitPrompt();
+    return;
+  }
+  if (!promptSpot || promptSpot.id !== spot.id) {
+    promptSpot = spot;
+    if (visitIcon) visitIcon.textContent = spot.icon;
+    if (visitName) visitName.textContent = spot.name;
+    visitPrompt.hidden = false;
+  }
+}
+
+function markVisited(id) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(VISITED_KEY) || '[]');
+    const list = Array.isArray(raw) ? raw : [];
+    if (!list.includes(id)) {
+      list.push(id);
+      localStorage.setItem(VISITED_KEY, JSON.stringify(list));
+    }
+  } catch (e) { /* ignore */ }
+}
+
+function openVisitModal(spot) {
+  if (!spot || !visitModal) return;
+  currentVisitSpot = spot;
+  markVisited(spot.id);
+  const canvas = makeVisitCard(spot, getAccount());
+  if (visitPreview) visitPreview.src = canvas.toDataURL('image/png');
+  if (visitTitle) visitTitle.textContent = spot.name;
+  if (visitLine) visitLine.textContent = spot.line;
+  visitModal.hidden = false;
+  if (visitPrompt) visitPrompt.hidden = true;
+  visitBlob = null;
+  canvas.toBlob((blob) => { visitBlob = blob; }, 'image/png');
+}
+
+function closeVisitModal() {
+  if (!visitModal) return;
+  visitModal.hidden = true;
+  if (currentVisitSpot) dismissedVisit = currentVisitSpot.id;
+  currentVisitSpot = null;
+  visitBlob = null;
+}
+
+function downloadVisitCard() {
+  if (!visitPreview?.src) return;
+  const a = document.createElement('a');
+  a.href = visitPreview.src;
+  a.download = `${currentVisitSpot?.id || 'chennai'}-visit.png`;
+  a.click();
+}
+
+async function shareVisitCard() {
+  if (!visitBlob) { downloadVisitCard(); return; }
+  const file = new File([visitBlob], `${currentVisitSpot?.id || 'chennai'}-visit.png`, { type: 'image/png' });
+  if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+    try {
+      await navigator.share({
+        title: currentVisitSpot?.name || 'Chennai visit',
+        text: currentVisitSpot ? visitCaption(currentVisitSpot, getAccount()) : 'I was here in Chennai Pixel City.',
+        files: [file],
+      });
+    } catch (e) { /* cancelled */ }
+  } else {
+    downloadVisitCard();
+    if (ui) ui.toast('Visit card downloaded.');
+  }
+}
+
+async function copyVisitCaption() {
+  if (!currentVisitSpot) return;
+  try {
+    await navigator.clipboard.writeText(visitCaption(currentVisitSpot, getAccount()));
+    if (ui) ui.toast('Caption copied.');
+  } catch (e) {
+    if (ui) ui.toast('Could not copy — download the card instead.');
+  }
+}
+
+if (visitShareBtn) {
+  visitShareBtn.addEventListener('click', () => {
+    if (promptSpot) openVisitModal(promptSpot);
+  });
+}
+if (visitCloseBtn) {
+  visitCloseBtn.addEventListener('click', () => {
+    if (promptSpot) dismissedVisit = promptSpot.id;
+    hideVisitPrompt();
+  });
+}
+if (visitModalClose) visitModalClose.addEventListener('click', closeVisitModal);
+if (visitModal) {
+  visitModal.addEventListener('click', (e) => {
+    if (e.target === visitModal) closeVisitModal();
+  });
+}
+if (visitDownload) visitDownload.addEventListener('click', downloadVisitCard);
+if (visitNative) visitNative.addEventListener('click', shareVisitCard);
+if (visitCaptionBtn) visitCaptionBtn.addEventListener('click', copyVisitCaption);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && visitModal && !visitModal.hidden) closeVisitModal();
+});
+
+// ---------------------------------------------------------------------------
 // selection / hover
 // ---------------------------------------------------------------------------
 const raycaster = new THREE.Raycaster();
@@ -1350,6 +1500,8 @@ function animate() {
     controls.update();
   }
 
+  updateVisitPrompt();
+
   // tour
   if (tourOn && !flight.active && !walk.active) {
     tourTimer += dt;
@@ -1461,6 +1613,7 @@ window.__chennai = {
   pinUI,
   myChennai,
   updateMyPinBtn,
+  updateVisitPrompt,
   authUI,
   openPin: (id) => openPin(id),
   openFlat: () => myChennai.openFlat(),

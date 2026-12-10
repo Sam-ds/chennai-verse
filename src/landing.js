@@ -7,7 +7,7 @@ import { drawSponsorAd } from './adArt.js?v=3';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=9';
 import { track, getUtm } from './analytics.js';
 import { formatINR } from './utils.js';
-import { saveBillboardReservation, emailReserveLink } from './billboardDb.js?v=4';
+import { emailReserveLink } from './billboardDb.js?v=4';
 
 const CLAIMS_KEY = 'chennai-pixel-city-claims-v1';
 const RESERVATIONS_KEY = 'chennai-pixel-city-founding-v1';
@@ -588,7 +588,8 @@ checkoutForm.addEventListener('submit', (e) => {
     endsAt: reservation.endsAt,
     source: 'landing',
   };
-  saveBillboardReservation(emailPayload).catch(() => {});
+  // The home page is preview-only: it never writes reservation rows.
+  // Prices and availability are local constants; the email request is the action.
   const emailHref = emailReserveLink(emailPayload);
   const successEmail = $('success-email-link');
   if (successEmail) successEmail.href = emailHref;

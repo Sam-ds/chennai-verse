@@ -1056,8 +1056,8 @@ function buildStreetLife(parent) {
   const g = new THREE.Group();
   parent.add(g);
   // Marina — sundal carts, juice stalls, beach umbrellas
-  addCart(g, 246, 26, 0.4, '#e4572e', 'SUNDAL');
-  addCart(g, 256, 168, -0.5, '#2a9d8f', 'FRESH JUICE');
+  addCart(g, 236, 26, 0.4, '#e4572e', 'SUNDAL');
+  addCart(g, 238, 168, -0.5, '#2a9d8f', 'FRESH JUICE');
   for (const [x, z, c] of [[298, 50, '#e4572e'], [304, 110, '#f2a33c'], [292, 180, '#2a9d8f']]) {
     addUmbrella(g, x, z, c, 1.1);
   }
@@ -1739,10 +1739,10 @@ function buildBanyanGarden(parent) {
 // ---------------------------------------------------------------------------
 function buildPaniPuriStalls(g) {
   const stalls = [
-    [246, 68, 0.35, '#e4572e'],
-    [-196, 62, -0.4, '#f2a33c'],
-    [240, 340, 0.5, '#2a9d8f'],
-    [-40, -250, 0.15, '#b56576'],
+    [236, 68, 0.35, '#e4572e'],
+    [-202, 52, -0.4, '#f2a33c'],
+    [228, 340, 0.5, '#2a9d8f'],
+    [-18, -250, 0.15, '#b56576'],
   ];
   for (const [x, z, rot, color] of stalls) {
     addCart(g, x, z, rot, color, 'PANI POORI');

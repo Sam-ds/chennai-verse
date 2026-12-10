@@ -4,7 +4,7 @@ import {
   PALETTE, shoreX, sandWidth, ROADS, RIVER, RIVER_WIDTH,
   DISTRICTS, STYLE_CONFIG, LANDMARKS, METRO, WINDOW_LIMIT,
 } from './config.js?v=9';
-import { SLOTS } from './ads.js?v=8';
+import { SLOTS } from './ads.js?v=9';
 import {
   mulberry32, rand, randInt, pick, clamp, shade, polylineDist, sampleAlong,
 } from './utils.js';

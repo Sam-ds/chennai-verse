@@ -395,7 +395,7 @@ export const SLOTS = [
   }),
   slot({
     id: 'road-marina-01', zone: 'marina', tier: 'starter', size: [8, 4],
-    x: 271, z: 136, type: 'pole', y: 7, rotY: 0.55, advertiser: null,
+    x: 236, z: 136, type: 'pole', y: 7, rotY: 0.55, advertiser: null,
     desc: 'Beach promenade starter board beside the evening crowd.',
   }),
   slot({

@@ -1,6 +1,6 @@
 import {
   PIN_TEMPLATES, PIN_TIMES_KEY, templateFor, timeAgo,
-} from './pins.js?v=14';
+} from './pins.js?v=15';
 import { getAccount } from './account.js?v=7';
 
 const $ = (id) => document.getElementById(id);

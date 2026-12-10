@@ -2346,7 +2346,7 @@ export function buildLandmarks(scene) {
   scene.add(labels);
   addLabel(labels, 'Marina Lighthouse', 294, 40, -62, '#f4a63b');
   addLabel(labels, 'Marina Beach', 262, 22, 130, '#f4a63b');
-  addLabel(labels, 'Chennai Central', -92, 42, -286, '#e4572e');
+  addLabel(labels, 'Chennai Central', -92, 56, -284, '#e4572e');
   addLabel(labels, 'Ripon Building', 62, 40, -296, '#f4a63b');
   addLabel(labels, 'Gemini Flyover', -70, 22, -40, '#f4a63b');
   addLabel(labels, 'T. Nagar', -160, 22, 52, '#d4a017');

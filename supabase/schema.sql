@@ -107,6 +107,12 @@ drop policy if exists "pins_select_authenticated" on chennai.pins;
 create policy "pins_select_authenticated" on chennai.pins
   for select to authenticated using (true);
 
+-- Visitors can browse pins without an account. Anonymous (session) pins are
+-- never inserted, so this only exposes pins people chose to share.
+drop policy if exists "pins_select_anon" on chennai.pins;
+create policy "pins_select_anon" on chennai.pins
+  for select to anon using (true);
+
 drop policy if exists "pins_insert_own" on chennai.pins;
 create policy "pins_insert_own" on chennai.pins
   for insert to authenticated with check (auth.uid() = author_id);
@@ -303,6 +309,7 @@ $$;
 grant usage on schema chennai to anon, authenticated, service_role;
 grant select, insert, update, delete on chennai.profiles to authenticated;
 grant select, insert, update, delete on chennai.pins to authenticated;
+grant select on chennai.pins to anon;
 grant insert on chennai.billboard_reservations to anon, authenticated;
 grant select on chennai.billboard_reservations to authenticated;
 grant all on chennai.billboard_reservations to service_role;

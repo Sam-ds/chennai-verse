@@ -50,6 +50,8 @@ export const PIN_TEMPLATE_BY_ID = Object.fromEntries(PIN_TEMPLATES.map((t) => [t
 
 export const PINS_KEY = 'chennai-pixel-city-pins-v1';
 export const PIN_TIMES_KEY = 'chennai-pixel-city-pin-times-v1';
+export const PINS_CACHE_KEY = 'chennai-pins-cache-v1';
+const PINS_CACHE_TTL = 5 * 60 * 1000; // reuse the cached read for 5 minutes
 
 const hoursAgo = (h) => Date.now() - h * 60 * 60 * 1000;
 
@@ -232,8 +234,32 @@ export function loadUserPins() {
   return Array.isArray(saved) ? saved : [];
 }
 
-export async function fetchPins() {
-  if (!supabaseReady) return [];
+// Read-through cache so a visitor's first load fetches the shared pins once and
+// every later view (or page navigation) is served from localStorage.
+export function loadCachedPins() {
+  const raw = readJson(PINS_CACHE_KEY, null);
+  if (!raw || !Array.isArray(raw.pins)) return [];
+  return raw.pins;
+}
+
+function readPinCache() {
+  const raw = readJson(PINS_CACHE_KEY, null);
+  if (!raw || !Array.isArray(raw.pins) || !raw.at) return null;
+  return raw;
+}
+
+function writePinCache(pins) {
+  try {
+    localStorage.setItem(PINS_CACHE_KEY, JSON.stringify({ at: Date.now(), pins }));
+  } catch (e) { /* ignore quota errors */ }
+}
+
+export async function fetchPins({ force = false } = {}) {
+  const cached = readPinCache();
+  if (!force && cached && Date.now() - cached.at < PINS_CACHE_TTL) {
+    return cached.pins;
+  }
+  if (!supabaseReady) return cached ? cached.pins : [];
   const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   try {
     const { data, error } = await db
@@ -243,7 +269,7 @@ export async function fetchPins() {
       .order('created_at', { ascending: false })
       .limit(200);
     if (error) throw error;
-    return (data || []).map((r) => ({
+    const pins = (data || []).map((r) => ({
       id: r.id,
       authorId: r.author_id,
       template: r.template,
@@ -256,8 +282,10 @@ export async function fetchPins() {
       createdAt: new Date(r.created_at).getTime(),
       shared: true,
     }));
+    writePinCache(pins);
+    return pins;
   } catch (e) {
-    return [];
+    return cached ? cached.pins : [];
   }
 }
 
@@ -280,7 +308,14 @@ export async function savePin(pin) {
         zone: pin.zone || '',
         created_at: new Date().toISOString(),
       });
-      if (!error) return pin;
+      if (!error) {
+        const cache = readPinCache();
+        if (cache) {
+          const next = [pin, ...cache.pins.filter((p) => p.id !== pin.id && p.authorId !== pin.authorId)];
+          writePinCache(next);
+        }
+        return pin;
+      }
     } catch (e) { /* fall back to local */ }
   }
   const list = loadUserPins().filter((p) => !pin.authorId || p.authorId !== pin.authorId);

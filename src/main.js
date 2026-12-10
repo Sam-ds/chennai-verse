@@ -5,12 +5,12 @@ import {
 } from './config.js?v=9';
 import { SLOTS, SLOT_BY_ID } from './ads.js?v=10';
 import { buildCity } from './city.js?v=19';
-import { buildLandmarks } from './landmarks.js?v=32';
+import { buildLandmarks } from './landmarks.js?v=33';
 import { buildBillboards } from './billboards.js?v=12';
 import { buildTraffic } from './traffic.js?v=9';
 import { buildOuter } from './outer.js?v=1';
 import { createUI } from './ui.js?v=10';
-import { loadPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=14';
+import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=15';
 import { buildPinLayer } from './pinLayer.js?v=14';
 import { createPinUI } from './pinUI.js?v=12';
 import { createMyChennai } from './myChennai.js?v=6';
@@ -190,10 +190,11 @@ const landmarks = buildLandmarks(scene);
 const billboards = buildBillboards(scene, SLOTS);
 const traffic = buildTraffic(scene);
 const outer = buildOuter(scene);
-const pinLayer = buildPinLayer(scene, loadPins());
-let pinsVisible = isSignedIn();
+const pinLayer = buildPinLayer(scene, [...loadPins(), ...loadCachedPins()]);
+// Everyone can see the community pins — signing in is only needed to drop one.
+let pinsVisible = true;
 pinLayer.group.visible = true;
-pinLayer.setOthersVisible(pinsVisible);
+pinLayer.setOthersVisible(true);
 const sessionPins = [];
 
 const myPinBtn = document.getElementById('btn-my-pin');
@@ -205,14 +206,16 @@ function updateMyPinBtn() {
 }
 if (myPinBtn) myPinBtn.addEventListener('click', () => goToMyPin());
 
-async function refreshPins() {
-  const list = await fetchPins();
+async function refreshPins(force = false) {
+  const list = await fetchPins({ force });
   for (const p of list) pinLayer.add(p);
   const count = pinLayer.all().length;
   const gc = document.getElementById('gate-count');
   if (gc) gc.textContent = `${count} ${count === 1 ? 'person' : 'people'} pinned`;
   updateMyPinBtn();
 }
+// Fetch once for every visitor (cached for 5 minutes afterwards).
+refreshPins();
 
 function persistSessionPins() {
   if (!sessionPins.length) return;
@@ -309,12 +312,13 @@ let pendingPinId = null;
 const authUI = createAuthUI({
   getPinCount: () => pinLayer.all().length,
   onAuthChange: (signedIn) => {
-    pinsVisible = signedIn;
+    // Pins stay visible whether or not someone is signed in.
+    pinsVisible = true;
     pinLayer.group.visible = true;
-    pinLayer.setOthersVisible(signedIn);
+    pinLayer.setOthersVisible(true);
     if (signedIn) {
       persistSessionPins();
-      refreshPins();
+      refreshPins(true);
     }
     updateMyPinBtn();
     if (!signedIn) {
@@ -353,6 +357,9 @@ let rotateOn = false;
 let tourOn = false;
 let tourTimer = 0;
 let tourIndex = 0;
+let tourPhase = 'travel';
+const TOUR_TRAVEL = 2.6;
+const TOUR_DWELL = 6;
 let activeView = 'marina';
 
 const dayC = {
@@ -474,6 +481,9 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// ---------------------------------------------------------------------------
+// cinematic tour — every place in the city, one smooth camera move each
+// ---------------------------------------------------------------------------
 function viewZone(id, dur = 1.7) {
   const preset = id === 'overview' ? OVERVIEW_CAMERA : ZONE_BY_ID[id] && ZONE_BY_ID[id].camera;
   if (!preset) return;
@@ -483,12 +493,104 @@ function viewZone(id, dur = 1.7) {
   flyTo(preset.pos, preset.target, dur);
   if (window.__chennai) track('view_zone', { zone: id });
 }
+
+const TOUR_EXTRA_STOPS = {
+  chepauk: { name: 'Chepauk Stadium', pos: [190, 118, -40], target: [80, 16, -150] },
+  banyan: { name: 'Adyar Banyan', pos: [348, 74, 528], target: [250, 16, 430] },
+  guindy: { name: 'Guindy Park', pos: [-172, 96, 258], target: [-292, 14, 188] },
+  airport: { name: 'Chennai Airport', pos: [-244, 96, 432], target: [-360, 14, 318] },
+};
+const TOUR_ORDER = [
+  'overview', 'central', 'chepauk', 'marina', 'mylapore', 'besant', 'omr',
+  'banyan', 'zoo', 'race', 'wonderland', 'airport', 'kathipara', 'guindy',
+  'tnagar', 'annasalai',
+];
+
+function tourStops() {
+  const stops = [];
+  for (const id of TOUR_ORDER) {
+    if (id === 'overview') {
+      stops.push({ id, name: 'Chennai', pos: OVERVIEW_CAMERA.pos, target: OVERVIEW_CAMERA.target });
+    } else if (ZONE_BY_ID[id] && ZONE_BY_ID[id].camera) {
+      const z = ZONE_BY_ID[id];
+      stops.push({ id, name: z.name, pos: z.camera.pos, target: z.camera.target });
+    } else if (TOUR_EXTRA_STOPS[id]) {
+      stops.push({ id, ...TOUR_EXTRA_STOPS[id] });
+    }
+  }
+  return stops;
+}
+const TOUR_STOPS = tourStops();
+
+const tourCaption = document.getElementById('tour-caption');
+const tourNameEl = document.getElementById('tour-name');
+const tourCountEl = document.getElementById('tour-count');
+
+function showTourCaption(i) {
+  const stop = TOUR_STOPS[i];
+  if (!stop) return;
+  if (tourNameEl) tourNameEl.textContent = stop.name;
+  if (tourCountEl) tourCountEl.textContent = `${i + 1} / ${TOUR_STOPS.length}`;
+  if (tourCaption) {
+    tourCaption.hidden = false;
+    tourCaption.classList.remove('show');
+    void tourCaption.offsetWidth;
+    tourCaption.classList.add('show');
+  }
+}
+
+function applyTourStop(i) {
+  const stop = TOUR_STOPS[i];
+  if (!stop) return;
+  activeView = stop.id;
+  if (ui) ui.setActiveZone(stop.id);
+  showTourCaption(i);
+  flyTo(stop.pos, stop.target, TOUR_TRAVEL);
+}
+
+function orbitTour(dt) {
+  const target = controls.target;
+  const off = camera.position.clone().sub(target);
+  const ang = Math.min(dt, 0.1) * 0.22;
+  const c = Math.cos(ang);
+  const s = Math.sin(ang);
+  const ox = off.x * c - off.z * s;
+  const oz = off.x * s + off.z * c;
+  off.x = ox;
+  off.z = oz;
+  camera.position.copy(target).add(off);
+  camera.lookAt(target);
+}
+
 function setTour(on) {
+  if (on === tourOn) {
+    if (!on && tourCaption) tourCaption.hidden = true;
+    return;
+  }
   tourOn = on;
   if (on) {
-    const order = ['overview', ...ZONES.map((z) => z.id)];
-    tourIndex = Math.max(0, order.indexOf(activeView));
+    if (walk.active) exitWalk();
+    if (myChennai) myChennai.closePanel();
+    if (pinUI) {
+      pinUI.closeComposer();
+      pinUI.hideCard();
+      pinUI.hideTooltip();
+    }
+    if (ui) ui.hideTooltip();
+    tourIndex = 0;
+    tourPhase = 'travel';
     tourTimer = 0;
+    applyTourStop(0);
+  } else {
+    tourPhase = 'travel';
+    if (tourCaption) {
+      tourCaption.hidden = true;
+      tourCaption.classList.remove('show');
+    }
+    if (!walk.active) {
+      controls.enabled = true;
+      controls.update();
+    }
   }
 }
 
@@ -1454,6 +1556,12 @@ function goToMyPin() {
 }
 
 function requestPinPlacement() {
+  // Viewing pins is open to everyone; dropping one needs an account.
+  if (!isSignedIn()) {
+    if (authUI) authUI.openSignup({ reason: 'pin' });
+    if (ui) ui.toast('Sign in to drop your pin — browsing is open to everyone.');
+    return;
+  }
   startPinPlacement();
 }
 
@@ -1866,10 +1974,15 @@ function animate() {
     camera.lookAt(controls.target);
     if (t >= 1) {
       flight.active = false;
-      controls.enabled = true;
-      controls.update();
+      if (tourOn) {
+        tourPhase = 'dwell';
+        tourTimer = 0;
+      } else {
+        controls.enabled = true;
+        controls.update();
+      }
     }
-  } else {
+  } else if (!tourOn) {
     controls.autoRotate = rotateOn;
     if (zoomTarget != null) {
       const offset = camera.position.clone().sub(controls.target);
@@ -1889,14 +2002,19 @@ function animate() {
   updateVisitPrompt();
   updateExperiencePrompt();
 
-  // tour
+  // cinematic tour — slow orbit at each stop, then glide to the next
   if (tourOn && !flight.active && !walk.active) {
-    tourTimer += dt;
-    if (tourTimer > 7.5) {
+    if (tourPhase === 'travel') {
+      tourPhase = 'dwell';
       tourTimer = 0;
-      const order = ['overview', ...ZONES.map((z) => z.id)];
-      tourIndex = (tourIndex + 1) % order.length;
-      viewZone(order[tourIndex], 2.2);
+    }
+    tourTimer += dt;
+    orbitTour(dt);
+    if (tourTimer >= TOUR_DWELL) {
+      tourTimer = 0;
+      tourIndex = (tourIndex + 1) % TOUR_STOPS.length;
+      tourPhase = 'travel';
+      applyTourStop(tourIndex);
     }
   }
 
@@ -1988,7 +2106,7 @@ if (autoWalk) {
   setTimeout(() => {
     const detail = document.getElementById('detail');
     const detailOpen = detail && !detail.hidden;
-    if (!walk.active && !pinMode && !detailOpen && !visitBlocked()) enterWalk();
+    if (!walk.active && !pinMode && !detailOpen && !tourOn && !visitBlocked()) enterWalk();
   }, 4600);
 }
 

@@ -24,6 +24,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check board layout
+        run: node --experimental-loader ./scripts/query-loader.mjs scripts/check-board-layout.mjs
+
       - name: Prepare static site
         run: |
           mkdir -p dist

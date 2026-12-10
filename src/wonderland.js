@@ -613,15 +613,15 @@ buildWhack();
 const wheel = $('wheel');
 const spinBtn = $('spin-btn');
 const spinResult = $('spin-result');
-const SPIN_PRIZES = [
-  'Filter coffee, on the house',
-  'Marina sunset seat',
-  'One free auto ride',
-  'Temple bell blessing',
-  'Kite over Elliot’s',
-  'Mount Road playlist',
-  'Wonderland badge',
-  'Extra spoon of podi',
+const SPIN_NOTES = [
+  'You make Chennai brighter.',
+  'A little luck looks good on you.',
+  'Good things are on their way.',
+  'Take a breath. You’re doing fine.',
+  'Today is a good day to start something.',
+  'Someone is quietly rooting for you.',
+  'Keep going — you’re closer than you think.',
+  'Chennai is proud of you.',
 ];
 let spinCount = 0;
 let spinning = false;
@@ -630,7 +630,7 @@ function spin() {
   if (!wheel || spinning) return;
   spinning = true;
   if (spinBtn) spinBtn.disabled = true;
-  const index = Math.floor(Math.random() * SPIN_PRIZES.length);
+  const index = Math.floor(Math.random() * SPIN_NOTES.length);
   spinCount += 1;
   const turns = spinCount * 5;
   const target = turns * 360 + (360 - (index * 45 + 22.5));
@@ -640,14 +640,14 @@ function spin() {
     spinning = false;
     if (spinBtn) spinBtn.disabled = false;
     if (spinResult) {
-      spinResult.textContent = `You got: ${SPIN_PRIZES[index]}`;
+      spinResult.textContent = SPIN_NOTES[index];
       spinResult.classList.remove('win');
       void spinResult.offsetWidth;
       spinResult.classList.add('win');
     }
     playTone(520, 0.09, 'triangle');
     markStamp('spin');
-    toast('Virtual badge collected.');
+    toast('A little note for you.');
   }, 3300);
 }
 

@@ -42,6 +42,18 @@ function addCyl(g, rt, rb, h, x, y, z, color, seg = 10, opts = {}) {
   return m;
 }
 
+function addSphere(g, r, x, y, z, color, opts = {}) {
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(r, opts.seg ?? 10, opts.seg ?? 8),
+    opts.material || mat(color, opts),
+  );
+  m.position.set(x, y, z);
+  if (opts.scaleY) m.scale.y = opts.scaleY;
+  m.castShadow = false;
+  g.add(m);
+  return m;
+}
+
 function addSign(g, text, w, h, x, y, z, opts = {}) {
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
@@ -68,9 +80,9 @@ function buildForest(scene) {
   const color = new THREE.Color();
   const palette = ['#3f7a45', '#4f8a4a', '#5f9a56', '#6aa05a', '#467f48'];
   const exclusions = [
-    [-520, 760, 170], [0, 500, 95], [-200, 480, 55], [-500, 200, 55],
+    [-520, 760, 230], [0, 500, 95], [-200, 480, 55], [-500, 200, 55],
     [-430, 520, 110], [120, 600, 150], [-120, 720, 170], [-430, 330, 90],
-    [250, 430, 90], [-240, 380, 90],
+    [250, 430, 90], [-240, 380, 90], [-300, 610, 130],
   ];
   let n = 0;
   let guard = 0;
@@ -127,30 +139,37 @@ function buildAirport(parent) {
   const g = new THREE.Group();
   parent.add(g);
   const ax = -520, az = 760;
-  addBox(g, 260, 0.2, 80, ax, 0.1, az, '#7fae62');
-  addBox(g, 220, 0.12, 18, ax, 0.2, az, '#343a42');
-  addBox(g, 220, 0.04, 0.5, ax, 0.28, az, '#f4f1e6');
-  for (let i = -100; i <= 100; i += 20) addBox(g, 10, 0.04, 0.3, ax + i, 0.3, az, '#f4f1e6');
-  // terminal + tower + hangar
-  addBox(g, 64, 9, 18, ax, 4.5, az + 32, '#e9dcc3');
-  addBox(g, 66, 1.2, 20, ax, 9.5, az + 32, '#d6453b');
-  addBox(g, 40, 4.5, 0.5, ax, 4.8, az + 22.8, '#8fb6c9', { material: mat('#8fb6c9', { rough: 0.2 }) });
-  addSign(g, 'CHENNAI AIRPORT', 30, 2.6, ax, 13, az + 40.5, { bg: '#123a4a', fg: '#f4d06f', width: 1024, height: 120, border: false });
-  addCyl(g, 3, 3.8, 18, ax + 42, 9, az + 34, '#e9dcc3', 10);
-  addBox(g, 7, 5, 7, ax + 42, 20, az + 34, '#8fb6c9');
-  addBox(g, 32, 10, 20, ax - 52, 5, az + 34, '#d9d3c4');
-  addBox(g, 33, 1, 21, ax - 52, 10.5, az + 34, '#8a9099');
+  addBox(g, 320, 0.2, 110, ax, 0.1, az, '#7fae62');
+  addBox(g, 300, 0.14, 24, ax, 0.2, az, '#343a42');
+  addBox(g, 300, 0.05, 0.7, ax, 0.29, az, '#f4f1e6');
+  for (let i = -140; i <= 140; i += 20) addBox(g, 14, 0.05, 0.4, ax + i, 0.3, az, '#f4f1e6');
+  // terminal + control tower + hangar
+  addBox(g, 104, 15, 32, ax, 7.5, az + 44, '#e9dcc3');
+  addBox(g, 107, 1.6, 34, ax, 15.8, az + 44, '#d6453b');
+  addBox(g, 66, 8, 0.6, ax, 7.5, az + 60.2, '#8fb6c9', { material: mat('#8fb6c9', { rough: 0.2 }) });
+  for (let i = -3; i <= 3; i++) {
+    addBox(g, 0.7, 9, 0.9, ax + i * 9.2, 4.5, az + 60.8, '#d9d3c4');
+  }
+  addSign(g, 'CHENNAI AIRPORT', 46, 3.6, ax, 19, az + 61.2, { bg: '#123a4a', fg: '#f4d06f', width: 1024, height: 120, border: false });
+  addCyl(g, 4.6, 5.4, 26, ax + 68, 13, az + 46, '#e9dcc3', 12);
+  addBox(g, 10, 7, 10, ax + 68, 28.5, az + 46, '#8fb6c9');
+  addBox(g, 11, 1, 11, ax + 68, 32.5, az + 46, '#d6453b');
+  addCyl(g, 0.22, 0.22, 3.4, ax + 68, 34.2, az + 46, '#f4d06f', 6);
+  addSphere(g, 0.7, ax + 68, 36, az + 46, '#f4d06f', { seg: 8 });
+  addBox(g, 52, 17, 34, ax - 78, 8.5, az + 46, '#d9d3c4');
+  addBox(g, 55, 1.4, 37, ax - 78, 17.5, az + 46, '#8a9099');
+  addBox(g, 12, 8, 4, ax - 78, 4, az + 63.2, '#5e6a74');
   // parked plane
   const parked = buildPlane();
-  parked.position.set(ax + 50, 1.4, az + 18);
+  parked.position.set(ax + 84, 1.6, az + 24);
   parked.rotation.y = 0.2;
-  parked.scale.setScalar(0.8);
+  parked.scale.setScalar(1.15);
   g.add(parked);
 
   // runway lights
-  for (let i = -100; i <= 100; i += 20) {
-    addBox(g, 0.6, 0.2, 0.6, ax + i, 0.4, az - 9, '#f4d06f', { emissive: '#f4d06f', emissiveI: 0.5 });
-    addBox(g, 0.6, 0.2, 0.6, ax + i, 0.4, az + 9, '#f4d06f', { emissive: '#f4d06f', emissiveI: 0.5 });
+  for (let i = -140; i <= 140; i += 20) {
+    addBox(g, 0.7, 0.24, 0.7, ax + i, 0.42, az - 12, '#f4d06f', { emissive: '#f4d06f', emissiveI: 0.6 });
+    addBox(g, 0.7, 0.24, 0.7, ax + i, 0.42, az + 12, '#f4d06f', { emissive: '#f4d06f', emissiveI: 0.6 });
   }
 
   const takeoff = buildPlane();
@@ -174,12 +193,12 @@ function updateAirport(airport, t) {
   } else if (a < 9) {
     takeoff.visible = true;
     const p = (a - 2) / 7;
-    takeoff.position.set(ax - 105 + p * 155, 1.4, az);
+    takeoff.position.set(ax - 140 + p * 280, 1.4, az);
     takeoff.rotation.y = 0;
   } else if (a < 16) {
     takeoff.visible = true;
     const p = (a - 9) / 7;
-    takeoff.position.set(ax + 50 + p * 150, 1.4 + p * 80, az + p * 18);
+    takeoff.position.set(ax + 140 + p * 150, 1.4 + p * 80, az + p * 18);
     takeoff.rotation.y = -0.12;
     takeoff.rotation.z = p * 0.18;
   } else {
@@ -192,13 +211,13 @@ function updateAirport(airport, t) {
   } else if (b < 9) {
     landing.visible = true;
     const p = (b - 2) / 7;
-    landing.position.set(ax + 170 - p * 150, 1.4 + 80 * (1 - p), az + 18 * (1 - p));
+    landing.position.set(ax + 290 - p * 150, 1.4 + 80 * (1 - p), az + 18 * (1 - p));
     landing.rotation.y = Math.PI;
     landing.rotation.z = -0.18 * (1 - p);
   } else if (b < 16) {
     landing.visible = true;
     const p = (b - 9) / 7;
-    landing.position.set(ax + 20 - p * 125, 1.4, az);
+    landing.position.set(ax + 140 - p * 280, 1.4, az);
     landing.rotation.y = Math.PI;
   } else {
     landing.visible = false;
@@ -248,48 +267,229 @@ function buildBazaar(parent) {
   const g = new THREE.Group();
   parent.add(g);
   const bx = 0, bz = 500;
-  addBox(g, 110, 0.18, 60, bx, 0.09, bz, '#d9cbb5');
-  const baseGeo = new THREE.BoxGeometry(3.2, 2.3, 3.2);
-  const roofGeo = new THREE.BoxGeometry(3.8, 0.35, 3.8);
-  const baseMat = new THREE.MeshStandardMaterial({ color: '#f6f1e6', roughness: 0.9 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: '#e4572e', roughness: 0.8 });
-  const bases = new THREE.InstancedMesh(baseGeo, baseMat, 50);
-  const roofs = new THREE.InstancedMesh(roofGeo, roofMat, 50);
+
+  // paved market floor + centre aisle
+  addBox(g, 152, 0.22, 84, bx, 0.11, bz, '#ded2bc');
+  addBox(g, 148, 0.08, 80, bx, 0.24, bz, '#cec0a6');
+  addBox(g, 16, 0.05, 78, bx, 0.3, bz, '#efe7d6');
+  for (let r = 0; r < 5; r++) {
+    addBox(g, 142, 0.04, 2.4, bx, 0.31, bz - 23 + r * 11.5, '#e8ddc9');
+  }
+
+  const cats = [
+    { label: 'CAFÉ', roof: '#e4572e', awning: '#f4d06f' },
+    { label: 'BOOKS', roof: '#2a9d8f', awning: '#f6efe0' },
+    { label: 'FLOWERS', roof: '#b56576', awning: '#f2a33c' },
+    { label: 'TEXTILES', roof: '#4c86a8', awning: '#e4572e' },
+    { label: 'SPICES', roof: '#d4a017', awning: '#2a9d8f' },
+    { label: 'TOYS', roof: '#8b7bb5', awning: '#f4d06f' },
+    { label: 'SNACKS', roof: '#c96f3f', awning: '#f6efe0' },
+    { label: 'CRAFTS', roof: '#1f6b62', awning: '#e8a33a' },
+  ];
+  const signMats = cats.map((c) => new THREE.MeshBasicMaterial({
+    map: makeSignTexture(c.label, {
+      bg: '#15332b', fg: c.awning, width: 512, height: 110, border: false,
+    }),
+    toneMapped: false,
+  }));
+
+  const n = 50;
+  const bodyGeo = new THREE.BoxGeometry(5, 3.2, 4.4);
+  const roofGeo = new THREE.BoxGeometry(6.4, 0.45, 5.6);
+  const awningGeo = new THREE.BoxGeometry(5.8, 0.18, 2.1);
+  const counterGeo = new THREE.BoxGeometry(4.4, 1, 0.7);
+  const crateGeo = new THREE.BoxGeometry(1.2, 0.75, 0.8);
+  const bodyMesh = new THREE.InstancedMesh(bodyGeo, mat('#f6efe0'), n);
+  const roofMesh = new THREE.InstancedMesh(roofGeo, mat('#ffffff'), n);
+  const awningMesh = new THREE.InstancedMesh(awningGeo, mat('#ffffff'), n);
+  const counterMesh = new THREE.InstancedMesh(counterGeo, mat('#8b5e3c'), n);
+  const crateMesh = new THREE.InstancedMesh(crateGeo, mat('#ffffff'), n);
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
-  const palette = ['#e4572e', '#f2a33c', '#2a9d8f', '#4c86a8', '#b56576', '#f4d06f'];
-  for (let i = 0; i < 50; i++) {
+  const bodyTones = ['#f6efe0', '#f1e5cf', '#fbf5e9', '#e9dcc3'];
+
+  for (let i = 0; i < n; i++) {
     const col = i % 10;
     const row = Math.floor(i / 10);
-    const x = bx - 40.5 + col * 9;
-    const z = bz - 20 + row * 8;
-    dummy.position.set(x, 1.15, z);
-    dummy.rotation.y = row % 2 ? 0.03 : -0.03;
+    const x = col < 5 ? -58 + col * 11 : 14 + (col - 5) * 11;
+    const z = bz - 23 + row * 11.5;
+    const cat = cats[i % cats.length];
+
+    dummy.position.set(x, 1.8, z);
+    dummy.rotation.set(0, row % 2 ? 0.025 : -0.025, 0);
+    dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
-    bases.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = 2.45;
+    bodyMesh.setMatrixAt(i, dummy.matrix);
+    bodyMesh.setColorAt(i, color.set(bodyTones[i % bodyTones.length]));
+
+    dummy.position.set(x, 3.62, z);
     dummy.updateMatrix();
-    roofs.setMatrixAt(i, dummy.matrix);
-    color.set(palette[i % palette.length]);
-    roofs.setColorAt(i, color);
+    roofMesh.setMatrixAt(i, dummy.matrix);
+    roofMesh.setColorAt(i, color.set(cat.roof));
+
+    dummy.position.set(x, 3.1, z + 2.55);
+    dummy.rotation.set(-0.08, 0, 0);
+    dummy.updateMatrix();
+    awningMesh.setMatrixAt(i, dummy.matrix);
+    awningMesh.setColorAt(i, color.set(cat.awning));
+
+    dummy.position.set(x, 0.5, z + 2.7);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    counterMesh.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(x + 1.9, 0.38, z + 3.3);
+    dummy.updateMatrix();
+    crateMesh.setMatrixAt(i, dummy.matrix);
+    crateMesh.setColorAt(i, color.set(cat.roof));
+
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.95), signMats[i % signMats.length]);
+    sign.position.set(x, 4.15, z + 2.62);
+    g.add(sign);
   }
-  bases.instanceMatrix.needsUpdate = true;
-  roofs.instanceMatrix.needsUpdate = true;
-  if (roofs.instanceColor) roofs.instanceColor.needsUpdate = true;
-  g.add(bases, roofs);
-  // entrance and sign
-  for (const dx of [-52, 52]) addBox(g, 2.4, 12, 2.4, bx + dx, 6, bz + 28, '#e4572e');
-  addBox(g, 110, 2.2, 2.2, bx, 12, bz + 28, '#f4f1e6');
-  addSign(g, 'VIRTUAL BAZAAR · 50 SHOPS', 52, 3.2, bx, 12, bz + 29.3, { bg: '#1e5b3a', fg: '#f4d06f', width: 1024, height: 120, border: false });
+  for (const mesh of [bodyMesh, roofMesh, awningMesh, crateMesh]) {
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    g.add(mesh);
+  }
+  counterMesh.instanceMatrix.needsUpdate = true;
+  g.add(counterMesh);
+
+  // centre fountain + bazaar totem
+  addCyl(g, 6.4, 7, 0.9, bx, 0.55, bz, '#d9cbb5', 22);
+  addCyl(g, 5.2, 5.2, 0.32, bx, 1.02, bz, '#4c86a8', 22);
+  addCyl(g, 1.2, 1.7, 3.2, bx, 2.6, bz, '#d9cbb5', 12);
+  addSphere(g, 1.25, bx, 4.5, bz, '#f4d06f', { seg: 12 });
+  addSign(g, 'VIRTUAL BAZAAR · 50 SHOPS', 26, 2.2, bx, 9.2, bz + 1, {
+    bg: '#173a32', fg: '#f4d06f', width: 1024, height: 110, border: false,
+  });
+
+  // entrance arch
+  for (const dx of [-68, 68]) {
+    addBox(g, 3.2, 15, 3.2, bx + dx, 7.5, bz + 38, '#e4572e');
+    addBox(g, 4.2, 0.8, 4.2, bx + dx, 15.2, bz + 38, '#f4d06f');
+  }
+  addBox(g, 150, 2.4, 3.2, bx, 15.2, bz + 38, '#f4f1e6');
+  addSign(g, 'VIRTUAL BAZAAR', 54, 3.6, bx, 15.2, bz + 39.8, {
+    bg: '#173a32', fg: '#f4d06f', width: 1024, height: 130, border: false,
+  });
+
+  // festoon bulbs down the centre aisle and across the entrance
+  const bulbGeo = new THREE.SphereGeometry(0.19, 6, 5);
+  const bulbs = new THREE.InstancedMesh(
+    bulbGeo,
+    mat('#ffe6a3', { emissive: '#f4d06f', emissiveI: 1.4 }),
+    30,
+  );
+  let bi = 0;
+  for (let z = 470; z <= 530; z += 6) {
+    dummy.position.set(0, 5.4, z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    bulbs.setMatrixAt(bi++, dummy.matrix);
+  }
+  for (let x = -60; x <= 60; x += 12) {
+    dummy.position.set(x, 14.2, bz + 38);
+    dummy.updateMatrix();
+    bulbs.setMatrixAt(bi++, dummy.matrix);
+  }
+  bulbs.instanceMatrix.needsUpdate = true;
+  g.add(bulbs);
+
   const hit = new THREE.Mesh(
-    new THREE.BoxGeometry(112, 18, 60),
+    new THREE.BoxGeometry(156, 20, 88),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
   );
-  hit.position.set(bx, 9, bz);
+  hit.position.set(bx, 10, bz);
   hit.userData.bazaar = true;
   g.add(hit);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
   return { group: g, hit, x: bx, z: bz };
+}
+
+function buildAuditorium(parent) {
+  const g = new THREE.Group();
+  parent.add(g);
+  const ax = -300, az = 610;
+
+  // plaza + stage deck
+  addBox(g, 92, 0.2, 84, ax, 0.1, az, '#cabfa9');
+  addBox(g, 74, 0.08, 66, ax, 0.22, az, '#b8ad96');
+  addBox(g, 46, 1.2, 16, ax, 0.6, az + 20, '#5b3f2a');
+  addBox(g, 46, 0.2, 16, ax, 1.3, az + 20, '#7a5233');
+
+  // back wall + stage screen
+  addBox(g, 47, 16, 1.2, ax, 8.2, az + 28, '#171b20');
+  addSign(g, 'OPEN AUDITORIUM', 32, 4.2, ax, 11.2, az + 28.7, {
+    bg: '#111a20', fg: '#f4d06f', width: 1024, height: 140, border: false,
+  });
+
+  // open truss roof
+  for (const dx of [-23, 23]) addBox(g, 1.1, 14, 1.1, ax + dx, 7, az + 24, '#2f353d');
+  addBox(g, 47, 1, 1.1, ax, 14, az + 24, '#2f353d');
+  addBox(g, 50, 0.35, 18, ax, 14.25, az + 24, '#1b1f26');
+  for (let i = 0; i < 6; i++) {
+    addSphere(g, 0.38, ax - 20 + i * 8, 13.7, az + 24, '#f4d06f', {
+      seg: 8, emissive: '#f4d06f', emissiveI: 1.2,
+    });
+  }
+
+  // speakers + stage edge lights
+  for (const dx of [-27, 27]) {
+    addBox(g, 3.2, 7.5, 3.2, ax + dx, 3.75, az + 17, '#20242a');
+    addBox(g, 1, 2.4, 1, ax + dx, 5.8, az + 15.4, '#8fb6c9', { emissive: '#8fb6c9', emissiveI: 0.2 });
+  }
+  for (let i = 0; i < 8; i++) {
+    addBox(g, 0.7, 0.25, 0.7, ax - 19 + i * 5.4, 1.45, az + 12.2, '#f4d06f', {
+      emissive: '#f4d06f', emissiveI: 0.7,
+    });
+  }
+
+  // amphitheatre tiers
+  for (let r = 0; r < 5; r++) {
+    const h = 0.4 + r * 0.36;
+    addBox(g, 62, h, 4.6, ax, h / 2 + 0.2, az + 8 - r * 5, '#d3c5ab');
+  }
+
+  // seats (instanced, alternating marigold/teal/coral)
+  const seatGeo = new THREE.BoxGeometry(1.5, 1.05, 1.3);
+  const seats = new THREE.InstancedMesh(seatGeo, mat('#ffffff'), 40);
+  const seatColors = ['#f4d06f', '#2a9d8f', '#e4572e', '#4c86a8', '#b56576'];
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  let si = 0;
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 8; c++) {
+      const x = ax - 24.5 + c * 7;
+      const z = az + 8 - r * 5;
+      dummy.position.set(x, 0.95 + r * 0.36, z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      seats.setMatrixAt(si, dummy.matrix);
+      seats.setColorAt(si, color.set(seatColors[(r + c) % seatColors.length]));
+      si++;
+    }
+  }
+  seats.instanceMatrix.needsUpdate = true;
+  if (seats.instanceColor) seats.instanceColor.needsUpdate = true;
+  g.add(seats);
+
+  // side planters
+  for (const [px, pz] of [[-40, 4], [40, 4], [-40, -18], [40, -18]]) {
+    addCyl(g, 2.4, 2.8, 1.3, ax + px, 0.85, az + pz, '#9a7b55', 10);
+    addSphere(g, 2.7, ax + px, 3.4, az + pz, '#3f7a45', { seg: 8, scaleY: 1.1 });
+  }
+
+  const hit = new THREE.Mesh(
+    new THREE.BoxGeometry(96, 24, 88),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+  );
+  hit.position.set(ax, 12, az);
+  hit.userData.auditorium = true;
+  g.add(hit);
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  return { group: g, hit, x: ax, z: az };
 }
 
 export function buildOuter(scene) {
@@ -301,9 +501,10 @@ export function buildOuter(scene) {
   buildParking(group);
   buildSupermarket(group);
   const bazaar = buildBazaar(group);
+  const auditorium = buildAuditorium(group);
   function update(t) {
     updateAirport(airport, t);
   }
   update(0);
-  return { group, forest, airport, bazaar, update };
+  return { group, forest, airport, bazaar, auditorium, update };
 }

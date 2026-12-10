@@ -3115,3 +3115,26 @@ body.walking .pin-hint { display: none; }
   .loader-skyline i:nth-child(4) { height: 34px; }
   .loader-skyline i:nth-child(5) { height: 46px; }
 }
+
+/* open auditorium panel */
+.concert-card { width: min(820px, 100%); max-height: 92vh; overflow-y: auto; }
+.concert-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin: 14px 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #000;
+}
+.concert-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.concert-credit { margin: 0 0 10px; font-size: 10.5px; line-height: 1.55; color: var(--muted); }
+.concert-credit a { color: var(--accent); }
+.concert-copy { margin: 0 0 14px; font-size: 11.5px; line-height: 1.6; color: rgba(243, 238, 227, 0.68); }
+.concert-copy a { color: var(--accent); }
+.concert-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.concert-actions .btn { flex: 1 1 160px; }
+@media (max-width: 560px) {
+  .concert-card { padding: 16px; border-radius: 18px; }
+  .concert-frame { aspect-ratio: 16 / 10; }
+}

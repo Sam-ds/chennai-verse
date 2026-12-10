@@ -2376,3 +2376,24 @@ body {
   color: var(--marigold);
 }
 .faq-group:first-child { margin-top: 0; }
+
+.hero-play {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 16px 0 0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hero-play span {
+  padding: 4px 9px;
+  border: 1px solid rgba(243, 234, 216, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--cream);
+}
+.hero-play i { font-style: normal; color: var(--marigold); }

@@ -4,11 +4,11 @@ import {
   THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, ROADS, shoreX,
 } from './config.js?v=9';
 import { SLOTS, SLOT_BY_ID } from './ads.js?v=11';
-import { buildCity } from './city.js?v=22';
-import { buildLandmarks } from './landmarks.js?v=37';
+import { buildCity } from './city.js?v=24';
+import { buildLandmarks } from './landmarks.js?v=39';
 import { buildBillboards } from './billboards.js?v=13';
 import { buildTraffic } from './traffic.js?v=9';
-import { buildOuter } from './outer.js?v=3';
+import { buildOuter } from './outer.js?v=5';
 import { createUI } from './ui.js?v=13';
 import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=16';
 import { buildPinLayer } from './pinLayer.js?v=16';
@@ -652,10 +652,10 @@ function viewZone(id, dur = 1.0) {
 }
 
 const TOUR_EXTRA_STOPS = {
-  chepauk: { name: 'Chepauk Stadium', pos: [190, 118, -40], target: [80, 16, -150] },
+  chepauk: { name: 'Chepauk Stadium', pos: [232, 118, -40], target: [115, 16, -150] },
   banyan: { name: 'Adyar Banyan', pos: [348, 74, 528], target: [250, 16, 430] },
   guindy: { name: 'Guindy Park', pos: [-172, 96, 258], target: [-292, 14, 188] },
-  airport: { name: 'Chennai Airport', pos: [-404, 96, 874], target: [-520, 14, 760] },
+  airport: { name: 'Chennai Airport', pos: [-430, 76, 876], target: [-520, 12, 796] },
 };
 const TOUR_ORDER = [
   'overview', 'central', 'chepauk', 'marina', 'mylapore', 'besant', 'omr',
@@ -1406,6 +1406,54 @@ const wonderlandDock = document.getElementById('btn-wonderland');
 if (wonderlandDock) wonderlandDock.addEventListener('click', () => viewZone('wonderland'));
 const raceDock = document.getElementById('btn-race');
 if (raceDock) raceDock.addEventListener('click', () => viewZone('race'));
+const concertDock = document.getElementById('btn-concert');
+if (concertDock) concertDock.addEventListener('click', () => viewConcert());
+
+function viewConcert() {
+  activeView = 'overview';
+  ui.setActiveZone('overview');
+  flyTo([-238, 62, 718], [-300, 8, 620], 1.2);
+  setTimeout(openConcertPanel, 550);
+  track('concert_view');
+}
+
+let concertLoaded = false;
+function openConcertPanel() {
+  const modal = document.getElementById('concert-modal');
+  if (!modal) return;
+  modal.hidden = false;
+  if (!concertLoaded) {
+    const frame = document.getElementById('concert-frame');
+    if (frame) {
+      frame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/K4DyBUG242c?rel=0&modestbranding=1" title="Open Auditorium — NoCopyrightSounds" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
+      concertLoaded = true;
+    }
+  }
+  track('concert_open');
+}
+
+function closeConcertPanel() {
+  const modal = document.getElementById('concert-modal');
+  if (!modal) return;
+  modal.hidden = true;
+  const frame = document.getElementById('concert-frame');
+  if (frame) frame.innerHTML = '';
+  concertLoaded = false;
+}
+
+const concertModalEl = document.getElementById('concert-modal');
+if (concertModalEl) {
+  concertModalEl.addEventListener('click', (e) => {
+    if (e.target === concertModalEl) closeConcertPanel();
+  });
+  const concertClose = document.getElementById('concert-close');
+  if (concertClose) concertClose.addEventListener('click', closeConcertPanel);
+  const concertDone = document.getElementById('concert-done');
+  if (concertDone) concertDone.addEventListener('click', closeConcertPanel);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !concertModalEl.hidden) closeConcertPanel();
+  });
+}
 
 // ---------------------------------------------------------------------------
 // selection / hover
@@ -1461,6 +1509,8 @@ function pickAt(clientX, clientY) {
   const race = raceTarget ? raycaster.intersectObject(raceTarget, false)[0] : null;
   const bazaarTarget = outer.bazaar.hit;
   const bazaar = raycaster.intersectObject(bazaarTarget, false)[0];
+  const auditoriumTarget = outer.auditorium ? outer.auditorium.hit : null;
+  const auditorium = auditoriumTarget ? raycaster.intersectObject(auditoriumTarget, false)[0] : null;
   const items = [];
   if (pin) items.push({ d: pin.distance, type: 'pin', id: pin.object.userData.pinId });
   if (board) items.push({ d: board.distance, type: 'board', id: board.object.userData.billboardId });
@@ -1468,6 +1518,7 @@ function pickAt(clientX, clientY) {
   if (wonderland) items.push({ d: wonderland.distance, type: 'wonderland' });
   if (race) items.push({ d: race.distance, type: 'race' });
   if (bazaar) items.push({ d: bazaar.distance, type: 'bazaar' });
+  if (auditorium) items.push({ d: auditorium.distance, type: 'auditorium' });
   items.sort((a, b) => a.d - b.d);
   const first = items[0];
   return {
@@ -1477,6 +1528,7 @@ function pickAt(clientX, clientY) {
     wonderland: !!(first && first.type === 'wonderland'),
     race: !!(first && first.type === 'race'),
     bazaar: !!(first && first.type === 'bazaar'),
+    auditorium: !!(first && first.type === 'auditorium'),
   };
 }
 
@@ -1563,6 +1615,10 @@ canvas.addEventListener('pointerup', (e) => {
       window.location.href = './shops.html';
       return;
     }
+    if (hit.auditorium) {
+      openConcertPanel();
+      return;
+    }
     if (hit.flat) {
       myChennai.openFlat();
       return;
@@ -1623,6 +1679,10 @@ canvas.addEventListener('pointerup', (e) => {
   }
   if (hit.bazaar) {
     window.location.href = './shops.html';
+    return;
+  }
+  if (hit.auditorium) {
+    openConcertPanel();
     return;
   }
   if (hit.flat) {
@@ -2421,6 +2481,10 @@ if (bazaarParam) {
     ui.toast('Virtual Bazaar — tap the bazaar to open a shop.');
     track('view_bazaar');
   }, 400);
+}
+
+if (params.get('concert') === '1') {
+  setTimeout(() => viewConcert(), 500);
 }
 
 const visitId = params.get('visit');

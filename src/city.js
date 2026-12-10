@@ -155,7 +155,6 @@ export function buildCity(scene) {
   // footprints clear stops procedural buildings growing through stadiums,
   // parks, the zoo and the race circuit.
   const EXTRA_EXCLUSIONS = [
-    { x: 80, z: -150, r: 100 },  // Chepauk
     { x: -240, z: 380, r: 76 },   // football ground
     { x: 120, z: 600, r: 132 },   // Vandalur Zoo
     { x: -120, z: 720, r: 150 },  // Chennai Circuit
@@ -175,10 +174,24 @@ export function buildCity(scene) {
 
   // The airport runway is a wide east-west strip near the city edge. Keep
   // buildings, trees and lamps off it so it never grows through the city.
-  const AIRPORT_CLEAR = { x0: -632, x1: -408, z0: 736, z1: 806 };
+  const AIRPORT_CLEAR = { x0: -704, x1: -336, z0: 722, z1: 826 };
   function inAirportClear(x, z, pad = 0) {
     return x > AIRPORT_CLEAR.x0 - pad && x < AIRPORT_CLEAR.x1 + pad
       && z > AIRPORT_CLEAR.z0 - pad && z < AIRPORT_CLEAR.z1 + pad;
+  }
+
+  // Chepauk is a large oval, so it needs an ellipse rather than a circle.
+  const STADIUM = { x: 115, z: -150, rx: 136, rz: 104 };
+  function inStadium(x, z, pad = 0) {
+    const dx = (x - STADIUM.x) / (STADIUM.rx + pad);
+    const dz = (z - STADIUM.z) / (STADIUM.rz + pad);
+    return dx * dx + dz * dz < 1;
+  }
+
+  const AUDITORIUM_CLEAR = { x0: -360, x1: -240, z0: 555, z1: 665 };
+  function inAuditoriumClear(x, z, pad = 0) {
+    return x > AUDITORIUM_CLEAR.x0 - pad && x < AUDITORIUM_CLEAR.x1 + pad
+      && z > AUDITORIUM_CLEAR.z0 - pad && z < AUDITORIUM_CLEAR.z1 + pad;
   }
 
   // ---------- land ---------------------------------------------------------
@@ -383,6 +396,8 @@ export function buildCity(scene) {
     if (polylineDist(x, z, RIVER) < RIVER_WIDTH / 2 + diag + 8) return false;
     if (inRailYard(x, z, diag)) return false;
     if (inAirportClear(x, z, diag)) return false;
+    if (inStadium(x, z, diag)) return false;
+    if (inAuditoriumClear(x, z, diag)) return false;
     for (const lm of LANDMARKS) {
       if (Math.hypot(x - lm.x, z - lm.z) < lm.r + diag * 0.5) return false;
     }
@@ -637,11 +652,13 @@ export function buildCity(scene) {
     if (polylineDist(x, z, RIVER) < RIVER_WIDTH / 2 + 4) return false;
     if (inRailYard(x, z, 2)) return false;
     if (inAirportClear(x, z, 2)) return false;
+    if (inStadium(x, z, 2)) return false;
+    if (inAuditoriumClear(x, z, 2)) return false;
     for (const lm of LANDMARKS) {
       if (Math.hypot(x - lm.x, z - lm.z) < lm.r * 0.45) return false;
     }
     for (const lm of EXTRA_EXCLUSIONS) {
-      if (Math.hypot(x - lm.x, z - lm.z) < lm.r * 0.45) return false;
+      if (Math.hypot(x - lm.x, z - lm.z) < lm.r * 0.98) return false;
     }
     for (const f of footprints) {
       if (Math.hypot(x - f.x, z - f.z) < f.r + 2) return false;
@@ -707,6 +724,8 @@ export function buildCity(scene) {
       if (polylineDist(x, z, RIVER) < RIVER_WIDTH / 2 + 2) continue;
       if (inRailYard(x, z, 1.5)) continue;
       if (inAirportClear(x, z, 1.5)) continue;
+      if (inStadium(x, z, 1.5)) continue;
+      if (inAuditoriumClear(x, z, 1.5)) continue;
       const pole = new THREE.CylinderGeometry(0.11, 0.16, 5.4, 6);
       pole.translate(x, 2.7, z);
       solids.add(pole, '#4b5158');

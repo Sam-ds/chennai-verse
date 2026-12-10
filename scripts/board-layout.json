@@ -1,0 +1,652 @@
+[
+  {
+    "id": "anna-01",
+    "x": -98,
+    "z": -50,
+    "rotY": 0.85,
+    "size": [
+      22,
+      11
+    ],
+    "zone": "annasalai",
+    "tier": "premium",
+    "type": "roof"
+  },
+  {
+    "id": "anna-02",
+    "x": -31,
+    "z": -150,
+    "rotY": 0.95,
+    "size": [
+      18,
+      9
+    ],
+    "zone": "annasalai",
+    "tier": "premium",
+    "type": "pole"
+  },
+  {
+    "id": "anna-03",
+    "x": -82,
+    "z": 51,
+    "rotY": 0.8,
+    "size": [
+      16,
+      8
+    ],
+    "zone": "annasalai",
+    "tier": "premium",
+    "type": "roof"
+  },
+  {
+    "id": "anna-04",
+    "x": -14,
+    "z": -222,
+    "rotY": 0.7,
+    "size": [
+      16,
+      8
+    ],
+    "zone": "annasalai",
+    "tier": "premium",
+    "type": "roof"
+  },
+  {
+    "id": "besant-01",
+    "x": 214,
+    "z": 301,
+    "rotY": 0.7,
+    "size": [
+      18,
+      9
+    ],
+    "zone": "besant",
+    "tier": "standard",
+    "type": "roof"
+  },
+  {
+    "id": "besant-02",
+    "x": 289,
+    "z": 351,
+    "rotY": 0.9,
+    "size": [
+      12,
+      6
+    ],
+    "zone": "besant",
+    "tier": "standard",
+    "type": "pole"
+  },
+  {
+    "id": "besant-03",
+    "x": 204,
+    "z": 330,
+    "rotY": 0.85,
+    "size": [
+      14,
+      7
+    ],
+    "zone": "besant",
+    "tier": "standard",
+    "type": "roof"
+  },
+  {
+    "id": "besant-04",
+    "x": 150,
+    "z": 262,
+    "rotY": 0.75,
+    "size": [
+      8,
+      4
+    ],
+    "zone": "besant",
+    "tier": "starter",
+    "type": "pole"
+  },
+  {
+    "id": "central-01",
+    "x": -98,
+    "z": -270,
+    "rotY": 0,
+    "size": [
+      30,
+      10
+    ],
+    "zone": "central",
+    "tier": "mega",
+    "type": "landmark"
+  },
+  {
+    "id": "central-02",
+    "x": 118,
+    "z": -294,
+    "rotY": 0.4,
+    "size": [
+      12,
+      6
+    ],
+    "zone": "central",
+    "tier": "standard",
+    "type": "roof"
+  },
+  {
+    "id": "central-03",
+    "x": -6,
+    "z": -234,
+    "rotY": 0.35,
+    "size": [
+      14,
+      7
+    ],
+    "zone": "central",
+    "tier": "premium",
+    "type": "pole"
+  },
+  {
+    "id": "kathipara-01",
+    "x": -212,
+    "z": 242,
+    "rotY": 0.5,
+    "size": [
+      30,
+      15
+    ],
+    "zone": "kathipara",
+    "tier": "mega",
+    "type": "pole"
+  },
+  {
+    "id": "kathipara-02",
+    "x": -268,
+    "z": 288,
+    "rotY": 0.8,
+    "size": [
+      18,
+      9
+    ],
+    "zone": "kathipara",
+    "tier": "premium",
+    "type": "roof"
+  },
+  {
+    "id": "kathipara-03",
+    "x": -310,
+    "z": 282,
+    "rotY": 0.6,
+    "size": [
+      16,
+      8
+    ],
+    "zone": "kathipara",
+    "tier": "standard",
+    "type": "pole"
+  },
+  {
+    "id": "kathipara-04",
+    "x": -352,
+    "z": 148,
+    "rotY": 0.5,
+    "size": [
+      9,
+      4.5
+    ],
+    "zone": "kathipara",
+    "tier": "starter",
+    "type": "roof"
+  },
+  {
+    "id": "marina-01",
+    "x": 205,
+    "z": 20,
+    "rotY": 0.55,
+    "size": [
+      26,
+      13
+    ],
+    "zone": "marina",
+    "tier": "mega",
+    "type": "roof"
+  },
+  {
+    "id": "marina-02",
+    "x": 236,
+    "z": 96,
+    "rotY": 0.5,
+    "size": [
+      16,
+      8
+    ],
+    "zone": "marina",
+    "tier": "premium",
+    "type": "pole"
+  },
+  {
+    "id": "marina-03",
+    "x": 271,
+    "z": -40,
+    "rotY": 0.85,
+    "size": [
+      11,
+      5.5
+    ],
+    "zone": "marina",
+    "tier": "standard",
+    "type": "pole"
+  },
+  {
+    "id": "marina-04",
+    "x": 196,
+    "z": -16,
+    "rotY": 0.75,
+    "size": [
+      14,
+      7
+    ],
+    "zone": "marina",
+    "tier": "premium",
+    "type": "roof"
+  },
+  {
+    "id": "mylapore-01",
+    "x": 40,
+    "z": 196,
+    "rotY": 0.75,
+    "size": [
+      14,
+      7
+    ],
+    "zone": "mylapore",
+    "tier": "standard",
+    "type": "roof"
+  },
+  {
+    "id": "mylapore-02",
+    "x": 151,
+    "z": 149,
+    "rotY": 0.9,
+    "size": [
+      12,
+      6
+    ],
+    "zone": "mylapore",
+    "tier": "standard",
+    "type": "roof"
+  },
+  {
+    "id": "mylapore-03",
+    "x": 116,
+    "z": 214,
+    "rotY": 0.8,
+    "size": [
+      16,
+      8
+    ],
+    "zone": "mylapore",
+    "tier": "premium",
+    "type": "roof"
+  },
+  {
+    "id": "mylapore-04",
+    "x": 18,
+    "z": 232,
+    "rotY": 0.7,
+    "size": [
+      9,
+      4.5
+    ],
+    "zone": "mylapore",
+    "tier": "starter",
+    "type": "roof"
+  },
+  {
+    "id": "omr-01",
+    "x": 87,
+    "z": 300,
+    "rotY": 0.6,
+    "size": [
+      24,
+      12
+    ],
+    "zone": "omr",
+    "tier": "premium",
+    "type": "roof"
+  },
+  {
+    "id": "omr-02",
+    "x": 55,
+    "z": 267,
+    "rotY": 0.9,
+    "size": [
+      20,
+      10
+    ],
+    "zone": "omr",
+    "tier": "premium",
+    "type": "pole"
+  },
+  {
+    "id": "omr-03",
+    "x": -62,
+    "z": 352,
+    "rotY": 0.6,
+    "size": [
+      18,
+      9
+    ],
+    "zone": "omr",
+    "tier": "premium",
+    "type": "roof"
+  },
+  {
+    "id": "omr-04",
+    "x": -155,
+    "z": 344,
+    "rotY": 0.7,
+    "size": [
+      18,
+      9
+    ],
+    "zone": "omr",
+    "tier": "premium",
+    "type": "pole"
+  },
+  {
+    "id": "road-anna-01",
+    "x": -37,
+    "z": -111,
+    "rotY": 0.9,
+    "size": [
+      9,
+      4.5
+    ],
+    "zone": "annasalai",
+    "tier": "standard",
+    "type": "pole"
+  },
+  {
+    "id": "road-anna-02",
+    "x": -57,
+    "z": 119,
+    "rotY": 0.78,
+    "size": [
+      8,
+      4
+    ],
+    "zone": "annasalai",
+    "tier": "starter",
+    "type": "pole"
+  },
+  {
+    "id": "road-besant-01",
+    "x": 250,
+    "z": 270,
+    "rotY": 0.72,
+    "size": [
+      9,
+      4.5
+    ],
+    "zone": "besant",
+    "tier": "standard",
+    "type": "pole"
+  },
+  {
+    "id": "road-besant-02",
+    "x": 220,
+    "z": 366,
+    "rotY": 0.78,
+    "size": [
+      8,
+      4
+    ],
+    "zone": "besant",
+    "tier": "starter",
+    "type": "pole"
+  },
+  {
+    "id": "road-central-01",
+    "x": -54,
+    "z": -315,
+    "rotY": 0.15,
+    "size": [
+      10,
+      5
+    ],
+    "zone": "central",
+    "tier": "standard",
+    "type": "pole"
+  },
+  {
+    "id": "road-central-02",
+    "x": 28,
+    "z": -258,
+    "rotY": 0.35,
+    "size": [
+      8,
+      4
+    ],
+    "zone": "central",
+    "tier": "starter",
+    "type": "pole"
+  },
+  {
+    "id": "road-central-04",
+    "x": -146,
+    "z": -292,
+    "rotY": 0.2,
+    "size": [
+      8,
+      4
+    ],
+    "zone": "central",
+    "tier": "starter",
+    "type": "pole"
+  },
+  {
+    "id": "road-kathipara-01",
+    "x": -270,
+    "z": 206,
+    "rotY": 0.55,
+    "size": [
+      10,
+      5
+    ],
+    "zone": "kathipara",
+    "tier": "standard",
+    "type": "pole"
+  },
+  {
+    "id": "road-kathipara-02",
+    "x": -198,
+    "z": 304,
+    "rotY": 0.5,
+    "size": [
+      8,
+      4
+    ],
+    "zone": "kathipara",
+    "tier": "starter",
+    "type": "pole"
+  },
+  {
+    "id": "road-kathipara-03",
+    "x": -324,
+    "z": 232,
+    "rotY": 0.5,
+    "size": [
+      8,
+      4
+    ],
+    "zone": "kathipara",
+    "tier": "starter",
+    "type": "pole"
+  },
+  {
+    "id": "road-marina-01",
+    "x": 236,
+    "z": 136,
+    "rotY": 0.55,
+    "size": [
+      8,
+      4
+    ],
+    "zone": "marina",
+    "tier": "starter",
+    "type": "pole"
+  },
+  {
+    "id": "road-mylapore-01",
+    "x": 67,
+    "z": 126,
+    "rotY": 0.75,
+    "size": [
+      8,
+      4
+    ],
+    "zone": "mylapore",
+    "tier": "starter",
+    "type": "pole"
+  },
+  {
+    "id": "road-mylapore-02",
+    "x": 132,
+    "z": 236,
+    "rotY": 0.8,
+    "size": [
+      9,
+      4.5
+    ],
+    "zone": "mylapore",
+    "tier": "standard",
+    "type": "pole"
+  },
+  {
+    "id": "road-mylapore-03",
+    "x": 94,
+    "z": 254,
+    "rotY": 0.78,
+    "size": [
+      8,
+      4
+    ],
+    "zone": "mylapore",
+    "tier": "starter",
+    "type": "pole"
+  },
+  {
+    "id": "road-omr-01",
+    "x": -18,
+    "z": 274,
+    "rotY": 0.62,
+    "size": [
+      10,
+      5
+    ],
+    "zone": "omr",
+    "tier": "standard",
+    "type": "pole"
+  },
+  {
+    "id": "road-omr-02",
+    "x": -116,
+    "z": 374,
+    "rotY": 0.65,
+    "size": [
+      8,
+      4
+    ],
+    "zone": "omr",
+    "tier": "starter",
+    "type": "pole"
+  },
+  {
+    "id": "road-tnagar-01",
+    "x": -167,
+    "z": 141,
+    "rotY": 0.9,
+    "size": [
+      8,
+      4
+    ],
+    "zone": "tnagar",
+    "tier": "starter",
+    "type": "pole"
+  },
+  {
+    "id": "road-tnagar-02",
+    "x": -222,
+    "z": 61,
+    "rotY": 0.95,
+    "size": [
+      10,
+      5
+    ],
+    "zone": "tnagar",
+    "tier": "standard",
+    "type": "pole"
+  },
+  {
+    "id": "tnagar-01",
+    "x": -156,
+    "z": 16,
+    "rotY": 0.9,
+    "size": [
+      20,
+      10
+    ],
+    "zone": "tnagar",
+    "tier": "premium",
+    "type": "roof"
+  },
+  {
+    "id": "tnagar-02",
+    "x": -162,
+    "z": 88,
+    "rotY": 0.8,
+    "size": [
+      14,
+      7
+    ],
+    "zone": "tnagar",
+    "tier": "premium",
+    "type": "roof"
+  },
+  {
+    "id": "tnagar-03",
+    "x": -204,
+    "z": -18,
+    "rotY": 1.1,
+    "size": [
+      18,
+      9
+    ],
+    "zone": "tnagar",
+    "tier": "premium",
+    "type": "pole"
+  },
+  {
+    "id": "tnagar-04",
+    "x": -130,
+    "z": 118,
+    "rotY": 1,
+    "size": [
+      12,
+      6
+    ],
+    "zone": "tnagar",
+    "tier": "standard",
+    "type": "roof"
+  },
+  {
+    "id": "tnagar-05",
+    "x": -248,
+    "z": 122,
+    "rotY": 0.9,
+    "size": [
+      9,
+      4.5
+    ],
+    "zone": "tnagar",
+    "tier": "starter",
+    "type": "roof"
+  }
+]

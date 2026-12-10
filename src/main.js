@@ -95,7 +95,7 @@ controls.minPolarAngle = 0.1;
 controls.autoRotateSpeed = 0.32;
 controls.screenSpacePanning = false;
 controls.update();
-canvas.title = 'Drag or WASD to move · Shift/right-drag to orbit · Double-click to zoom in · Scroll to zoom';
+canvas.title = 'Drag or WASD to move · arrow keys to look · Shift/right-drag to orbit · Double-click to zoom in · Scroll to zoom';
 
 // ---------------------------------------------------------------------------
 // lights
@@ -597,10 +597,8 @@ const panRight = new THREE.Vector3();
 const panUp = new THREE.Vector3(0, 1, 0);
 function updateOrbitPan(dt) {
   if (walk.active || tourOn || flight.active || !panKeys.size) return;
-  const forward = (panKeys.has('w') || panKeys.has('arrowup') ? 1 : 0)
-    - (panKeys.has('s') || panKeys.has('arrowdown') ? 1 : 0);
-  const side = (panKeys.has('d') || panKeys.has('arrowright') ? 1 : 0)
-    - (panKeys.has('a') || panKeys.has('arrowleft') ? 1 : 0);
+  const forward = (panKeys.has('w') ? 1 : 0) - (panKeys.has('s') ? 1 : 0);
+  const side = (panKeys.has('d') ? 1 : 0) - (panKeys.has('a') ? 1 : 0);
   if (!forward && !side) return;
 
   camera.getWorldDirection(panDir);
@@ -610,7 +608,7 @@ function updateOrbitPan(dt) {
   panRight.crossVectors(panDir, panUp).normalize();
 
   const distance = camera.position.distanceTo(controls.target);
-  const speed = clamp(distance * 0.55, 24, 210) * (panKeys.has('shift') ? 1.8 : 1);
+  const speed = clamp(distance * 0.45, 20, 160) * (panKeys.has('shift') ? 1.8 : 1);
   const dx = (panRight.x * side + panDir.x * forward) * speed * dt;
   const dz = (panRight.z * side + panDir.z * forward) * speed * dt;
   const nextX = clamp(controls.target.x + dx, -540, 430);
@@ -619,6 +617,30 @@ function updateOrbitPan(dt) {
   camera.position.z += nextZ - controls.target.z;
   controls.target.x = nextX;
   controls.target.z = nextZ;
+}
+
+// Arrow keys rotate the view around the target (look left/right/up/down),
+// while WASD keeps moving the city beneath you.
+const orbitLookSpherical = new THREE.Spherical();
+const orbitLookOffset = new THREE.Vector3();
+function updateOrbitLook(dt) {
+  if (walk.active || tourOn || flight.active || !panKeys.size) return;
+  const yawInput = (panKeys.has('arrowleft') ? 1 : 0) - (panKeys.has('arrowright') ? 1 : 0);
+  const pitchInput = (panKeys.has('arrowup') ? 1 : 0) - (panKeys.has('arrowdown') ? 1 : 0);
+  if (!yawInput && !pitchInput) return;
+
+  orbitLookOffset.copy(camera.position).sub(controls.target);
+  orbitLookSpherical.setFromVector3(orbitLookOffset);
+  const speed = (panKeys.has('shift') ? 1.7 : 1) * 0.85 * dt;
+  orbitLookSpherical.theta += yawInput * speed;
+  orbitLookSpherical.phi += pitchInput * speed;
+  orbitLookSpherical.phi = clamp(
+    orbitLookSpherical.phi,
+    controls.minPolarAngle,
+    controls.maxPolarAngle,
+  );
+  orbitLookOffset.setFromSpherical(orbitLookSpherical);
+  camera.position.copy(controls.target).add(orbitLookOffset);
 }
 
 // ---------------------------------------------------------------------------
@@ -955,7 +977,8 @@ function enterWalk() {
     walk.pitch = MARINA_WALK_START.pitch;
   } else {
     walk.yaw = Math.atan2(-dir.x, -dir.z);
-    walk.pitch = Math.asin(clamp(dir.y, -1, 1));
+    // Always start level, looking straight ahead at the start point.
+    walk.pitch = 0;
     const spot = safeWalkSpot(controls.target.x, controls.target.z);
     walk.pos.set(spot.x, 0, spot.z);
   }
@@ -2195,6 +2218,7 @@ function animate() {
       camera.position.copy(controls.target).add(offset);
     }
     updateOrbitPan(dt);
+    updateOrbitLook(dt);
     controls.update();
   }
 

@@ -115,11 +115,8 @@ function claimedCount() {
 function updateCounter() {
   const claimed = claimedCount();
   const left = Math.max(0, FOUNDING_CAP - claimed);
-  $('claimed-count').textContent = claimed;
-  $('counter-left').textContent = `${left} left`;
   const finalLeft = $('final-left');
   if (finalLeft) finalLeft.textContent = left;
-  $('counter-fill').style.width = `${(claimed / FOUNDING_CAP) * 100}%`;
 }
 
 // ---------------------------------------------------------------------------

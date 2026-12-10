@@ -2676,3 +2676,13 @@ body.theme-punch .pin-arrow { color: #e84186; }
 body.theme-punch .hero-copy h1 em { text-decoration-color: rgba(232, 65, 134, 0.35); }
 body.theme-punch .pin-gate-text b { color: #14141a; }
 body.theme-punch .footer .seal.small { border-color: rgba(243, 234, 216, 0.4); }
+
+body.theme-punch .price-card { padding: 22px 18px 20px; }
+body.theme-punch .steps-grid { gap: 14px; }
+body.theme-punch .steps-grid article,
+body.theme-punch .steps-grid article:first-child {
+  padding: 20px 18px;
+  border: 1px solid rgba(20, 20, 26, 0.08);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.8);
+}

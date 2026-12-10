@@ -946,10 +946,24 @@ const visitLine = document.getElementById('visit-line');
 const visitDownload = document.getElementById('visit-download');
 const visitNative = document.getElementById('visit-native');
 const VISITED_KEY = 'chennai-visited-places-v1';
+const VISIT_SEEN_KEY = 'chennai-visit-seen-v1';
 
+let seenVisits;
+try {
+  seenVisits = new Set(JSON.parse(sessionStorage.getItem(VISIT_SEEN_KEY) || '[]'));
+} catch (e) {
+  seenVisits = new Set();
+}
 let promptSpot = null;
 let dismissedVisit = null;
 let currentVisitSpot = null;
+
+function markVisitSeen(id) {
+  seenVisits.add(id);
+  try {
+    sessionStorage.setItem(VISIT_SEEN_KEY, JSON.stringify([...seenVisits]));
+  } catch (e) { /* ignore */ }
+}
 
 function visitBlocked() {
   return !!document.querySelector(
@@ -976,12 +990,13 @@ function updateVisitPrompt() {
     hideVisitPrompt();
     return;
   }
-  if (dismissedVisit === spot.id || visitBlocked()) {
+  if (seenVisits.has(spot.id) || dismissedVisit === spot.id || visitBlocked()) {
     hideVisitPrompt();
     return;
   }
   if (!promptSpot || promptSpot.id !== spot.id) {
     promptSpot = spot;
+    markVisitSeen(spot.id);
     if (visitIcon) visitIcon.textContent = spot.icon;
     if (visitName) visitName.textContent = spot.name;
     visitPrompt.hidden = false;
@@ -999,7 +1014,7 @@ function markVisited(id) {
   } catch (e) { /* ignore */ }
 }
 
-function openVisitModal(spot) {
+function openVisitModal(spot, opts = {}) {
   if (!spot || !visitModal) return;
   currentVisitSpot = spot;
   markVisited(spot.id);
@@ -1983,7 +1998,7 @@ if (visitId) {
   if (spot) {
     setTimeout(() => {
       flyTo([spot.x + 80, 95, spot.z + 95], [spot.x, 12, spot.z], 2.2);
-      setTimeout(() => openVisitModal(spot), 2300);
+      setTimeout(() => openVisitModal(spot, { fromLink: true }), 2300);
     }, 900);
   }
 }

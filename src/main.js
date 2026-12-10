@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
-  THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, ROADS, shoreX, sandWidth,
+  THEME, ZONES, ZONE_BY_ID, OVERVIEW_CAMERA, TIERS, ROADS, shoreX,
 } from './config.js?v=9';
 import { SLOTS, SLOT_BY_ID } from './ads.js?v=11';
 import { buildCity } from './city.js?v=21';
@@ -840,15 +840,6 @@ function safeWalkSpot(x, z) {
   return spot;
 }
 
-const MARINA_WALK_START = (() => {
-  // Pavement on the land side of Kamarajar Salai (the Marina beach road).
-  const z = 36;
-  const roadX = shoreX(z) - sandWidth(z) - 15;
-  const spot = safeWalkSpot(roadX - 13, z);
-  return { x: spot.x, z: spot.z, yaw: -Math.PI / 2, pitch: 0 };
-})();
-let walkEnteredThisPage = false;
-
 function nearestRoadInfo(x, z) {
   let best = Infinity;
   let road = null;
@@ -959,24 +950,11 @@ function enterWalk() {
   zoomTarget = null;
   const dir = new THREE.Vector3();
   camera.getWorldDirection(dir);
-  // First walk in a fresh Marina visit always starts on the beach road; after
-  // that, walking starts from wherever the viewer already is in the city.
-  const firstOnPage = !walkEnteredThisPage;
-  walkEnteredThisPage = true;
-  const startAtMarina = firstOnPage
-    && activeView === 'marina'
-    && (!requested || requested === 'marina');
-  if (startAtMarina) {
-    walk.pos.set(MARINA_WALK_START.x, 0, MARINA_WALK_START.z);
-    walk.yaw = MARINA_WALK_START.yaw;
-    walk.pitch = MARINA_WALK_START.pitch;
-  } else {
-    walk.yaw = Math.atan2(-dir.x, -dir.z);
-    // Always start level, looking straight ahead at the start point.
-    walk.pitch = 0;
-    const spot = safeWalkSpot(controls.target.x, controls.target.z);
-    walk.pos.set(spot.x, 0, spot.z);
-  }
+  // Always start where the viewer currently is — never resume an old walk.
+  walk.yaw = Math.atan2(-dir.x, -dir.z);
+  walk.pitch = 0;
+  const startSpot = safeWalkSpot(controls.target.x, controls.target.z);
+  walk.pos.set(startSpot.x, 0, startSpot.z);
   walk.yawTarget = walk.yaw;
   walk.pitchTarget = walk.pitch;
   const spot = { x: walk.pos.x, z: walk.pos.z };
@@ -1008,7 +986,7 @@ function enterWalk() {
   setWalkButton(true);
   updateWalkCamera();
   updateWalkCompass();
-  track('walk_start', { x: Math.round(spot.x), z: Math.round(spot.z), resumed: !startAtMarina });
+  track('walk_start', { x: Math.round(spot.x), z: Math.round(spot.z), resumed: false });
 }
 
 function exitWalk() {

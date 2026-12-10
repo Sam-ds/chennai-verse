@@ -2412,6 +2412,17 @@ if (boardParam && SLOT_BY_ID[boardParam]) {
   track('preview_board', { slot: slot.id, tier: slot.tier, zone: slot.zoneId });
 }
 
+const bazaarParam = params.get('bazaar') === '1' || params.get('place') === 'bazaar';
+if (bazaarParam) {
+  setTimeout(() => {
+    activeView = 'overview';
+    ui.setActiveZone('overview');
+    flyTo([0, 92, 632], [0, 6, 500], 1.3);
+    ui.toast('Virtual Bazaar — tap the bazaar to open a shop.');
+    track('view_bazaar');
+  }, 400);
+}
+
 const visitId = params.get('visit');
 if (visitId) {
   const spot = VISIT_SPOTS.find((s) => s.id === visitId);

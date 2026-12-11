@@ -548,6 +548,13 @@ const zoomInFloat = document.getElementById('btn-zoom-in-float');
 const zoomOutFloat = document.getElementById('btn-zoom-out-float');
 if (zoomInFloat) zoomInFloat.addEventListener('click', () => zoomBy(0.78));
 if (zoomOutFloat) zoomOutFloat.addEventListener('click', () => zoomBy(1.28));
+const pinFloat = document.getElementById('btn-pin-float');
+if (pinFloat) {
+  pinFloat.addEventListener('click', () => {
+    const dockPin = document.getElementById('btn-pin');
+    if (dockPin) dockPin.click();
+  });
+}
 
 controls.addEventListener('start', () => { zoomTarget = null; });
 

@@ -2895,7 +2895,7 @@ async function shareView() {
   shareModal.hidden = false;
   shareCanvas = null;
   if (shareImage) shareImage.removeAttribute('src');
-  if (shareNote) shareNote.textContent = 'Preparing your postcard…';
+  if (shareNote) shareNote.textContent = 'Preparing your image…';
   let shot = null;
   try {
     shot = await requestViewCapture();
@@ -2908,10 +2908,10 @@ async function shareView() {
   try {
     shareCanvas = await buildViewCard(shot, { zone: currentZoneName(), time });
     if (shareImage) shareImage.src = shareCanvas.toDataURL('image/jpeg', 0.9);
-    if (shareNote) shareNote.textContent = 'Your view is captured on this device. Nothing is uploaded.';
+    if (shareNote) shareNote.textContent = 'Captured on this device. Join to explore the city and do a lot more fun.';
   } catch (e) {
     shareCanvas = null;
-    if (shareNote) shareNote.textContent = 'Could not build the postcard. Try again.';
+    if (shareNote) shareNote.textContent = 'Could not build the image. Try again.';
   }
 }
 

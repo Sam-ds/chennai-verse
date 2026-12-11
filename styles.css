@@ -3446,7 +3446,7 @@ body.walking .pin-hint { display: none; }
 .help-fab:hover { color: var(--accent); border-color: rgba(232, 163, 58, 0.5); }
 @media (max-width: 760px) {
   .help-fab { left: 10px; bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
-  body.walking .help-fab { display: none; }
+  body.walking .help-fab:not(.share-fab) { display: none; }
 }
 .move-card { width: min(560px, 100%); }
 .move-list {
@@ -3466,6 +3466,7 @@ body.walking .pin-hint { display: none; }
   .share-fab { bottom: calc(162px + env(safe-area-inset-bottom, 0px)); left: 10px; }
   /* keep the camera reachable while walking, but out of the joystick's way */
   body.walking .share-fab {
+    display: grid;
     top: 122px;
     right: 10px;
     left: auto;

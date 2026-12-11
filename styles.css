@@ -3398,3 +3398,28 @@ body.walking .pin-hint { display: none; }
    stays interactive, the dim backdrop lets clicks through. */
 #stage-modal { pointer-events: none; }
 #stage-modal .stage-card { pointer-events: auto; }
+
+@media (max-width: 760px) {
+  /* keep controls clear of the phone's gesture / home-indicator strip */
+  .dock { bottom: calc(30px + env(safe-area-inset-bottom, 0px)); }
+  .zoom-rail { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+  .start-card { bottom: calc(126px + env(safe-area-inset-bottom, 0px)); }
+  .walk-stick { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+  .walk-compass { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 760px) {
+  /* keep the stage HUD compact so Close never falls off the screen */
+  .concert-hud {
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 16px);
+    gap: 8px;
+    padding: 8px 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    white-space: normal;
+  }
+  .concert-hud .concert-hud-link { display: none; }
+  body.concert-open .zoom-rail { display: none; }
+  body.concert-open .pin-zone { display: none; }
+}

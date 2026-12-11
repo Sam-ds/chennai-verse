@@ -45,13 +45,16 @@ try {
 // renderer / scene / camera
 // ---------------------------------------------------------------------------
 const canvas = document.getElementById('scene');
+const coarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+const DPR_CAP = coarsePointer ? 1.5 : 1.75;
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: true,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_CAP));
 renderer.setSize(window.innerWidth, window.innerHeight);
+let shadowFrozen = false;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -501,6 +504,7 @@ function applyTheme(f) {
   sun.color.copy(dayC.sun).lerp(nightC.sun, f);
   sun.intensity = lerp(THEME.day.sunI, THEME.night.sunI, f);
   sun.position.lerpVectors(daySunPos, nightSunPos, f);
+  if (shadowFrozen) renderer.shadowMap.needsUpdate = true;
 
   hemi.color.copy(dayC.hemiSky).lerp(nightC.hemiSky, f);
   hemi.groundColor.copy(dayC.hemiGround).lerp(nightC.hemiGround, f);
@@ -1635,6 +1639,7 @@ function viewConcert() {
 function enterConcert() {
   if (concertActive) return;
   concertActive = true;
+  document.body.classList.add('concert-open');
   hideExperiencePrompt();
   hideVisitPrompt();
   concertPrevControls = controls.enabled;
@@ -1654,6 +1659,7 @@ function enterConcert() {
 function exitConcert() {
   if (!concertActive) return;
   concertActive = false;
+  document.body.classList.remove('concert-open');
   controls.enabled = concertPrevControls;
   if (concertLiveEl) concertLiveEl.hidden = true;
   clearStageMedia();
@@ -2641,6 +2647,7 @@ document.addEventListener('visibilitychange', () => {
 
 function animate() {
   requestAnimationFrame(animate);
+  if (document.hidden) return;
   const dt = Math.min(clock.getDelta(), 0.05);
   elapsed += dt;
 
@@ -2777,6 +2784,13 @@ function animate() {
   if (concertActive) updateConcertOverlay();
   renderer.render(scene, camera);
 
+  if (!shadowFrozen) {
+    // The sun is static except during a day/night blend; freeze the map after
+    // the first frame and refresh it only when the theme moves the sun.
+    shadowFrozen = true;
+    renderer.shadowMap.autoUpdate = false;
+  }
+
   if (firstFrame) {
     firstFrame = false;
     setTimeout(() => ui.hideLoader(), 650);
@@ -2787,7 +2801,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_CAP));
 });
 
 // ---------------------------------------------------------------------------
@@ -2997,6 +3011,7 @@ window.__chennai = {
   },
   startPinMode: () => requestPinPlacement(),
   getPins: () => pinLayer.all(),
+  stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries }),
   getFlight: () => ({
     active: flight.active,
     t: flight.t,

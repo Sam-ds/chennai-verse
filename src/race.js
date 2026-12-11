@@ -125,6 +125,7 @@ window.addEventListener('keyup', (e) => {
 
 for (const btn of document.querySelectorAll('.touch-pad button')) {
   const key = btn.dataset.key;
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     btn.setPointerCapture?.(e.pointerId);
@@ -157,6 +158,10 @@ function update(dt) {
   if (throttle) car.speed += 230 * dt;
   if (brake) car.speed -= 380 * dt;
   car.speed -= car.speed * 0.55 * dt;
+  // The car rolls forward gently on its own; hold GAS only to go faster.
+  if (!throttle && !brake && car.speed >= 0) {
+    car.speed = Math.max(car.speed, Math.min(58, car.speed + 150 * dt));
+  }
   car.speed = Math.max(-80, Math.min(maxSpeed, car.speed));
 
   const steer = (left ? -1 : 0) + (right ? 1 : 0);

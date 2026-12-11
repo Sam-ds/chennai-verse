@@ -204,3 +204,11 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   .race-top { padding: 10px 12px; }
   .race-back { padding: 8px 11px; font-size: 10px; }
 }
+
+/* keep long-press on the pedals from selecting the label text */
+.touch-pad button {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}

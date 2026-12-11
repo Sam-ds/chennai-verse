@@ -3379,3 +3379,17 @@ body.walking .pin-hint { display: none; }
   .start-card { bottom: 108px; }
   .start-card h2 { font-size: 20px; }
 }
+
+.pin-hide {
+  display: block;
+  margin: 10px auto 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: rgba(243, 238, 227, 0.55);
+  font: inherit;
+  font-size: 10.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pin-hide:hover { color: var(--accent); }

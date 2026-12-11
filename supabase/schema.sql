@@ -166,6 +166,7 @@ create table if not exists chennai.pins (
 );
 
 alter table chennai.pins add column if not exists avatar_url text;
+alter table chennai.pins add column if not exists hidden boolean not null default false;
 
 alter table chennai.pins add column if not exists author_id uuid references auth.users(id) on delete set null;
 alter table chennai.pins add column if not exists template text default 'chilling';
@@ -188,13 +189,13 @@ alter table chennai.pins enable row level security;
 
 drop policy if exists "pins_select_authenticated" on chennai.pins;
 create policy "pins_select_authenticated" on chennai.pins
-  for select to authenticated using (true);
+  for select to authenticated using (not hidden or author_id = auth.uid());
 
 -- Visitors can browse pins without an account. Anonymous (session) pins are
 -- never inserted, so this only exposes pins people chose to share.
 drop policy if exists "pins_select_anon" on chennai.pins;
 create policy "pins_select_anon" on chennai.pins
-  for select to anon using (true);
+  for select to anon using (not hidden);
 
 drop policy if exists "pins_insert_own" on chennai.pins;
 create policy "pins_insert_own" on chennai.pins

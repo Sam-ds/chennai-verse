@@ -10,9 +10,9 @@ import { buildBillboards } from './billboards.js?v=15';
 import { buildTraffic } from './traffic.js?v=11';
 import { buildOuter } from './outer.js?v=13';
 import { createUI } from './ui.js?v=16';
-import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor } from './pins.js?v=18';
-import { buildPinLayer } from './pinLayer.js?v=18';
-import { createPinUI } from './pinUI.js?v=16';
+import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor, setPinHidden } from './pins.js?v=19';
+import { buildPinLayer } from './pinLayer.js?v=19';
+import { createPinUI } from './pinUI.js?v=17';
 import { createMyChennai } from './myChennai.js?v=10';
 import { createAuthUI } from './authUI.js?v=12';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=10';
@@ -274,6 +274,7 @@ const pinUI = createPinUI({
   onRequestPlacement: () => requestPinPlacement(),
   onCancelPlacement: () => stopPinPlacement(),
   onToast: (msg) => ui.toast(msg),
+  onToggleHide: (pin) => togglePinHidden(pin),
 });
 
 const HOME_KEY = 'chennai-pixel-city-home-v1';
@@ -2087,6 +2088,20 @@ function goToMyPin() {
   }
   openPin(mine.id);
   track('goto_my_pin');
+}
+
+async function togglePinHidden(pin) {
+  if (!pin) return;
+  const next = !pin.hidden;
+  pin.hidden = next;
+  pinLayer.setHidden(pin.id, next);
+  if (pinUI) pinUI.openCard(pin);
+  const res = await setPinHidden(pin, next);
+  updateMyPinBtn();
+  let msg = next ? 'Pin hidden. Open My pin to show it again.' : 'Pin visible again.';
+  if (res && !res.ok) msg = next ? 'Hidden on this device for now.' : 'Shown on this device for now.';
+  ui.toast(msg, 5200);
+  track(next ? 'pin_hide' : 'pin_show');
 }
 
 function requestPinPlacement() {

@@ -99,21 +99,30 @@ export function buildPinLayer(scene, pins) {
       orbit,
       haloMat,
       ringMat,
+      hidden: !!pin.hidden,
       phase: Math.random() * Math.PI * 2,
     });
-    g.visible = othersVisible || mine.has(pin.id);
+    g.visible = !pin.hidden && (othersVisible || mine.has(pin.id));
   }
 
   function applyVisibility() {
     for (const [id, item] of items) {
-      item.group.visible = othersVisible || mine.has(id);
+      item.group.visible = !item.hidden && (othersVisible || mine.has(id));
     }
   }
 
   function markMine(id) {
     mine.add(id);
     const item = items.get(id);
-    if (item) item.group.visible = true;
+    if (item) item.group.visible = !item.hidden;
+  }
+
+  function setHidden(id, hidden) {
+    const item = items.get(id);
+    if (!item) return;
+    item.hidden = !!hidden;
+    item.pin.hidden = !!hidden;
+    item.group.visible = !item.hidden && (othersVisible || mine.has(id));
   }
 
   function setOthersVisible(v) {
@@ -174,6 +183,6 @@ export function buildPinLayer(scene, pins) {
 
   return {
     group, add, items, hits, setHover, update, getPosition, find, all,
-    markMine, setOthersVisible, visibleHits, remove,
+    markMine, setOthersVisible, visibleHits, remove, setHidden,
   };
 }

@@ -262,12 +262,22 @@ export async function fetchPins({ force = false } = {}) {
   if (!supabaseReady) return cached ? cached.pins : [];
   const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   try {
-    const { data, error } = await db
+    const cols = 'id,author_id,template,name,note,avatar_url,x,z,zone,created_at,hidden';
+    let { data, error } = await db
       .from('pins')
-      .select('id,author_id,template,name,note,avatar_url,x,z,zone,created_at')
+      .select(cols)
       .gte('created_at', cutoff)
       .order('created_at', { ascending: false })
       .limit(200);
+    if (error && /hidden|column/i.test(error.message || '')) {
+      // Pre-migration: fall back to the old column list so the map still loads.
+      ({ data, error } = await db
+        .from('pins')
+        .select('id,author_id,template,name,note,avatar_url,x,z,zone,created_at')
+        .gte('created_at', cutoff)
+        .order('created_at', { ascending: false })
+        .limit(200));
+    }
     if (error) throw error;
     const pins = (data || []).map((r) => ({
       id: r.id,
@@ -280,6 +290,7 @@ export async function fetchPins({ force = false } = {}) {
       z: r.z,
       zone: r.zone || '',
       createdAt: new Date(r.created_at).getTime(),
+      hidden: !!r.hidden,
       shared: true,
     }));
     writePinCache(pins);
@@ -358,4 +369,33 @@ export function timeAgo(ts) {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   return `${days}d ago`;
+}
+
+// Hide or show a pin. The owner keeps reading their own hidden row, so the
+// My pin card can flip it back on; everyone else stops seeing it.
+export async function setPinHidden(pin, hidden) {
+  if (!pin) return { ok: false };
+  const next = !!hidden;
+  pin.hidden = next;
+  try {
+    const cache = readPinCache();
+    if (cache) {
+      writePinCache(cache.pins.map((p) => (p.id === pin.id ? { ...p, hidden: next } : p)));
+    }
+    const list = loadUserPins().map((p) => (p.id === pin.id ? { ...p, hidden: next } : p));
+    localStorage.setItem(PINS_KEY, JSON.stringify(list.slice(-200)));
+  } catch (e) { /* private mode */ }
+  if (supabaseReady && pin.authorId) {
+    try {
+      const { error } = await db
+        .from('pins')
+        .update({ hidden: next })
+        .eq('id', pin.id)
+        .eq('author_id', pin.authorId);
+      if (error) return { ok: false, error };
+    } catch (error) {
+      return { ok: false, error };
+    }
+  }
+  return { ok: true };
 }

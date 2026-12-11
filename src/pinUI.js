@@ -5,7 +5,7 @@ import { getAccount } from './account.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 
-export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlacement, onToast }) {
+export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlacement, onToast, onToggleHide }) {
   const modal = $('pin-composer');
   const sheet = modal.querySelector('.pin-sheet');
   const templatesEl = $('pin-templates');
@@ -273,6 +273,11 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
     const mine = !!pin.mine || !!(account && pin.authorId === account.id);
     const pinBtn = $('pc-pin');
     const shareBtn = $('pc-share');
+    const hideBtn = $('pc-hide');
+    if (hideBtn) {
+      hideBtn.hidden = !mine;
+      hideBtn.textContent = pin.hidden ? 'Show my pin' : 'Hide my pin';
+    }
     if (mine) {
       pinBtn.textContent = 'Move pin';
       pinBtn.classList.remove('primary');
@@ -305,6 +310,12 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
     hideCard();
     if (onRequestPlacement) onRequestPlacement();
   });
+  const hidePinBtn = $('pc-hide');
+  if (hidePinBtn) {
+    hidePinBtn.addEventListener('click', () => {
+      if (activePin && onToggleHide) onToggleHide(activePin);
+    });
+  }
 
   // ---------------------------------------------------------------- tooltip
   function showTooltip(pin, x, y) {

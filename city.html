@@ -16,7 +16,7 @@
   <meta name="twitter:image" content="https://www.chennaiverse.in/assets/hero-marina.jpg">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=1">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=58">
+  <link rel="stylesheet" href="./styles.css?v=59">
   <script type="importmap">
     {
       "imports": {
@@ -319,6 +319,7 @@
       <button class="btn ghost" id="pc-share" type="button">Copy link</button>
       <button class="btn primary" id="pc-pin" type="button">Pin yourself</button>
     </div>
+    <button class="pin-hide" id="pc-hide" type="button" hidden>Hide my pin</button>
   </aside>
 
   <div class="mc-modal" id="my-chennai" hidden="">
@@ -412,7 +413,7 @@
       <div id="signup-prompt">
         <p class="eyebrow">Join the city</p>
         <h2 id="signup-title">Sign in to drop your pin.</h2>
-        <p class="auth-sub">Browse everyone’s pins for free. Sign in once with Google to add your own so others can find you.</p>
+        <p class="auth-sub">No sign-in needed to explore the city, walk the streets or play the games — and seeing everyone's pins is free too. Sign in with Google only when you want to drop your own pin, so others can find you.</p>
         <button class="btn primary wide" id="su-google" type="button">Continue with Google</button>
         <p class="fine" id="su-status"></p>
       </div>
@@ -520,7 +521,7 @@
   </div>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=147"></script>
+  <script type="module" src="./src/main.js?v=148"></script>
 
 
 </body></html>

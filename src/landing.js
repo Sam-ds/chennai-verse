@@ -213,7 +213,7 @@ if (pinTeaser) {
     `;
     pinTeaser.appendChild(gate);
   } else {
-    const picks = [...loadPins()].sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
+    const picks = [...loadPins()].filter((p) => !p.hidden).sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
     for (const pin of picks) {
       const template = templateFor(pin.template);
       const item = document.createElement('a');

@@ -677,6 +677,10 @@ function updateOrbitLook(dt) {
 // cinematic tour — every place in the city, one smooth camera move each
 // ---------------------------------------------------------------------------
 function viewZone(id, dur = 1.0) {
+  if (walk.active) {
+    ui.toast('Exit walk first to switch.', 3200, 'hint');
+    return;
+  }
   const preset = id === 'overview' ? OVERVIEW_CAMERA : ZONE_BY_ID[id] && ZONE_BY_ID[id].camera;
   if (!preset) return;
   (window.__log = window.__log || []).push({ fn: 'view', id, t: performance.now() });
@@ -1470,6 +1474,20 @@ if (shopsDock) {
   });
 }
 
+// While walking, scene-switch buttons look broken because the camera is
+// locked first-person. Tell people to exit instead of failing silently.
+const dockEl = document.getElementById('dock');
+if (dockEl) {
+  dockEl.addEventListener('click', (e) => {
+    if (!walk.active) return;
+    const btn = e.target.closest('.dock-btn');
+    if (!btn || btn.id === 'btn-walk') return;
+    e.preventDefault();
+    e.stopPropagation();
+    ui.toast('Exit walk first to switch.', 3200, 'hint');
+  }, true);
+}
+
 const concertLiveEl = document.getElementById('concert-live');
 const concertScreenEl = document.getElementById('concert-screen');
 const concertSoundEl = document.getElementById('concert-sound');
@@ -1627,6 +1645,10 @@ function mountStageMedia() {
 }
 
 function viewConcert() {
+  if (walk.active) {
+    ui.toast('Exit walk first to switch.', 3200, 'hint');
+    return;
+  }
   if (!concertActive) {
     enterConcert();
     return;
@@ -3041,8 +3063,8 @@ if (startCard) {
   }
   if (startAlt) {
     startAlt.textContent = coarse
-      ? 'Drag to look around. Use the joystick to move.'
-      : 'WASD or arrow keys to move. Drag to look around.';
+      ? 'Drag to look around. Joystick to move. The camera button shares this view.'
+      : 'WASD / arrows to move. Drag to look. The camera button shares this view.';
   }
   const closeStartCard = () => {
     startCard.hidden = true;

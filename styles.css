@@ -3464,7 +3464,13 @@ body.walking .pin-hint { display: none; }
 .share-fab { bottom: 70px; }
 @media (max-width: 760px) {
   .share-fab { bottom: calc(162px + env(safe-area-inset-bottom, 0px)); left: 10px; }
-  body.walking .share-fab { display: none; }
+  /* keep the camera reachable while walking, but out of the joystick's way */
+  body.walking .share-fab {
+    top: 122px;
+    right: 10px;
+    left: auto;
+    bottom: auto;
+  }
 }
 .share-card { width: min(520px, 100%); }
 .share-preview {

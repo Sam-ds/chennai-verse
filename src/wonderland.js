@@ -444,7 +444,16 @@ renderPunch();
 // ---------------------------------------------------------------------------
 // Memory Match
 // ---------------------------------------------------------------------------
-const MEMORY_ICONS = ['🛺', '🏛️', '🕯️', '☕', '🎡', '🌊', '🚌', '🪁'];
+const MEMORY_ICONS = [
+  { id: 'auto', label: 'Auto rickshaw', svg: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21V15l3-5h12l3 5v6"/><path d="M7 15h18"/><circle cx="11" cy="23" r="2.2"/><circle cx="21" cy="23" r="2.2"/><path d="M9 21h14"/></svg>' },
+  { id: 'temple', label: 'Temple', svg: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 26h22"/><path d="M8 26V15h16v11"/><path d="M4 15l12-8 12 8"/><path d="M14 26v-6h4v6"/></svg>' },
+  { id: 'lamp', label: 'Lamp', svg: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4v4"/><path d="M11 8h10l-2 7H13z"/><path d="M16 15v9"/><path d="M8 28h16"/></svg>' },
+  { id: 'coffee', label: 'Filter coffee', svg: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h14v8a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z"/><path d="M22 14h2a3 3 0 0 1 0 6h-2"/><path d="M11 4v4M16 4v4"/></svg>' },
+  { id: 'wheel', label: 'Ferris wheel', svg: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="15" r="9"/><path d="M16 6v18M7 15h18M9.6 8.6l12.8 12.8M22.4 8.6L9.6 21.4"/><path d="M10 28h12"/><path d="M16 24v4"/></svg>' },
+  { id: 'wave', label: 'Sea', svg: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c4-5 8-5 12 0s8 5 12 0"/><path d="M3 20c4-5 8-5 12 0s8 5 12 0"/></svg>' },
+  { id: 'bus', label: 'Bus', svg: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="22" height="15" rx="3"/><path d="M5 14h22"/><path d="M9 7v7M23 7v7"/><circle cx="10" cy="25" r="2"/><circle cx="22" cy="25" r="2"/></svg>' },
+  { id: 'kite', label: 'Kite', svg: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4l8 8-8 8-8-8z"/><path d="M16 20v8"/><path d="M13 24l3 4 3-4"/></svg>' },
+];
 const memoryGrid = $('memory-grid');
 const memMoves = $('mem-moves');
 const memReset = $('mem-reset');
@@ -472,13 +481,13 @@ function buildMemory() {
   if (memMoves) memMoves.textContent = '0';
   memoryGrid.innerHTML = '';
   const cards = shuffle([...MEMORY_ICONS, ...MEMORY_ICONS]);
-  for (const icon of cards) {
+  for (const item of cards) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'mem-card';
-    b.dataset.icon = icon;
-    b.setAttribute('aria-label', 'Memory card');
-    b.innerHTML = `<span>${icon}</span>`;
+    b.dataset.icon = item.id;
+    b.setAttribute('aria-label', `Memory card: ${item.label}`);
+    b.innerHTML = `<span>${item.svg}</span>`;
     b.addEventListener('click', () => flipMemory(b));
     memoryGrid.appendChild(b);
   }

@@ -464,8 +464,7 @@ button { font: inherit; }
   color: transparent;
   font-size: 22px;
   cursor: pointer;
-  transform-style: preserve-3d;
-  transition: transform 0.2s, background 0.2s;
+  transition: transform 0.18s, background 0.2s, color 0.18s;
 }
 .mem-card::after {
   content: "?";
@@ -481,11 +480,17 @@ button { font: inherit; }
 .mem-card.flip, .mem-card.matched {
   background: rgba(244, 176, 74, 0.16);
   color: var(--paper);
-  transform: rotateY(180deg);
+  transform: scale(1.04);
 }
 .mem-card.flip::after, .mem-card.matched::after { display: none; }
 .mem-card.matched { border-color: rgba(42, 157, 143, 0.7); background: rgba(42, 157, 143, 0.16); cursor: default; }
-.mem-card span { display: inline-block; transform: rotateY(180deg); }
+.mem-card span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+.mem-card svg { width: 60%; height: 60%; }
 
 /* whack */
 .whack-grid {

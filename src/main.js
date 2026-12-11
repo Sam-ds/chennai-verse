@@ -2848,18 +2848,47 @@ if (initialView === 'overview' && !isCoarsePointer() && !reducedMotion) {
 }
 animate();
 
-// One-time nudge: how to fly to a spot, then walk from it.
-const TELEPORT_TIP_KEY = 'chennai-teleport-tip-v1';
-try {
-  if (!localStorage.getItem(TELEPORT_TIP_KEY)) {
-    localStorage.setItem(TELEPORT_TIP_KEY, '1');
-    setTimeout(() => {
-      ui.toast(isCoarsePointer()
-        ? 'Double-tap anywhere on the map to start walking.'
-        : 'Double-click anywhere on the map to start walking.', 9000, 'hint');
-    }, 2600);
+// First-visit card: how to move around the city.
+const START_CARD_KEY = 'chennai-start-card-v1';
+const startCard = document.getElementById('start-card');
+if (startCard) {
+  const coarse = isCoarsePointer();
+  const startTitle = document.getElementById('start-title');
+  const startText = document.getElementById('start-text');
+  const startAlt = document.getElementById('start-alt');
+  if (startTitle) startTitle.textContent = coarse ? 'Double-tap to walk.' : 'Double-click to walk.';
+  if (startText) {
+    startText.textContent = coarse
+      ? 'Double-tap an empty spot on the map to start walking from there.'
+      : 'Double-click an empty spot on the map to start walking from there.';
   }
-} catch (e) { /* private mode */ }
+  if (startAlt) {
+    startAlt.textContent = coarse
+      ? 'Drag to look around. Use the joystick to move.'
+      : 'WASD or arrow keys to move. Drag to look around.';
+  }
+  const closeStartCard = () => {
+    startCard.hidden = true;
+    try { localStorage.setItem(START_CARD_KEY, '1'); } catch (e) { /* private mode */ }
+  };
+  const startDone = document.getElementById('start-done');
+  if (startDone) startDone.addEventListener('click', closeStartCard);
+  const startClose = document.getElementById('start-close');
+  if (startClose) startClose.addEventListener('click', closeStartCard);
+  startCard.addEventListener('click', (e) => {
+    if (e.target === startCard) closeStartCard();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !startCard.hidden) closeStartCard();
+  });
+  try {
+    if (!localStorage.getItem(START_CARD_KEY)) {
+      setTimeout(() => {
+        if (!walk.active && !concertActive) startCard.hidden = false;
+      }, 1400);
+    }
+  } catch (e) { /* private mode */ }
+}
 
 // ?board=<slot-id> deep-links a board preview from the rate card.
 const boardParam = params.get('board');

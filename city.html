@@ -16,7 +16,7 @@
   <meta name="twitter:image" content="https://www.chennaiverse.in/assets/hero-marina.jpg">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=1">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=57">
+  <link rel="stylesheet" href="./styles.css?v=58">
   <script type="importmap">
     {
       "imports": {
@@ -498,6 +498,15 @@
     </div>
   </div>
 
+  <div class="start-card" id="start-card" hidden>
+    <button class="icon-btn close" id="start-close" type="button" aria-label="Close">×</button>
+    <p class="eyebrow"><span class="dot" style="--c:#f4a63b"></span> Start here</p>
+    <h2 id="start-title">Double-tap to walk.</h2>
+    <p id="start-text">Double-tap an empty spot on the map to start walking from there.</p>
+    <p class="start-alt" id="start-alt">Drag to look around. Use the joystick to move.</p>
+    <button class="btn primary" id="start-done" type="button">Got it</button>
+  </div>
+
   <div class="loader" id="loader">
     <div class="loader-inner">
       <div class="loader-skyline" aria-hidden="true">
@@ -511,7 +520,7 @@
   </div>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=146"></script>
+  <script type="module" src="./src/main.js?v=147"></script>
 
 
 </body></html>

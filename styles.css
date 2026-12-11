@@ -3354,3 +3354,28 @@ body.walking .pin-hint { display: none; }
   #btn-pin { display: none; }
   .zoom-fab.pin-fab { color: var(--accent); border-color: rgba(232, 163, 58, 0.5); }
 }
+
+/* first-visit start card */
+.start-card {
+  position: fixed;
+  z-index: 45;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  width: min(420px, calc(100vw - 24px));
+  padding: 16px 18px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(10, 15, 12, 0.9);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.start-card h2 { margin: 6px 0 6px; font-size: 22px; }
+.start-card p { margin: 0; font-size: 12px; line-height: 1.5; color: rgba(243, 238, 227, 0.72); }
+.start-card .start-alt { margin-top: 6px; font-size: 10.5px; color: rgba(243, 238, 227, 0.52); }
+.start-card .btn { margin-top: 12px; width: 100%; }
+.start-card .icon-btn.close { position: absolute; top: 10px; right: 10px; }
+@media (max-width: 760px) {
+  .start-card { bottom: 108px; }
+  .start-card h2 { font-size: 20px; }
+}

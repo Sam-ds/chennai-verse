@@ -50,8 +50,8 @@ export const PIN_TEMPLATE_BY_ID = Object.fromEntries(PIN_TEMPLATES.map((t) => [t
 
 export const PINS_KEY = 'chennai-pixel-city-pins-v1';
 export const PIN_TIMES_KEY = 'chennai-pixel-city-pin-times-v1';
-export const PINS_CACHE_KEY = 'chennai-pins-cache-v1';
-const PINS_CACHE_TTL = 15 * 60 * 1000; // reuse the cached read for 15 minutes
+export const PINS_CACHE_KEY = 'chennai-pins-cache-v2';
+const PINS_CACHE_TTL = 2 * 60 * 1000; // refetch often so hidden pins disappear
 
 const hoursAgo = (h) => Date.now() - h * 60 * 60 * 1000;
 

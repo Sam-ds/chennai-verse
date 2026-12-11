@@ -10,7 +10,7 @@ import { buildBillboards } from './billboards.js?v=15';
 import { buildTraffic } from './traffic.js?v=11';
 import { buildOuter } from './outer.js?v=13';
 import { createUI } from './ui.js?v=16';
-import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor, setPinHidden } from './pins.js?v=20';
+import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor, setPinHidden } from './pins.js?v=21';
 import { buildPinLayer } from './pinLayer.js?v=19';
 import { createPinUI } from './pinUI.js?v=18';
 import { createMyChennai } from './myChennai.js?v=10';
@@ -215,14 +215,31 @@ async function refreshPins(force = false) {
   const list = (await fetchPins({ force }))
     .slice()
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  // Drop shared pins that vanished (hidden or deleted) so a hide shows up
+  // without waiting for a full reload. Session/own local pins are kept.
+  const keep = new Set(list.map((p) => p.id));
+  for (const existing of pinLayer.all()) {
+    if (existing.shared && !keep.has(existing.id)) pinLayer.remove(existing.id);
+  }
   for (const p of list) pinLayer.add(p);
   const count = pinLayer.all().filter((p) => !p.hidden).length;
   const gc = document.getElementById('gate-count');
   if (gc) gc.textContent = `${count} ${count === 1 ? 'person' : 'people'} pinned`;
   updateMyPinBtn();
 }
-// Fetch once for every visitor (cached for 15 minutes afterwards).
+// Fetch once for every visitor, then refresh when the tab comes back.
 refreshPins();
+
+let lastPinRefresh = 0;
+function refreshPinsIfStale() {
+  if (Date.now() - lastPinRefresh < 30000) return;
+  lastPinRefresh = Date.now();
+  refreshPins(true);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshPinsIfStale();
+});
+window.addEventListener('focus', refreshPinsIfStale);
 
 function persistSessionPins() {
   if (!sessionPins.length) return;

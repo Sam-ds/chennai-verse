@@ -1,6 +1,6 @@
 import { ZONES, ZONE_BY_ID, TIERS } from './config.js?v=11';
 import { SLOTS } from './ads.js?v=13';
-import { loadPins, templateFor, timeAgo } from './pins.js?v=20';
+import { loadPins, templateFor, timeAgo } from './pins.js?v=21';
 import { getAccount } from './account.js?v=10';
 import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS, TERM_OPTIONS, priceFor } from './pricing.js?v=8';
 import { drawSponsorAd } from './adArt.js?v=5';

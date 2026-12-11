@@ -291,6 +291,9 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
       shareBtn.classList.remove('primary');
       shareBtn.classList.add('ghost');
     }
+    if (shareBtn) {
+      shareBtn.hidden = !!(mine && pin.hidden);
+    }
     card.hidden = false;
     card.classList.remove('pop');
     void card.offsetWidth;

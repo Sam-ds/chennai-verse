@@ -12,7 +12,7 @@ import { buildOuter } from './outer.js?v=13';
 import { createUI } from './ui.js?v=16';
 import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor, setPinHidden } from './pins.js?v=19';
 import { buildPinLayer } from './pinLayer.js?v=19';
-import { createPinUI } from './pinUI.js?v=17';
+import { createPinUI } from './pinUI.js?v=18';
 import { createMyChennai } from './myChennai.js?v=10';
 import { createAuthUI } from './authUI.js?v=12';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=10';
@@ -216,7 +216,7 @@ async function refreshPins(force = false) {
     .slice()
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   for (const p of list) pinLayer.add(p);
-  const count = pinLayer.all().length;
+  const count = pinLayer.all().filter((p) => !p.hidden).length;
   const gc = document.getElementById('gate-count');
   if (gc) gc.textContent = `${count} ${count === 1 ? 'person' : 'people'} pinned`;
   updateMyPinBtn();
@@ -376,7 +376,7 @@ refreshBoardDashboardLink();
 
 let pendingPinId = null;
 const authUI = createAuthUI({
-  getPinCount: () => pinLayer.all().length,
+  getPinCount: () => pinLayer.all().filter((p) => !p.hidden).length,
   onAuthChange: (signedIn) => {
     // Pins stay visible whether or not someone is signed in.
     pinsVisible = true;

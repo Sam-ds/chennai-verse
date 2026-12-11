@@ -155,7 +155,6 @@ ZONES.forEach((zone, i) => {
       <h3>${zone.name}</h3>
       <p>${zone.landmark}</p>
       <div class="zone-foot">
-        <span class="zone-from"><small>${actualTier ? 'From' : 'Attraction'}</small>${actualTier ? `${formatINR(actualTier.founding)} <em>3 mo</em>` : ' No boards'}</span>
         <span class="zone-go">${actualTier ? 'Open in 3D' : 'Explore in 3D'} <span>↗</span></span>
       </div>
     </div>

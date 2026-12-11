@@ -2832,6 +2832,29 @@ if (zonesPanel && zonesToggle) {
   });
 }
 
+// How-to-move help card, available after the first-visit nudge is dismissed.
+const helpFab = document.getElementById('help-fab');
+const moveHelp = document.getElementById('move-help');
+function openMoveHelp() {
+  if (moveHelp) moveHelp.hidden = false;
+}
+function closeMoveHelp() {
+  if (moveHelp) moveHelp.hidden = true;
+}
+if (helpFab) helpFab.addEventListener('click', openMoveHelp);
+if (moveHelp) {
+  const moveClose = document.getElementById('move-close');
+  if (moveClose) moveClose.addEventListener('click', closeMoveHelp);
+  const moveDone = document.getElementById('move-done');
+  if (moveDone) moveDone.addEventListener('click', closeMoveHelp);
+  moveHelp.addEventListener('click', (e) => {
+    if (e.target === moveHelp) closeMoveHelp();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !moveHelp.hidden) closeMoveHelp();
+  });
+}
+
 // Mobile: a small circle opens the neighbourhood list; the walk bar collapses too.
 const zonesFab = document.getElementById('zones-fab');
 if (zonesPanel && zonesFab) {

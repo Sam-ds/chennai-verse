@@ -2944,6 +2944,10 @@ function downloadShare() {
 
 function closeShareModal() {
   if (shareModal) shareModal.hidden = true;
+  // Release the generated postcard: no reason to keep a multi-megabyte canvas
+  // or its base64 preview alive after the sheet is closed.
+  if (shareImage) shareImage.removeAttribute('src');
+  shareCanvas = null;
 }
 
 if (shareFab) shareFab.addEventListener('click', shareView);

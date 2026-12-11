@@ -3393,3 +3393,8 @@ body.walking .pin-hint { display: none; }
   text-underline-offset: 3px;
 }
 .pin-hide:hover { color: var(--accent); }
+
+/* The stage preview should not swallow clicks meant for the dock: the card
+   stays interactive, the dim backdrop lets clicks through. */
+#stage-modal { pointer-events: none; }
+#stage-modal .stage-card { pointer-events: auto; }

@@ -226,7 +226,7 @@ function readJson(key, fallback) {
 
 export function loadPins() {
   const saved = readJson(PINS_KEY, []);
-  return [...SEED_PINS, ...(Array.isArray(saved) ? saved : [])];
+  return Array.isArray(saved) ? saved : [];
 }
 
 export function loadUserPins() {

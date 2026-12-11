@@ -2040,8 +2040,12 @@ function zoomToGround(clientX, clientY) {
   const landHit = raycaster.intersectObject(city.land, false)[0];
   if (!landHit) return false;
   const p = landHit.point;
-  flyTo([p.x + 60, 58, p.z + 70], [p.x, 0, p.z], 0.8);
-  ui.toast('Zoomed in. Tap Walk to start from here.');
+  const spot = safeWalkSpot(p.x, p.z);
+  flyTo([spot.x + 60, 58, spot.z + 70], [spot.x, 0, spot.z], 0.8);
+  ui.toast('Walking from here. Drag to look around.', 4200);
+  setTimeout(() => {
+    if (!walk.active && !concertActive) enterWalk();
+  }, 900);
   return true;
 }
 
@@ -2835,8 +2839,8 @@ try {
     localStorage.setItem(TELEPORT_TIP_KEY, '1');
     setTimeout(() => {
       ui.toast(isCoarsePointer()
-        ? 'Double-tap an empty spot to fly there — then tap Walk to stroll from that spot.'
-        : 'Double-click an empty spot to fly there - then Walk starts from that spot.', 9000, 'hint');
+        ? 'Double-tap anywhere on the map to start walking.'
+        : 'Double-click anywhere on the map to start walking.', 9000, 'hint');
     }, 2600);
   }
 } catch (e) { /* private mode */ }

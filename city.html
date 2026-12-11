@@ -16,7 +16,7 @@
   <meta name="twitter:image" content="https://www.chennaiverse.in/assets/hero-marina.jpg">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=1">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=64">
+  <link rel="stylesheet" href="./styles.css?v=65">
   <script type="importmap">
     {
       "imports": {
@@ -71,6 +71,13 @@
   </button>
 
   <button class="help-fab" id="help-fab" type="button" aria-label="How to move around">i</button>
+  <button class="help-fab share-fab" id="share-fab" type="button" aria-label="Share this view">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="7" width="18" height="13" rx="2.5"/>
+      <path d="M8 7l1.6-2.4h4.8L16 7"/>
+      <circle cx="12" cy="13.5" r="3.2"/>
+    </svg>
+  </button>
 
   <div class="modal" id="move-help" hidden>
     <div class="modal-card move-card">
@@ -85,6 +92,20 @@
         <li><b>Pins</b><span>Tap the pin circle to drop one. My pin finds it, and opening your pin lets you hide or show it.</span></li>
       </ul>
       <button class="btn primary wide" id="move-done" type="button">Got it</button>
+    </div>
+  </div>
+
+  <div class="modal" id="share-modal" hidden>
+    <div class="modal-card share-card">
+      <button class="icon-btn close" id="share-close" type="button" aria-label="Close">×</button>
+      <p class="eyebrow">Share this view</p>
+      <h2>Send a postcard.</h2>
+      <div class="share-preview"><img id="share-image" alt="Chennai Verse postcard"></div>
+      <div class="share-actions">
+        <button class="btn primary" id="share-send" type="button">Share</button>
+        <button class="btn ghost" id="share-download" type="button">Download</button>
+      </div>
+      <p class="fine" id="share-note">Your view is captured on this device. Nothing is uploaded.</p>
     </div>
   </div>
 
@@ -539,7 +560,7 @@
   </div>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=155"></script>
+  <script type="module" src="./src/main.js?v=157"></script>
 
 
 </body></html>

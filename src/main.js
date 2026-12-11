@@ -22,6 +22,7 @@ import { adoptServerDays, todayKey } from './streak.js?v=4';
 import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=5';
 import { makeVisitCard } from './visitCard.js?v=4';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=12';
+import { buildViewCard, canvasToBlob } from './viewCard.js?v=2';
 import { TERM_MONTHS } from './pricing.js?v=8';
 import { emailReserveLink } from './billboardDb.js?v=6';
 import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=3';
@@ -2784,6 +2785,17 @@ function animate() {
   if (concertActive) updateConcertOverlay();
   renderer.render(scene, camera);
 
+  if (viewCapture) {
+    const pending = viewCapture;
+    viewCapture = null;
+    clearTimeout(pending.timer);
+    try {
+      pending.resolve(renderer.domElement.toDataURL('image/jpeg', 0.92));
+    } catch (error) {
+      pending.reject(error);
+    }
+  }
+
   if (!shadowFrozen) {
     // The sun is static except during a day/night blend; freeze the map after
     // the first frame and refresh it only when the theme moves the sun.
@@ -2829,6 +2841,102 @@ if (zonesPanel && zonesToggle) {
     zonesToggle.textContent = collapsed ? '☰' : '–';
     zonesToggle.title = collapsed ? 'Show neighbourhoods' : 'Collapse neighbourhoods';
     zonesToggle.setAttribute('aria-expanded', String(!collapsed));
+  });
+}
+
+// Share this view: capture the current frame and compose a postcard locally.
+let viewCapture = null;
+function requestViewCapture() {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      viewCapture = null;
+      reject(new Error('capture timeout'));
+    }, 900);
+    viewCapture = { resolve, reject, timer };
+  });
+}
+
+const shareFab = document.getElementById('share-fab');
+const shareModal = document.getElementById('share-modal');
+const shareImage = document.getElementById('share-image');
+const shareNote = document.getElementById('share-note');
+let shareCanvas = null;
+
+function currentZoneName() {
+  const zone = activeView && ZONE_BY_ID[activeView];
+  return zone ? zone.name : 'Chennai';
+}
+
+async function shareView() {
+  if (!shareModal) return;
+  track('share_view');
+  shareModal.hidden = false;
+  shareCanvas = null;
+  if (shareImage) shareImage.removeAttribute('src');
+  if (shareNote) shareNote.textContent = 'Preparing your postcard…';
+  let shot = null;
+  try {
+    shot = await requestViewCapture();
+  } catch (e) {
+    shot = null;
+  }
+  const time = new Date().toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit',
+  });
+  try {
+    shareCanvas = await buildViewCard(shot, { zone: currentZoneName(), time });
+    if (shareImage) shareImage.src = shareCanvas.toDataURL('image/jpeg', 0.9);
+    if (shareNote) shareNote.textContent = 'Your view is captured on this device. Nothing is uploaded.';
+  } catch (e) {
+    shareCanvas = null;
+    if (shareNote) shareNote.textContent = 'Could not build the postcard. Try again.';
+  }
+}
+
+async function sendShare() {
+  if (!shareCanvas) return;
+  track('share_send');
+  const blob = await canvasToBlob(shareCanvas);
+  if (!blob) return;
+  const file = new File([blob], 'chennai-verse.jpg', { type: 'image/jpeg' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({
+        files: [file],
+        title: 'Chennai Verse',
+        text: 'A 3D Chennai you can roam - chennaiverse.in',
+      });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  downloadCanvas(shareCanvas, 'chennai-verse.jpg');
+}
+
+function downloadShare() {
+  if (!shareCanvas) return;
+  track('share_download');
+  downloadCanvas(shareCanvas, 'chennai-verse.jpg');
+}
+
+function closeShareModal() {
+  if (shareModal) shareModal.hidden = true;
+}
+
+if (shareFab) shareFab.addEventListener('click', shareView);
+if (shareModal) {
+  const shareClose = document.getElementById('share-close');
+  if (shareClose) shareClose.addEventListener('click', closeShareModal);
+  const shareSend = document.getElementById('share-send');
+  if (shareSend) shareSend.addEventListener('click', sendShare);
+  const shareDownload = document.getElementById('share-download');
+  if (shareDownload) shareDownload.addEventListener('click', downloadShare);
+  shareModal.addEventListener('click', (e) => {
+    if (e.target === shareModal) closeShareModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !shareModal.hidden) closeShareModal();
   });
 }
 

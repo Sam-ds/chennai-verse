@@ -226,12 +226,12 @@ function readJson(key, fallback) {
 
 export function loadPins() {
   const saved = readJson(PINS_KEY, []);
-  return Array.isArray(saved) ? saved : [];
+  return [...SEED_PINS, ...(Array.isArray(saved) ? saved : [])];
 }
 
 export function loadUserPins() {
   const saved = readJson(PINS_KEY, []);
-  return Array.isArray(saved) ? saved : [];
+  return [...SEED_PINS, ...(Array.isArray(saved) ? saved : [])];
 }
 
 // Read-through cache so a visitor's first load fetches the shared pins once and
@@ -399,3 +399,57 @@ export async function setPinHidden(pin, hidden) {
   }
   return { ok: true };
 }
+
+// 50 extra demo pins so the city feels alive until real visitors arrive.
+// Remove this block (and the SEED_PINS merge in loadPins) when the city is busy.
+const SEED_NAMES = [
+  'Arun', 'Divya', 'Karthik', 'Priya', 'Vignesh', 'Meera', 'Suresh', 'Nithya', 'Ravi', 'Anitha',
+  'Gokul', 'Lakshmi', 'Sanjay', 'Deepa', 'Hari', 'Kavya', 'Manoj', 'Revathi', 'Ajith', 'Swetha',
+  'Naveen', 'Janani', 'Prakash', 'Sowmya', 'Dinesh', 'Aishwarya', 'Balaji', 'Keerthi', 'Mohan', 'Ramya',
+  'Sathish', 'Varsha', 'Vikram', 'Nandhini', 'Arun K', 'Preethi', 'Surya', 'Bhavana', 'Gautham', 'Shalini',
+  'Muthu', 'Krithika', 'Anand', 'Divya R', 'Saravanan', 'Monisha', 'Karthik S', 'Yamini', 'Praveen', 'Anjali',
+];
+const SEED_NOTES = [
+  'Sunset by the lighthouse.', 'Filter coffee, anyone?', 'Working from the beach today.', 'Looking for a gig buddy.', 'Up for a run?',
+  'New in town, say hi.', 'Sketching the temple.', 'Best bajji stall nearby?', 'Coding by the sea.', "Kite flying at Elliot's.",
+  'Anyone for a game of cricket?', 'Chai at the corner shop.', 'Here for the music.', 'Weekend wanderer.', 'Photographing the city.',
+  'Coffee and a book.', 'Waiting for the sunset.', 'Anyone hiring designers?', 'Looking for a flatmate.', 'Just moved to Chennai.',
+  'Exploring every street.', 'Bookshop crawl today.', 'Carnatic and coffee.', 'Longboard lessons?', 'Morning walk regular.',
+  'Beach cleanup at 6?', 'Need a study buddy.', 'Here for the food.', 'Trying every filter coffee.', 'Downtown for the day.',
+  'Drawing the skyline.', 'Looking for a running group.', 'New cafe, who is in?', 'Up for a jam session?', 'Birdwatching at Guindy.',
+  'Cycling to Besant.', 'Here for the book fair.', 'Happy to help with code.', 'Designer, coffee, repeat.', 'Chasing the sea breeze.',
+  'Weekend market haul.', 'Anyone into film photography?', 'Here for the temple fest.', 'Learning Tamil, help?', 'Looking for a chess partner.',
+  'Yoga at the beach.', 'Just here for the sunsets.', 'Engineering student, hi.', 'Here on a work trip.', 'Say hi if you see me.',
+];
+const SEED_SPOTS = [
+  [286, -40, 'Marina Beach'], [300, 20, 'Marina Beach'], [270, 90, 'Marina Beach'],
+  [292, -110, 'Marina Beach'], [250, 140, 'Marina Beach'], [260, -180, 'Marina Beach'],
+  [-60, -40, 'Anna Salai'], [-70, 80, 'Anna Salai'], [-52, -180, 'Anna Salai'],
+  [-80, 200, 'Anna Salai'], [-64, 120, 'Anna Salai'],
+  [-170, 20, 'T. Nagar'], [-190, 90, 'T. Nagar'], [-160, -30, 'T. Nagar'], [-200, 50, 'T. Nagar'],
+  [40, 280, 'OMR - IT Corridor'], [-40, 320, 'OMR - IT Corridor'], [70, 250, 'OMR - IT Corridor'],
+  [-100, 350, 'OMR - IT Corridor'], [10, 300, 'OMR - IT Corridor'],
+  [-90, -270, 'Central & Ripon'], [40, -290, 'Central & Ripon'], [-150, -300, 'Central & Ripon'], [10, -260, 'Central & Ripon'],
+  [-230, 240, 'Kathipara'], [-260, 210, 'Kathipara'], [-210, 270, 'Kathipara'], [-280, 250, 'Kathipara'],
+  [100, 180, 'Mylapore'], [80, 210, 'Mylapore'], [120, 150, 'Mylapore'], [70, 170, 'Mylapore'],
+  [230, 300, 'Besant Nagar'], [250, 330, 'Besant Nagar'], [200, 320, 'Besant Nagar'], [240, 280, 'Besant Nagar'],
+  [-300, 200, 'Guindy'], [-280, 230, 'Guindy'], [-320, 170, 'Guindy'],
+  [240, 430, 'Adyar'], [260, 450, 'Adyar'], [220, 420, 'Adyar'],
+  [-410, 320, 'Semmozhi Poonga'], [-390, 350, 'Semmozhi Poonga'], [-420, 300, 'Semmozhi Poonga'],
+  [0, 510, 'Virtual Bazaar'], [-30, 490, 'Virtual Bazaar'], [30, 520, 'Virtual Bazaar'],
+  [-240, 380, 'Football Ground'], [-220, 390, 'Football Ground'],
+];
+SEED_SPOTS.forEach(([x, z, zone], i) => {
+  SEED_PINS.push({
+    id: `seed-extra-${i + 1}`,
+    template: PIN_TEMPLATES[i % PIN_TEMPLATES.length].id,
+    name: SEED_NAMES[i % SEED_NAMES.length],
+    note: SEED_NOTES[i % SEED_NOTES.length],
+    x,
+    z,
+    zone,
+    avatarUrl: '',
+    createdAt: Date.now() - (i + 3) * 41 * 60 * 1000,
+    seed: true,
+  });
+});

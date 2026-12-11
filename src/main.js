@@ -3062,8 +3062,8 @@ if (startCard) {
   if (startTitle) startTitle.textContent = coarse ? 'Double-tap to walk.' : 'Double-click to walk.';
   if (startText) {
     startText.textContent = coarse
-      ? 'Double-tap an empty spot on the map to start walking from there.'
-      : 'Double-click an empty spot on the map to start walking from there.';
+      ? 'Double-tap an empty spot on the map. You will be teleported there and can walk from there.'
+      : 'Double-click an empty spot on the map. You will be teleported there and can walk from there.';
   }
   if (startAlt) {
     startAlt.textContent = coarse

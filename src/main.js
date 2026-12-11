@@ -2829,7 +2829,16 @@ const initialView = (requested === 'overview' || (requested && ZONE_BY_ID[reques
 ui.setActiveZone(initialView);
 applyTheme(0);
 renderer.compile(scene, camera);
-viewZone(initialView, 1.0);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (initialView === 'overview' && !isCoarsePointer() && !reducedMotion) {
+  // Desktop intro: ease in from higher up, then stop at the overview.
+  camera.position.set(1040, 940, 1360);
+  controls.target.set(20, 0, 50);
+  controls.update();
+  viewZone('overview', 2.6);
+} else {
+  viewZone(initialView, 1.0);
+}
 animate();
 
 // One-time nudge: how to fly to a spot, then walk from it.

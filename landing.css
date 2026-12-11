@@ -2740,3 +2740,19 @@ body {
 @supports (color: color-mix(in srgb, red, blue)) {
   .ledger .ledger-item span { color: color-mix(in srgb, var(--cream) 62%, transparent); }
 }
+
+/* good-cause line, unboxed */
+.good-cause {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+  margin: 24px 0 0;
+  max-width: 560px;
+}
+.good-cause .gc-tag {
+  border: 0;
+  padding: 0;
+  background: none;
+  letter-spacing: 0.16em;
+}

@@ -96,6 +96,7 @@ export function createUI({ zones, slots, handlers }) {
   function showSlot(slot) {
     activeSlot = slot;
     detail.hidden = false;
+    document.body.classList.add('detail-open');
     const tier = TIERS[slot.tier];
     const zone = zones.find((z) => z.id === slot.zoneId);
     const founding = tier.founding ?? slot.price;
@@ -156,6 +157,7 @@ export function createUI({ zones, slots, handlers }) {
     const slot = activeSlot;
     activeSlot = null;
     detail.hidden = true;
+    document.body.classList.remove('detail-open');
     handlers.onClose(slot);
   }
 

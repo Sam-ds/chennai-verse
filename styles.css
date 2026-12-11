@@ -3485,3 +3485,28 @@ body.walking .pin-hint { display: none; }
 .share-actions { display: flex; gap: 8px; }
 .share-actions .btn { flex: 1; }
 .share-card .fine { margin: 10px 0 0; }
+
+/* board detail: keep the form clear of walk controls and phone edges */
+body.detail-open .walk-stick,
+body.detail-open .walk-compass { display: none; }
+@media (max-width: 780px) {
+  .detail {
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 200px);
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    scroll-padding-bottom: 18px;
+  }
+  .detail-media { padding: 10px 10px 0; }
+  .detail-media img { aspect-ratio: 2.4 / 1; border-radius: 8px; }
+  .detail-body { padding: 10px 12px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .detail h2 { font-size: 17px; }
+  .detail .claim { gap: 9px; }
+  .detail .field input,
+  .detail .field select { padding: 8px 9px; }
+  .detail .field label { font-size: 8px; letter-spacing: 0.12em; }
+}
+@media (max-width: 560px) {
+  .detail { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 220px); }
+  .detail .price-row { padding: 7px 8px; }
+}

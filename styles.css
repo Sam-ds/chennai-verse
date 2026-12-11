@@ -3488,7 +3488,9 @@ body.walking .pin-hint { display: none; }
 
 /* board detail: keep the form clear of walk controls and phone edges */
 body.detail-open .walk-stick,
-body.detail-open .walk-compass { display: none; }
+body.detail-open .walk-compass,
+body.detail-open .share-fab,
+body.detail-open .help-fab { display: none; }
 @media (max-width: 780px) {
   .detail {
     bottom: calc(92px + env(safe-area-inset-bottom, 0px));

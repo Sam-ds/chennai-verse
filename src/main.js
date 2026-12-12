@@ -1881,12 +1881,85 @@ function cancelLongPress() {
   if (pinCursor) pinCursor.hidden = true;
 }
 
+// ---------------------------------------------------------------------------
+// in-app confirm dialog (so we never fall back to a browser alert box)
+// ---------------------------------------------------------------------------
+const confirmModal = document.getElementById('confirm-modal');
+const confirmTitleEl = document.getElementById('confirm-title');
+const confirmBodyEl = document.getElementById('confirm-body');
+const confirmEyebrowEl = document.getElementById('confirm-eyebrow');
+const confirmOkBtn = document.getElementById('confirm-ok');
+const confirmCancelBtn = document.getElementById('confirm-cancel');
+let confirmResolve = null;
+let confirmReturnFocus = null;
+
+function settleConfirm(answer) {
+  if (!confirmResolve) return;
+  const resolve = confirmResolve;
+  confirmResolve = null;
+  if (confirmModal) confirmModal.hidden = true;
+  const back = confirmReturnFocus;
+  confirmReturnFocus = null;
+  if (back && typeof back.focus === 'function') {
+    try { back.focus({ preventScroll: true }); } catch (e) { /* element gone */ }
+  }
+  resolve(answer);
+}
+
+function askConfirm({ title, body, ok = 'Confirm', cancel = 'Cancel', eyebrow = '' } = {}) {
+  if (!confirmModal) return Promise.resolve(window.confirm(title || 'Are you sure?'));
+  if (confirmResolve) settleConfirm(false);
+  if (confirmTitleEl) confirmTitleEl.textContent = title || 'Are you sure?';
+  if (confirmBodyEl) {
+    confirmBodyEl.textContent = body || '';
+    confirmBodyEl.hidden = !body;
+  }
+  if (confirmEyebrowEl) confirmEyebrowEl.textContent = eyebrow || 'Heads up';
+  if (confirmOkBtn) confirmOkBtn.textContent = ok;
+  if (confirmCancelBtn) confirmCancelBtn.textContent = cancel;
+  confirmReturnFocus = document.activeElement;
+  confirmModal.hidden = false;
+  if (confirmCancelBtn) confirmCancelBtn.focus({ preventScroll: true });
+  return new Promise((resolve) => { confirmResolve = resolve; });
+}
+
+if (confirmOkBtn) confirmOkBtn.addEventListener('click', () => settleConfirm(true));
+if (confirmCancelBtn) confirmCancelBtn.addEventListener('click', () => settleConfirm(false));
+if (confirmModal) {
+  confirmModal.addEventListener('click', (e) => {
+    if (e.target === confirmModal) settleConfirm(false);
+  });
+}
+window.addEventListener('keydown', (e) => {
+  if (!confirmResolve) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    e.stopPropagation();
+    settleConfirm(false);
+    return;
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    e.stopPropagation();
+    settleConfirm(true);
+    return;
+  }
+  // keep walking/car keys from moving the city behind the dialog
+  if (e.key !== 'Tab') e.stopPropagation();
+}, true);
+
 // The bazaar is a full page, so a stray tap should not yank you out of the city.
 let bazaarPromptOpen = false;
-function openBazaarPage() {
+async function openBazaarPage() {
   if (bazaarPromptOpen) return;
   bazaarPromptOpen = true;
-  const go = window.confirm('Open the Virtual Bazaar? This leaves the 3D city.');
+  const go = await askConfirm({
+    eyebrow: 'Virtual Bazaar',
+    title: 'Open the Virtual Bazaar?',
+    body: 'This leaves the 3D city and opens the shops page.',
+    ok: 'Open bazaar',
+    cancel: 'Stay in the city',
+  });
   bazaarPromptOpen = false;
   if (!go) {
     ui.toast('Bazaar cancelled. You are still in the city.');

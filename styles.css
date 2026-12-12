@@ -782,6 +782,34 @@ a.btn {
 
 .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
 
+/* in-app confirm (replaces browser alert/confirm boxes) */
+.confirm-modal { z-index: 95; }
+.confirm-card {
+  width: 430px;
+  animation: confirm-in 0.16s ease-out;
+}
+.confirm-card .eyebrow { color: var(--accent); }
+.confirm-card h2 { font-size: 24px; margin-bottom: 6px; }
+.confirm-card .modal-lede { margin-bottom: 0; max-width: 34em; }
+.confirm-card .modal-actions { margin-top: 22px; }
+.confirm-card .btn { min-width: 116px; justify-content: center; }
+.confirm-dot { --c: var(--accent); }
+
+@keyframes confirm-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 480px) {
+  .confirm-card { width: 100%; padding: 22px 20px; }
+  .confirm-card .modal-actions { flex-direction: column; gap: 8px; }
+  .confirm-card .btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-card { animation: none; }
+}
+
 /* ------------------------------------------------------------------ loader */
 .loader {
   position: fixed;

@@ -18,7 +18,7 @@
   <meta name="twitter:image" content="https://www.chennaiverse.in/assets/hero-marina.jpg">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=1">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=99">
+  <link rel="stylesheet" href="./styles.css?v=100">
   <script type="importmap">
     {
       "imports": {
@@ -121,6 +121,18 @@
       </ul>
       <p class="fine move-credit">Vehicle model: <a href="https://sketchfab.com/3d-models/exo90-de022ff489e34c768b193f60183fd7a9" target="_blank" rel="noopener">EXO90</a> by mipa111 — <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
       <button class="btn primary wide" id="move-done" type="button">Got it</button>
+    </div>
+  </div>
+
+  <div class="modal confirm-modal" id="confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <div class="modal-card confirm-card">
+      <p class="eyebrow"><span class="dot confirm-dot" aria-hidden="true"></span><span id="confirm-eyebrow">Heads up</span></p>
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p class="modal-lede" id="confirm-body"></p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="confirm-cancel" type="button">Cancel</button>
+        <button class="btn primary" id="confirm-ok" type="button">Confirm</button>
+      </div>
     </div>
   </div>
 
@@ -759,7 +771,7 @@
   </noscript>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=213"></script>
+  <script type="module" src="./src/main.js?v=214"></script>
 
 
 </body></html>

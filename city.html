@@ -2,8 +2,10 @@
 <html lang="en"><head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Chennai Verse — a million pixels of namma Chennai</title>
-  <meta name="description" content="An interactive 3D billboard grid across Chennai. Reserve a virtual board on Marina Beach, Anna Salai, T. Nagar, OMR and more.">
+  <title>Chennai Verse 3D City - Explore Chennai in a virtual world</title>
+  <meta name="description" content="Open the free 3D Chennai city: roam Marina Beach, Mylapore, Anna Salai, T. Nagar and OMR, walk the streets, play games, drop community pins and hide secret drops.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://www.chennaiverse.in/city.html">
   <meta name="theme-color" content="#0b1220">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Chennai Verse — a 3D Chennai with virtual billboards">
@@ -16,12 +18,35 @@
   <meta name="twitter:image" content="https://www.chennaiverse.in/assets/hero-marina.jpg">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=1">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=69">
+  <link rel="stylesheet" href="./styles.css?v=99">
   <script type="importmap">
     {
       "imports": {
         "three": "./vendor/three.module.js",
         "three/addons/": "./vendor/addons/"
+      }
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Chennai Verse 3D City",
+      "url": "https://www.chennaiverse.in/city.html",
+      "description": "A free browser-based 3D Chennai. Roam Marina Beach, Mylapore, Anna Salai, T. Nagar and OMR, walk the streets, play games, drop community pins and hunt secret drops.",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Any",
+      "inLanguage": ["en", "ta"],
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "INR"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Chennai Verse",
+        "url": "https://www.chennaiverse.in/"
       }
     }
   </script>
@@ -91,7 +116,10 @@
         <li><b>Stop walking</b><span>Press Esc, or open the walk bar and choose Exit walk.</span></li>
         <li><b>Capture &amp; share</b><span>The camera button turns the place you are standing into an image you can share or download.</span></li>
         <li><b>Pins</b><span>Use the pin button to drop one. My pin finds it, and opening your pin lets you hide or show it.</span></li>
+        <li><b>Secret drops</b><span>Tap Hide a secret in the dock, write the note, set a PIN or word and a location hint, then share the card and send the code separately. The gold key pin marks the spot - your friend opens it and enters the code. Only people you give the code to can open it, and each drop expires after 2 days; you can have one at a time. We can't view or recover your message without the code, so remember it. Never put bank details, OTPs, passwords or other sensitive information in a drop.</span></li>
+        <li><b>Roam the city</b><span>Pick Car in the dock and drive with WASD / arrow keys, or the on-screen buttons. Hold W / ↑ to speed up slowly, S / ↓ or R to reverse. Press C or Inside to drive from the cabin, where the speed needle and music player are. Press H or the horn button to honk. Esc goes outside first, then exits.</span></li>
       </ul>
+      <p class="fine move-credit">Vehicle model: <a href="https://sketchfab.com/3d-models/exo90-de022ff489e34c768b193f60183fd7a9" target="_blank" rel="noopener">EXO90</a> by mipa111 — <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
       <button class="btn primary wide" id="move-done" type="button">Got it</button>
     </div>
   </div>
@@ -196,6 +224,7 @@
 
   <div class="zoom-rail" aria-label="Map controls">
     <button class="zoom-fab pin-fab" id="btn-pin-float" type="button" aria-label="Drop a pin">📍</button>
+    <button class="zoom-fab secret-fab" id="btn-hunt-float" type="button" aria-label="Leave a secret message" title="Leave a secret message">🔑</button>
     <button class="zoom-fab" id="btn-zoom-in-float" type="button" aria-label="Zoom in">+</button>
     <button class="zoom-fab" id="btn-zoom-out-float" type="button" aria-label="Zoom out">−</button>
   </div>
@@ -207,11 +236,13 @@
     <button class="dock-btn" id="btn-night" type="button" title="Toggle day / night">🌙 <span>Night</span></button>
     <button class="dock-btn" id="btn-tour" type="button" title="Fly through every neighbourhood">▶ <span>Tour</span></button>
     <button class="dock-btn" id="btn-walk" type="button" title="Walk through the streets">🚶 <span>Walk</span></button>
+    <button class="dock-btn" id="btn-roam-car" type="button" title="Roam the city in a car">🚗 <span>Car</span></button>
     <button class="dock-btn" id="btn-rotate" type="button" title="Slowly orbit the city">↻ <span>Orbit</span></button>
     <button class="dock-btn active" id="btn-labels" type="button" title="Landmark labels">◎ <span>Labels</span></button>
     <button class="dock-btn" id="btn-reset" type="button" title="Reset the camera">⟲ <span>Reset</span></button>
     <button class="dock-btn" id="btn-mychennai" type="button" title="My Chennai · streak &amp; virtual flat">🏠 <span>My Chennai</span></button>
     <button class="dock-btn pin-cta" id="btn-pin" type="button" title="Drop a community pin">📍 <span>Pin yourself</span></button>
+    <button class="dock-btn secret-cta" id="btn-hunt" type="button" title="Hide a secret message">🗝 <span>Hide a secret</span></button>
     <button class="dock-btn" id="btn-wonderland" type="button" title="Fly to Wonderland">🎡 <span>Wonderland</span></button>
     <button class="dock-btn" id="btn-race" type="button" title="Fly to Chennai Circuit">🏁 <span>Race</span></button>
     <button class="dock-btn" id="btn-concert" type="button" title="Open Auditorium · free showcase">🎤 <span>Concert</span></button>
@@ -245,6 +276,68 @@
     <button class="btn ghost" id="walk-exit" type="button">Exit walk</button>
   </div>
 
+  <div class="roam-hud" id="roam-hud" hidden>
+    <div class="roam-copy">
+      <b id="roam-speed">0</b><span>km/h</span>
+      <em id="roam-gear" class="roam-gear">D</em>
+      <em id="roam-vehicle">Car</em>
+    </div>
+    <span class="roam-hint">W / ↑ gas · S / ↓ reverse · A D / ← → steer</span>
+    <button class="btn ghost" id="roam-horn-hud" type="button" title="Horn (H)">📢</button>
+    <button class="btn ghost" id="roam-music-pick" type="button">♪ Music</button>
+    <button class="btn ghost" id="roam-view" type="button">Inside</button>
+    <button class="btn ghost" id="roam-exit" type="button">Exit</button>
+  </div>
+
+  <div class="roam-cabin" id="roam-cabin" hidden>
+    <div class="roam-cabin-top" aria-hidden="true"></div>
+    <div class="roam-hood" aria-hidden="true"></div>
+    <div class="roam-dash">
+      <div class="roam-dash-gear">
+        <span>Gear</span>
+        <b id="roam-cabin-gear">D</b>
+      </div>
+      <div class="roam-dash-speed">
+        <div class="roam-gauge" aria-hidden="true"><i id="roam-cabin-needle"></i></div>
+        <b id="roam-cabin-speed">0</b>
+        <span>km/h</span>
+      </div>
+      <div class="roam-dash-player">
+        <span class="roam-dash-label">Now playing</span>
+        <b id="roam-cabin-title">No music yet</b>
+        <div class="roam-dash-btns">
+          <button class="roam-music-btn" id="roam-cabin-pick" type="button" aria-label="Choose music">♪</button>
+          <button class="roam-music-btn" id="roam-cabin-play" type="button" aria-label="Play or pause">▶</button>
+          <button class="roam-music-btn" id="roam-cabin-next" type="button" aria-label="Next song">⏭</button>
+        </div>
+      </div>
+      <div class="roam-dash-actions">
+        <button class="roam-horn" id="roam-horn" type="button" aria-label="Horn" title="Horn (H)">📢</button>
+        <button class="btn ghost" id="roam-cabin-view" type="button">Outside</button>
+        <button class="btn ghost" id="roam-cabin-exit" type="button">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="roam-music" id="roam-music" hidden>
+    <span class="roam-music-title" id="roam-music-title">No music yet</span>
+    <button class="roam-music-btn" id="roam-music-play" type="button" aria-label="Play or pause">▶</button>
+    <button class="roam-music-btn" id="roam-music-next" type="button" aria-label="Next song">⏭</button>
+    <button class="roam-music-btn" id="roam-music-close" type="button" aria-label="Stop music">✕</button>
+  </div>
+  <input type="file" id="roam-music-input" accept="audio/*" multiple hidden>
+
+  <div class="roam-touch" id="roam-touch" hidden>
+    <div class="roam-side">
+      <button class="roam-btn" type="button" data-steer="-1" aria-label="Steer left">◀</button>
+      <button class="roam-btn" type="button" data-steer="1" aria-label="Steer right">▶</button>
+    </div>
+    <div class="roam-side roam-drive">
+      <button class="roam-btn rev" id="roam-reverse" type="button" aria-label="Reverse">R</button>
+      <button class="roam-btn gas" id="roam-gas" type="button">GO</button>
+    </div>
+  </div>
+
   <button class="hud-fab walk-fab" id="walk-fab" type="button" aria-label="Walk menu" aria-expanded="false" hidden>
     <span aria-hidden="true">🚶</span>
   </button>
@@ -269,6 +362,17 @@
       <span id="compass-road">No road nearby</span>
     </div>
     <button class="compass-align" id="compass-align" type="button" disabled title="Turn to face the nearest road">Face road</button>
+  </div>
+
+  <div class="hunt-guide" id="hunt-guide" hidden>
+    <span class="hunt-guide-arrow" id="hunt-guide-arrow" aria-hidden="true">↑</span>
+    <div class="hunt-guide-copy">
+      <b>Gold key drop</b>
+      <span id="hunt-guide-distance">Start walking to see the distance.</span>
+    </div>
+    <button class="btn ghost hunt-guide-walk" id="hunt-guide-walk" type="button">Walk</button>
+    <button class="btn ghost hunt-guide-car" id="hunt-guide-car" type="button">Car</button>
+    <button class="hunt-guide-close" id="hunt-guide-close" type="button" aria-label="Hide the key guide">×</button>
   </div>
 
   <div class="visit-prompt" id="visit-prompt" hidden>
@@ -316,11 +420,12 @@
       <p class="eyebrow">Community pin</p>
       <h2 id="pin-title">Drop a pin.</h2>
       <p class="pin-location" id="pin-location">📍 Marina Beach</p>
+      <p class="fine pin-limit" id="pin-limit" hidden></p>
       <div class="pin-templates" id="pin-templates" aria-label="What are you up to?"></div>
       <label for="pin-name">Name <span>(optional)</span></label>
       <input id="pin-name" maxlength="24" placeholder="Your name" autocomplete="off">
-      <label for="pin-note">One line <span>(optional)</span> <em class="field-count" id="pin-note-count">0/60</em></label>
-      <input id="pin-note" maxlength="60" placeholder="What are you up to?" autocomplete="off">
+      <label for="pin-note">One line <span>(optional)</span> <em class="field-count" id="pin-note-count">0/140</em></label>
+      <input id="pin-note" maxlength="140" placeholder="What are you up to?" autocomplete="off">
       <div class="human-check">
         <p class="human-title">Human check</p>
         <div class="slide-track" id="slide-track">
@@ -338,6 +443,34 @@
     </div>
   </div>
 
+  <div class="pin-modal" id="hunt-composer" hidden>
+    <div class="pin-sheet hunt-sheet" role="dialog" aria-modal="true" aria-labelledby="hunt-title">
+      <button class="icon-btn close" id="hunt-close" type="button" aria-label="Close">×</button>
+      <div class="pin-sheet-scroll">
+        <p class="eyebrow">Locked drop</p>
+        <h2 id="hunt-title">Hide a secret message.</h2>
+        <p class="pin-location" id="hunt-location">📍 Marina Beach</p>
+        <p class="fine hunt-limit" id="hunt-limit" hidden></p>
+        <details class="hunt-warning">
+          <summary>⚠️ Safety first — don’t hide financial or sensitive details</summary>
+          <p>Don’t hide bank or card numbers, OTPs, passwords, ID numbers or other financial or sensitive details. This is a game, not a secure vault — anyone with whom you share the code can read it. We can’t view your message without the code, so remember it — there is no recovery.</p>
+        </details>
+        <label for="hunt-note">Write your secret note</label>
+        <textarea id="hunt-note" maxlength="140" rows="4" placeholder="Something only they should read..."></textarea>
+        <label for="hunt-secret-code">Set secret code (PIN or word) — this unlocks the message</label>
+        <input id="hunt-secret-code" maxlength="12" placeholder="e.g. 24081995 or COFFEE-TIGER" autocomplete="off">
+        <p class="fine">Use 8+ characters — a 10-digit PIN or a short phrase is stronger.</p>
+        <p class="hunt-remember">🔑 Remember this code. You or your friends can’t view or recover your message without it. Share it with your friend separately so they can start the search.</p>
+        <label for="hunt-secret-hint">Add a location hint <span>(optional, shown to the finder — not the code)</span></label>
+        <input id="hunt-secret-hint" maxlength="120" placeholder="e.g. near the lighthouse, by the cricket ground" autocomplete="off">
+        <p class="hunt-only">🔐 Only friends you give the code to can open this. Each drop expires after 2 days.</p>
+        <p class="fine hunt-explain">The gold key pin marks the spot. Your friend opens it and enters the code to read the message.</p>
+        <button class="btn primary wide" id="hunt-post" type="button" disabled>Lock message &amp; get card</button>
+        <p class="fine" id="hunt-form-status">The card and link are created on your device.</p>
+      </div>
+    </div>
+  </div>
+
   <aside class="pin-card" id="pin-card" hidden="">
     <button class="icon-btn close" id="pin-card-close" type="button" aria-label="Close">×</button>
     <p class="eyebrow"><span class="dot" id="pc-dot"></span><span id="pc-template">Chilling here</span></p>
@@ -349,18 +482,61 @@
         <p id="pc-note">Sunset by the lighthouse.</p>
       </div>
     </div>
+    <div class="pin-hunt" id="pc-hunt" hidden>
+      <p class="pin-hunt-lock">🔒 Secret message. Enter the code to unlock it.</p>
+      <p class="pin-hunt-status" id="pc-hunt-status">The gold key marks the spot.</p>
+      <p class="pin-hunt-hint" id="pc-hunt-hint" hidden></p>
+      <p class="pin-hunt-expiry" id="pc-hunt-expiry" hidden></p>
+      <p class="pin-hunt-message" id="pc-hunt-message" hidden></p>
+      <button class="btn primary wide" id="pc-hunt-start" type="button">Enter code</button>
+    </div>
     <div class="pin-place">
       <span class="pin-place-pin" aria-hidden="true">📍</span>
-      <span class="pin-place-label">Pinned at</span>
+      <span class="pin-place-label" id="pc-place-label">Pinned at</span>
       <b id="pc-zone">Marina Beach</b>
       <span id="pc-time">2h ago</span>
     </div>
-    <div class="pin-actions">
+    <div class="pin-actions" id="pc-actions">
       <button class="btn ghost" id="pc-share" type="button">Copy link</button>
       <button class="btn primary" id="pc-pin" type="button">Pin yourself</button>
     </div>
+    <div class="pin-actions pin-hunt-share" id="pc-hunt-share" hidden>
+      <img class="pin-hunt-preview" id="pc-hunt-preview" alt="Locked drop invite card" hidden>
+      <button class="btn primary" id="pc-hunt-share-btn" type="button">Share invite</button>
+      <button class="btn ghost" id="pc-hunt-copy" type="button">Copy link</button>
+      <button class="btn ghost" id="pc-hunt-card" type="button">Download card</button>
+    </div>
     <button class="pin-hide" id="pc-hide" type="button" hidden>Hide my pin</button>
   </aside>
+
+  <div class="modal" id="hunt-code-modal" hidden>
+    <div class="modal-card hunt-code-card">
+      <button class="icon-btn close" id="hunt-code-close" type="button" aria-label="Close">×</button>
+      <p class="eyebrow">Locked drop</p>
+      <h2>Enter secret code.</h2>
+      <p class="hunt-code-sub" id="hunt-code-sub">A secret message was left for you.</p>
+      <input class="hunt-code-input" id="hunt-code-input" maxlength="12" placeholder="PIN or word" autocomplete="off" inputmode="text">
+      <p class="fine" id="hunt-code-hint" hidden></p>
+      <p class="fine hunt-code-error" id="hunt-code-error" hidden></p>
+      <button class="btn primary wide" id="hunt-code-unlock" type="button">Unlock message</button>
+      <button class="btn ghost wide" id="hunt-code-cancel" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <div class="modal" id="hunt-reveal" hidden>
+    <div class="modal-card hunt-card hunt-reveal-card">
+      <button class="icon-btn close" id="hunt-reveal-close" type="button" aria-label="Close">×</button>
+      <div class="hunt-reveal-seal" aria-hidden="true">🔑</div>
+      <h2>Message unlocked.</h2>
+      <p class="hunt-reveal-from" id="hunt-reveal-from"></p>
+      <div class="hunt-letter">
+        <span class="hunt-letter-mark" aria-hidden="true">“</span>
+        <p class="hunt-message" id="hunt-message"></p>
+        <span class="hunt-letter-sign" id="hunt-reveal-sign"></span>
+      </div>
+      <button class="btn primary wide" id="hunt-done" type="button">Close</button>
+    </div>
+  </div>
 
   <div class="mc-modal" id="my-chennai" hidden="">
     <div class="mc-card" role="dialog" aria-modal="true" aria-labelledby="mc-title">
@@ -560,8 +736,30 @@
     </div>
   </div>
 
+  <section class="visually-hidden" aria-labelledby="city-seo-title">
+    <h2 id="city-seo-title">Explore Chennai in 3D</h2>
+    <p>Chennai Verse is a free, browser-based 3D map of Chennai. Fly across the city, walk the streets, take the guided tour, play mini-games, drop a community pin, check in daily and explore virtual places.</p>
+    <p>Neighbourhoods and landmarks include Marina Beach and the lighthouse, Mylapore and Kapaleeshwarar Temple, Chennai Central, Chepauk Stadium, Anna Salai, T. Nagar, OMR and TIDEL Park, Guindy National Park, Vandalur Zoo, Kathipara Cloverleaf, Elliot's Beach, the Adyar Banyan and Semmozhi Poonga, plus the virtual Wonderland and Chennai Circuit play areas.</p>
+    <p>You can also hide a secret message at a gold key pin and share a coded invite, or find a friend's secret drop by walking or driving to it.</p>
+    <ul>
+      <li><a href="./faq.html">Chennai Verse FAQ</a></li>
+      <li><a href="./">Chennai Verse home and virtual boards</a></li>
+      <li><a href="./wonderland.html">Wonderland games</a></li>
+      <li><a href="./race.html">Chennai Circuit</a></li>
+      <li><a href="./shops.html">Virtual Bazaar</a></li>
+    </ul>
+  </section>
+
+  <noscript>
+    <div style="position:fixed;inset:0;z-index:9999;overflow:auto;padding:32px;background:#0b0f0c;color:#f6efe0;font-family:system-ui,sans-serif;line-height:1.6">
+      <h1>Chennai Verse 3D City</h1>
+      <p>Chennai Verse is a free 3D map of Chennai that runs in a modern browser with JavaScript and WebGL. Turn on JavaScript to explore Marina Beach, Mylapore, Anna Salai, T. Nagar, OMR, the virtual games and community pins.</p>
+      <p><a style="color:#f4d06f" href="./faq.html">Read the FAQ</a> · <a style="color:#f4d06f" href="./">Chennai Verse home</a> · <a style="color:#f4d06f" href="./shops.html">Virtual Bazaar</a></p>
+    </div>
+  </noscript>
+
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=162"></script>
+  <script type="module" src="./src/main.js?v=208"></script>
 
 
 </body></html>

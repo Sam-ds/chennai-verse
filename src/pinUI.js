@@ -1,11 +1,36 @@
 import {
   PIN_TEMPLATES, PIN_TIMES_KEY, templateFor, timeAgo,
-} from './pins.js?v=18';
+} from './pins.js?v=29';
 import { getAccount } from './account.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 
-export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlacement, onToast, onToggleHide }) {
+export function codeHash(code) {
+  const s = `cv|${String(code || '').trim().toLowerCase()}`;
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
+export function parseHunt(note) {
+  if (typeof note !== 'string' || note.charAt(0) !== '{') return null;
+  try {
+    const data = JSON.parse(note);
+    if (data && data.h === 1 && typeof data.m === 'string') {
+      return {
+        message: data.m,
+        hash: typeof data.ch === 'string' ? data.ch : '',
+        hint: typeof data.hint === 'string' ? data.hint : '',
+      };
+    }
+  } catch (e) { /* not a hunt */ }
+  return null;
+}
+
+export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlacement, onToast, onToggleHide, onStartHunt, onShareHunt, onDownloadHuntCard, onDeleteSecret }) {
   const modal = $('pin-composer');
   const sheet = modal.querySelector('.pin-sheet');
   const templatesEl = $('pin-templates');
@@ -13,7 +38,7 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
   const nameInput = $('pin-name');
   const noteInput = $('pin-note');
   const noteCount = $('pin-note-count');
-  const NOTE_MAX = 60;
+  const NOTE_MAX = 140;
 
   function updateNoteCount() {
     if (noteCount) noteCount.textContent = `${noteInput.value.length}/${NOTE_MAX}`;
@@ -39,10 +64,20 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
   let slideVerified = false;
   let dragging = false;
   let activePin = null;
+  const cardHunt = $('pc-hunt');
+  const cardHuntStatus = $('pc-hunt-status');
+  const cardHuntHint = $('pc-hunt-hint');
+  const cardHuntExpiry = $('pc-hunt-expiry');
+  const cardHuntMessage = $('pc-hunt-message');
+  const cardHuntStart = $('pc-hunt-start');
+  const cardHuntLock = cardHunt ? cardHunt.querySelector('.pin-hunt-lock') : null;
+  const cardActions = $('pc-actions');
+  const cardHuntShare = $('pc-hunt-share');
 
   // template chips
   templatesEl.innerHTML = '';
   for (const template of PIN_TEMPLATES) {
+    if (template.secret) continue;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'pin-template';
@@ -158,6 +193,7 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
     selectTemplate('chilling');
     nameInput.value = '';
     noteInput.value = '';
+    noteInput.placeholder = 'What are you up to?';
     updateNoteCount();
     honeypot.value = '';
     newMath();
@@ -241,13 +277,77 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
   });
 
   // ---------------------------------------------------------------- pin card
+  function renderHuntCard(hunt, pin) {
+    // The pin card never shows the unlocked message. That keeps the card safe
+    // to show, screenshot or share - the message only appears in the unlock
+    // modal after the code is entered again.
+    const unlocked = false;
+    const expiry = hunt.expiresAt || pin.expiresAt || null;
+    const expired = !!(expiry && expiry <= Date.now());
+    if (cardHuntExpiry) {
+      if (expiry) {
+        cardHuntExpiry.hidden = false;
+        cardHuntExpiry.textContent = expired
+          ? '⏳ This drop has expired.'
+          : `⏳ Expires ${new Date(expiry).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+      } else {
+        cardHuntExpiry.hidden = true;
+      }
+    }
+    if (expired) {
+      if (cardHuntLock) {
+        cardHuntLock.hidden = false;
+        cardHuntLock.textContent = '⏳ This secret drop has expired.';
+      }
+      if (cardHuntStatus) cardHuntStatus.hidden = true;
+      if (cardHuntHint) cardHuntHint.hidden = true;
+      if (cardHuntMessage) cardHuntMessage.hidden = true;
+      if (cardHuntStart) cardHuntStart.hidden = true;
+      return;
+    }
+    if (cardHuntLock) {
+      cardHuntLock.hidden = unlocked;
+      cardHuntLock.textContent = '🔒 Secret message. Enter the code to unlock it.';
+    }
+    if (cardHuntStatus) {
+      cardHuntStatus.hidden = unlocked;
+      cardHuntStatus.textContent = 'The gold key marks the spot.';
+    }
+    if (cardHuntHint) {
+      cardHuntHint.hidden = unlocked || !hunt.hint;
+      cardHuntHint.textContent = unlocked || !hunt.hint ? '' : `📍 Location hint: ${hunt.hint}`;
+    }
+    if (cardHuntMessage) {
+      cardHuntMessage.hidden = true;
+      cardHuntMessage.textContent = '';
+    }
+    if (cardHuntStart) {
+      cardHuntStart.hidden = unlocked;
+      cardHuntStart.textContent = (hunt.hash || hunt.crypto) ? 'Enter code' : 'Open message';
+    }
+  }
+
   function openCard(pin) {
     activePin = pin;
     const template = templateFor(pin.template);
     $('pc-template').textContent = template.label;
     card.style.setProperty('--pc', template.color);
     $('pc-name').textContent = pin.name || 'Anonymous';
-    $('pc-note').textContent = pin.note || 'Dropped a pin on the Chennai map.';
+    const hunt = pin.hunt || parseHunt(pin.note);
+    const secret = !!hunt || pin.template === 'secret';
+    if (hunt) {
+      $('pc-note').textContent = '🔒 Secret message. Enter the code to unlock it.';
+      if (cardHunt) cardHunt.hidden = false;
+      renderHuntCard(hunt, pin);
+    } else if (pin.template === 'secret') {
+      $('pc-note').textContent = '🔒 Hidden message. Open the shared invite to load it.';
+      if (cardHunt) cardHunt.hidden = true;
+    } else {
+      $('pc-note').textContent = pin.note || 'Dropped a pin on the Chennai map.';
+      if (cardHunt) cardHunt.hidden = true;
+    }
+    if (cardActions) cardActions.hidden = secret;
+    if (cardHuntShare) cardHuntShare.hidden = !secret;
     const avatar = $('pc-avatar');
     const fallback = $('pc-avatar-fallback');
     if (avatar) {
@@ -267,16 +367,25 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
         fallback.textContent = (pin.name || '?').trim().charAt(0).toUpperCase() || '?';
       }
     }
-    $('pc-zone').textContent = pin.zone || 'Chennai';
+    $('pc-zone').textContent = secret ? 'Chennai Verse' : (pin.zone || 'Chennai');
+    const placeLabel = $('pc-place-label');
+    if (placeLabel) placeLabel.textContent = secret ? 'Hidden in' : 'Pinned at';
     $('pc-time').textContent = timeAgo(pin.createdAt);
     const account = getAccount();
     const mine = !!pin.mine || !!(account && pin.authorId === account.id);
+    if (cardHuntShare) cardHuntShare.hidden = !secret || !mine;
     const pinBtn = $('pc-pin');
     const shareBtn = $('pc-share');
     const hideBtn = $('pc-hide');
     if (hideBtn) {
       hideBtn.hidden = !mine;
-      hideBtn.textContent = pin.hidden ? 'Show my pin' : 'Hide my pin';
+      if (secret) {
+        hideBtn.textContent = 'Delete my secret message';
+        hideBtn.classList.add('danger');
+      } else {
+        hideBtn.textContent = pin.hidden ? 'Show my pin' : 'Hide my pin';
+        hideBtn.classList.remove('danger');
+      }
     }
     if (mine) {
       pinBtn.textContent = 'Move pin';
@@ -292,7 +401,7 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
       shareBtn.classList.add('ghost');
     }
     if (shareBtn) {
-      shareBtn.hidden = !!(mine && pin.hidden);
+      shareBtn.hidden = !mine || !!(mine && pin.hidden);
     }
     card.hidden = false;
     card.classList.remove('pop');
@@ -309,14 +418,43 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
   $('pc-share').addEventListener('click', () => {
     if (activePin && onShare) onShare(activePin);
   });
+  if (cardHuntStart) {
+    cardHuntStart.addEventListener('click', () => {
+      if (!activePin) return;
+      const hunt = activePin.hunt || parseHunt(activePin.note);
+      if (!hunt) return;
+      const payload = {
+        ...hunt,
+        x: activePin.x,
+        z: activePin.z,
+        pinId: activePin.id,
+        name: activePin.name,
+        zone: activePin.zone,
+        expiresAt: hunt.expiresAt || activePin.expiresAt || null,
+      };
+      hideCard();
+      if (onStartHunt) onStartHunt(payload);
+    });
+  }
   $('pc-pin').addEventListener('click', () => {
     hideCard();
     if (onRequestPlacement) onRequestPlacement();
   });
+  const huntCopy = $('pc-hunt-copy');
+  if (huntCopy) huntCopy.addEventListener('click', () => { if (activePin && onShare) onShare(activePin); });
+  const huntWa = $('pc-hunt-wa');
+  if (huntWa) huntWa.addEventListener('click', () => { if (activePin && onShareWhatsApp) onShareWhatsApp(activePin); });
+  const huntCardBtn = $('pc-hunt-card');
+  if (huntCardBtn) huntCardBtn.addEventListener('click', () => { if (activePin && onDownloadHuntCard) onDownloadHuntCard(activePin); });
   const hidePinBtn = $('pc-hide');
   if (hidePinBtn) {
     hidePinBtn.addEventListener('click', () => {
-      if (activePin && onToggleHide) onToggleHide(activePin);
+      if (!activePin) return;
+      if (activePin.template === 'secret' && onDeleteSecret) {
+        onDeleteSecret(activePin);
+        return;
+      }
+      if (onToggleHide) onToggleHide(activePin);
     });
   }
 
@@ -337,6 +475,7 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
     tooltip.hidden = true;
   }
 
+  // ---------------------------------------------------------------- hunt key
   // expose a toast from main for "link copied"
   function toast(message) {
     if (onToast) onToast(message);

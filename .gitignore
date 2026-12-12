@@ -17,3 +17,7 @@ _fix.mjs
 # Node (not used, but safe)
 node_modules/
 npm-debug.log*
+
+# Internal notes / plans (not for the public repo)
+PROD_READINESS.md
+GROWTH.md

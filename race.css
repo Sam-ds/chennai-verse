@@ -134,6 +134,8 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .race-overlay.hidden { opacity: 0; visibility: hidden; }
 .race-card {
   width: min(460px, 100%);
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
   padding: 30px;
   border: 1px solid var(--line);
   border-radius: 24px;
@@ -141,6 +143,27 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
   text-align: center;
 }
+.race-result { margin-top: 18px; }
+.race-result[hidden] { display: none; }
+.race-result-preview {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 300px;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+.race-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.race-result-actions .race-btn { margin-top: 12px; }
+.race-result-actions .race-btn:disabled { opacity: 0.45; cursor: wait; }
+#race-share-status { min-height: 14px; }
 .eyebrow { margin: 0 0 10px; color: var(--gold); font-size: 9px; font-weight: 800; letter-spacing: 0.17em; text-transform: uppercase; }
 .race-card h1 { margin: 0; font-family: var(--display); font-size: clamp(38px, 8vw, 58px); line-height: .95; letter-spacing: -0.03em; }
 .race-card p { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
@@ -203,6 +226,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   .hud-stat b { font-size: 16px; }
   .race-top { padding: 10px 12px; }
   .race-back { padding: 8px 11px; font-size: 10px; }
+  .race-result-preview { max-height: 230px; }
 }
 
 /* keep long-press on the pedals from selecting the label text */

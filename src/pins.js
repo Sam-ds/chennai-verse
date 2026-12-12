@@ -9,6 +9,13 @@ export const PIN_TEMPLATES = [
     color: '#2f8c7f',
   },
   {
+    id: 'secret',
+    label: '🔑 Hidden message',
+    short: 'Locked drop',
+    color: '#f4d06f',
+    secret: true,
+  },
+  {
     id: 'looking',
     label: 'Looking for work',
     short: 'Looking for work',
@@ -262,7 +269,7 @@ export async function fetchPins({ force = false } = {}) {
   if (!supabaseReady) return cached ? cached.pins : [];
   const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   try {
-    const cols = 'id,author_id,template,name,note,avatar_url,x,z,zone,created_at,hidden';
+    const cols = 'id,author_id,template,name,note,avatar_url,x,z,zone,created_at,hidden,expires_at';
     let { data, error } = await db
       .from('pins')
       .select(cols)
@@ -290,6 +297,7 @@ export async function fetchPins({ force = false } = {}) {
       z: r.z,
       zone: r.zone || '',
       createdAt: new Date(r.created_at).getTime(),
+      expiresAt: r.expires_at ? new Date(r.expires_at).getTime() : null,
       hidden: !!r.hidden,
       shared: true,
     }));
@@ -305,7 +313,8 @@ export async function savePin(pin) {
   // never inserted, so no `author_id = null` rows can be created.
   if (supabaseReady && pin.authorId) {
     try {
-      // one pin per person: replace any existing pin owned by this user
+      // One pin per person: a new pin replaces the previous one, whether it
+      // was a normal pin or a secret drop.
       await db.from('pins').delete().eq('author_id', pin.authorId);
       const { error } = await db.from('pins').insert({
         id: pin.id,
@@ -318,6 +327,7 @@ export async function savePin(pin) {
         z: pin.z,
         zone: pin.zone || '',
         created_at: new Date().toISOString(),
+        expires_at: pin.expiresAt || null,
       });
       if (!error) {
         const cache = readPinCache();
@@ -373,6 +383,32 @@ export function timeAgo(ts) {
 
 // Hide or show a pin. The owner keeps reading their own hidden row, so the
 // My pin card can flip it back on; everyone else stops seeing it.
+export async function deletePin(pin) {
+  if (!pin) return { ok: false };
+  let ok = true;
+  if (supabaseReady && pin.authorId) {
+    try {
+      const { error } = await db
+        .from('pins')
+        .delete()
+        .eq('id', pin.id)
+        .eq('author_id', pin.authorId);
+      if (error) ok = false;
+    } catch (e) {
+      ok = false;
+    }
+  }
+  try {
+    const list = loadUserPins().filter((p) => p.id !== pin.id);
+    localStorage.setItem(PINS_KEY, JSON.stringify(list.slice(-200)));
+  } catch (e) { /* ignore */ }
+  try {
+    const cache = readPinCache();
+    if (cache) writePinCache(cache.pins.filter((p) => p.id !== pin.id));
+  } catch (e) { /* ignore */ }
+  return { ok };
+}
+
 export async function setPinHidden(pin, hidden) {
   if (!pin) return { ok: false };
   const next = !!hidden;
@@ -439,10 +475,11 @@ const SEED_SPOTS = [
   [0, 510, 'Virtual Bazaar'], [-30, 490, 'Virtual Bazaar'], [30, 520, 'Virtual Bazaar'],
   [-240, 380, 'Football Ground'], [-220, 390, 'Football Ground'],
 ];
+const SEED_TEMPLATES = PIN_TEMPLATES.filter((t) => !t.secret);
 SEED_SPOTS.forEach(([x, z, zone], i) => {
   SEED_PINS.push({
     id: `seed-extra-${i + 1}`,
-    template: PIN_TEMPLATES[i % PIN_TEMPLATES.length].id,
+    template: SEED_TEMPLATES[i % SEED_TEMPLATES.length].id,
     name: SEED_NAMES[i % SEED_NAMES.length],
     note: SEED_NOTES[i % SEED_NOTES.length],
     x,

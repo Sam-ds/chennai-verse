@@ -686,11 +686,26 @@ function buildCentral(g) {
 function buildAnnaSalai(g) {
   // Gemini flyover
   const fx = -70, fz = -40;
-  addBox(g, 14, 1.6, 96, fx, 11, fz, '#6b7078');
-  addBox(g, 14.6, 1.4, 96, fx, 12.2, fz, '#8a9099');
+  const H = 12.2;
+  addBox(g, 14, 1.2, 96, fx, 11.6, fz, '#6b7078');
+  addBox(g, 14.6, 1.2, 96, fx, 10.4, fz, '#8a9099');
   for (let z = -88; z <= 8; z += 16) {
-    addCyl(g, 1.1, 1.1, 10, fx - 4, 5, fz + z, '#9aa0a6', 8);
-    addCyl(g, 1.1, 1.1, 10, fx + 4, 5, fz + z, '#9aa0a6', 8);
+    addCyl(g, 1.1, 1.1, 9.8, fx - 4, 4.9, fz + z, '#9aa0a6', 8);
+    addCyl(g, 1.1, 1.1, 9.8, fx + 4, 4.9, fz + z, '#9aa0a6', 8);
+  }
+  // Approach ramps so the deck meets the road instead of ending in mid-air.
+  const run = 24;
+  const len = Math.hypot(run, H);
+  for (const dirZ of [1, -1]) {
+    const endZ = dirZ === 1 ? 8 : -88;
+    const dir = new THREE.Vector3(0, H, -run * dirZ).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+    const normal = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(14, 0.7, len), mat('#6b7078', { rough: 0.94 }));
+    slab.quaternion.copy(q);
+    slab.position.set(fx, H / 2, endZ + dirZ * (run / 2));
+    slab.position.addScaledVector(normal, -0.35);
+    g.add(finish(slab));
   }
   // LIC slab tower
   const lx = -104, lz = -76;
@@ -1034,14 +1049,80 @@ function buildOMR(g) {
 
 function buildKathipara(g) {
   const kx = -230, kz = 240;
-  addTorus(g, 26, 2.4, kx, 11, kz, '#8a9099');
+  const H = 12.2;
+  const RING_OUT = 30.5;
+  const RING_IN = 21.5;
+  const RAMP_OUT = 52;
+
+  // Ring deck: a flat circular flyover with a lane line and a rim.
+  const deck = new THREE.Mesh(
+    new THREE.RingGeometry(RING_IN, RING_OUT, 64, 1),
+    mat('#787e86', { rough: 0.92 }),
+  );
+  deck.rotation.x = -Math.PI / 2;
+  deck.position.set(kx, H, kz);
+  g.add(finish(deck));
+
+  const lane = new THREE.Mesh(
+    new THREE.TorusGeometry(26, 0.2, 6, 64),
+    mat('#e6dcc4', { rough: 0.8 }),
+  );
+  lane.rotation.x = Math.PI / 2;
+  lane.position.set(kx, H + 0.03, kz);
+  g.add(lane);
+
+  for (const r of [RING_OUT, RING_IN]) {
+    const wall = new THREE.Mesh(
+      new THREE.CylinderGeometry(r, r, 1.8, 64, 1, true),
+      mat('#5c6168', { rough: 0.95, side: THREE.DoubleSide }),
+    );
+    wall.position.set(kx, H - 0.9, kz);
+    g.add(finish(wall));
+  }
+
+  // Support columns under the ring.
   for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
     const px = kx + Math.cos(a) * 26, pz = kz + Math.sin(a) * 26;
-    addCyl(g, 1.2, 1.2, 11, px, 5.5, pz, '#9aa0a6', 8);
+    addCyl(g, 1.2, 1.2, 11.3, px, 5.65, pz, '#9aa0a6', 8);
   }
-  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    addBox(g, 8, 1.4, 34, kx + dx * 40, 11, kz + dz * 40, '#6b7078', { rotY: dz !== 0 ? Math.PI / 2 : 0 });
+
+  // Four diagonal ramps rising from the ground to the ring, so the flyover
+  // reads as a real climb and not a floating disc.
+  const run = RAMP_OUT - 26;
+  const rise = H;
+  const len = Math.hypot(run, rise);
+  const ramps = [Math.PI / 4, (3 * Math.PI) / 4, (-3 * Math.PI) / 4, -Math.PI / 4];
+  for (const a of ramps) {
+    const ux = Math.cos(a);
+    const uz = Math.sin(a);
+    const dir = new THREE.Vector3(-ux * run, rise, -uz * run).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+    const normal = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+    const midR = (RAMP_OUT + 26) / 2;
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(9, 0.7, len), mat('#6b7078', { rough: 0.94 }));
+    slab.quaternion.copy(q);
+    slab.position.set(kx + ux * midR, H / 2, kz + uz * midR);
+    slab.position.addScaledVector(normal, -0.35);
+    g.add(finish(slab));
+
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1, len), mat('#9aa0a6', { rough: 0.85 }));
+    for (const side of [-1, 1]) {
+      const m = rail.clone();
+      m.quaternion.copy(q);
+      m.position.set(kx + ux * midR, H / 2, kz + uz * midR)
+        .addScaledVector(normal, 0.5)
+        .addScaledVector(new THREE.Vector3(-uz, 0, ux), side * 4.3);
+      g.add(finish(m));
+    }
+
+    // Columns under the ramp.
+    for (const t of [0.28, 0.55, 0.8]) {
+      const r = RAMP_OUT + (26 - RAMP_OUT) * t;
+      const y = H * t;
+      if (y > 2) addCyl(g, 0.85, 0.85, y, kx + ux * r, y / 2, kz + uz * r, '#9aa0a6', 8);
+    }
   }
+
   addCyl(g, 10, 10, 1, kx, 0.5, kz, '#4f8a4a', 16);
   addSphere(g, 3, kx, 2, kz, '#3f7a4d', { seg: 8 });
 }

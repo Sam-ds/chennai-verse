@@ -1,6 +1,6 @@
 import { ZONES, ZONE_BY_ID, TIERS } from './config.js?v=11';
 import { SLOTS } from './ads.js?v=13';
-import { loadPins, templateFor, timeAgo } from './pins.js?v=22';
+import { loadPins, templateFor, timeAgo } from './pins.js?v=29';
 import { getAccount } from './account.js?v=10';
 import { PRICING, PRICING_BY_ID, FOUNDING_CAP, FOUNDING_SEED, TERM_MONTHS, TERM_OPTIONS, priceFor } from './pricing.js?v=8';
 import { drawSponsorAd } from './adArt.js?v=5';
@@ -213,7 +213,10 @@ if (pinTeaser) {
     `;
     pinTeaser.appendChild(gate);
   } else {
-    const picks = [...loadPins()].filter((p) => !p.hidden).sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
+    const picks = [...loadPins()]
+      .filter((p) => !p.hidden && p.template !== 'secret')
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 3);
     for (const pin of picks) {
       const template = templateFor(pin.template);
       const item = document.createElement('a');

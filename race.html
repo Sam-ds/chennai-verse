@@ -7,7 +7,7 @@
   <meta name="description" content="A small top-down race at the Chennai Circuit outside the city. Three laps, keyboard or touch controls." />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=1">
   <link rel="stylesheet" href="./assets/fonts/fonts.css" />
-  <link rel="stylesheet" href="./race.css?v=5" />
+  <link rel="stylesheet" href="./race.css?v=6" />
 </head>
 <body>
   <canvas id="race-canvas"></canvas>
@@ -32,6 +32,14 @@
       <p class="eyebrow">Chennai Verse · Race</p>
       <h1>Chennai Circuit</h1>
       <p id="race-copy">One easy lap around the little circuit. The car rolls forward on its own - hold GAS to speed up, BRAKE to slow. Arrow keys or WASD also work.</p>
+      <div class="race-result" id="race-result" hidden>
+        <img class="race-result-preview" id="race-card-preview" alt="Chennai Circuit result card">
+        <div class="race-result-actions">
+          <button class="race-btn primary" id="race-share" type="button" disabled>Share result</button>
+          <button class="race-btn" id="race-download" type="button" disabled>Download card</button>
+        </div>
+        <p class="race-fine" id="race-share-status"></p>
+      </div>
       <button class="race-btn primary" id="race-start" type="button">Start race</button>
       <a class="race-btn exit" href="./city.html?zone=race">Exit to city</a>
       <p class="race-fine">A virtual race. No downloads, no real cars.</p>
@@ -49,6 +57,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/race.js?v=7"></script>
+  <script type="module" src="./src/race.js?v=9"></script>
 </body>
 </html>

@@ -10,9 +10,9 @@ import { buildBillboards } from './billboards.js?v=15';
 import { buildTraffic } from './traffic.js?v=11';
 import { buildOuter } from './outer.js?v=13';
 import { createUI } from './ui.js?v=17';
-import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor, setPinHidden } from './pins.js?v=22';
-import { buildPinLayer } from './pinLayer.js?v=19';
-import { createPinUI } from './pinUI.js?v=18';
+import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor, setPinHidden, deletePin } from './pins.js?v=29';
+import { buildPinLayer } from './pinLayer.js?v=26';
+import { createPinUI, parseHunt, codeHash } from './pinUI.js?v=32';
 import { createMyChennai } from './myChennai.js?v=10';
 import { createAuthUI } from './authUI.js?v=12';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=10';
@@ -23,13 +23,21 @@ import { nearestVisit, visitCaption, VISIT_SPOTS } from './visits.js?v=5';
 import { makeVisitCard } from './visitCard.js?v=4';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=12';
 import { buildViewCard, canvasToBlob } from './viewCard.js?v=2';
+import { buildHuntCard } from './huntCard.js?v=11';
+import { encryptHuntMessage, decryptHuntMessage } from './huntCrypto.js?v=1';
+import { saveHuntDrop, fetchHuntDrop, huntDropsAvailable } from './huntDb.js?v=4';
 import { TERM_MONTHS } from './pricing.js?v=8';
 import { emailReserveLink } from './billboardDb.js?v=6';
 import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=3';
 import { track } from './analytics.js';
+import { initRoam } from './roam.js?v=8';
 import { mulberry32, clamp, lerp, easeInOutCubic, polylineDist } from './utils.js';
 
 const STORE_KEY = 'chennai-pixel-city-claims-v1';
+// Share links always point at the public site, even when the app is opened on
+// localhost during testing.
+const SHARE_ORIGIN = 'https://www.chennaiverse.in';
+const SHARE_CITY_URL = `${SHARE_ORIGIN}/city.html`;
 const BASE_ADVERTISERS = new Map(SLOTS.map((s) => [s.id, s.advertiser]));
 
 // Production reset: preview claims and demo reservations are cleared once, so
@@ -198,6 +206,7 @@ const billboards = buildBillboards(scene, SLOTS);
 const traffic = buildTraffic(scene);
 const outer = buildOuter(scene);
 const pinSeed = [...loadPins(), ...loadCachedPins()]
+  .filter((p) => p.template !== 'secret' || !p.expiresAt || p.expiresAt > Date.now())
   .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 const pinLayer = buildPinLayer(scene, pinSeed);
 // Everyone can see the community pins — signing in is only needed to drop one.
@@ -223,7 +232,11 @@ async function refreshPins(force = false) {
   // without waiting for a full reload. Session/own local pins are kept.
   const keep = new Set(list.map((p) => p.id));
   for (const existing of pinLayer.all()) {
-    if (existing.shared && !keep.has(existing.id)) pinLayer.remove(existing.id);
+    if (existing.template === 'secret' && existing.expiresAt && existing.expiresAt <= Date.now()) {
+      pinLayer.remove(existing.id);
+    } else if (existing.shared && !keep.has(existing.id) && !parseHunt(existing.note) && existing.template !== 'secret') {
+      pinLayer.remove(existing.id);
+    }
   }
   for (const p of list) pinLayer.add(p);
   const count = pinLayer.all().filter((p) => !p.hidden).length;
@@ -293,9 +306,18 @@ const pinUI = createPinUI({
   onPost: (pin) => postPin(pin),
   onShare: (pin) => sharePin(pin),
   onRequestPlacement: () => requestPinPlacement(),
-  onCancelPlacement: () => stopPinPlacement(),
+  onCancelPlacement: () => {
+    const wasKey = pinTarget === 'key';
+    stopPinPlacement();
+    pinTarget = 'message';
+    if (wasKey && huntDraft) reopenHuntComposer();
+  },
   onToast: (msg) => ui.toast(msg),
   onToggleHide: (pin) => togglePinHidden(pin),
+  onDeleteSecret: (pin) => deleteSecret(pin),
+  onStartHunt: (hunt) => startHunt(hunt),
+  onShareWhatsApp: (pin) => shareHuntWhatsApp(pin),
+  onDownloadHuntCard: (pin) => downloadHuntCard(pin),
 });
 
 const HOME_KEY = 'chennai-pixel-city-home-v1';
@@ -993,7 +1015,9 @@ function enterWalk() {
   // Always start where the viewer currently is — never resume an old walk.
   walk.yaw = Math.atan2(-dir.x, -dir.z);
   walk.pitch = 0;
-  const startSpot = safeWalkSpot(controls.target.x, controls.target.z);
+  let startSpot = safeWalkSpot(controls.target.x, controls.target.z);
+  const approach = huntApproachSpot(startSpot.x, startSpot.z);
+  if (approach) startSpot = approach;
   walk.pos.set(startSpot.x, 0, startSpot.z);
   walk.yawTarget = walk.yaw;
   walk.pitchTarget = walk.pitch;
@@ -1323,9 +1347,7 @@ function downloadVisitCard() {
 }
 
 function visitLink(spot) {
-  const url = new URL(window.location.href);
-  url.search = '';
-  url.hash = '';
+  const url = new URL(SHARE_CITY_URL);
   url.searchParams.set('visit', spot.id);
   return url.toString();
 }
@@ -1528,7 +1550,7 @@ function parseStageUrl(raw) {
   );
   if (yt) return { kind: 'yt', id: yt[1] };
   if (/\.(mp4|webm|ogv|ogg|m4v)$/i.test(url.pathname)) return { kind: 'video', url: url.href };
-  return { kind: 'embed', url: url.href };
+  return null;
 }
 
 function loadYouTubeApi() {
@@ -1836,6 +1858,8 @@ let hoverFlat = false;
 let selectedId = null;
 let lastPreviewName = '';
 let pinMode = false;
+let pinTarget = 'message';
+let huntDraft = null;
 let downPos = { x: 0, y: 0 };
 let lastMapTap = { t: 0, x: 0, y: 0 };
 let longPress = null;
@@ -1958,7 +1982,7 @@ canvas.addEventListener('pointerdown', (e) => {
     }
     return;
   }
-  if (pinMode && e.pointerType !== 'mouse') {
+  if (pinMode && pinTarget === 'message' && e.pointerType !== 'mouse') {
     longPress = { x: e.clientX, y: e.clientY, t: performance.now() };
     showPinCursor(e.clientX, e.clientY);
   }
@@ -2001,7 +2025,7 @@ canvas.addEventListener('pointerup', (e) => {
   const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
 
   // touch: long-press to place a pin (so you can see where you're pinning)
-  if (pinMode && e.pointerType !== 'mouse') {
+  if (pinMode && pinTarget === 'message' && e.pointerType !== 'mouse') {
     const held = longPress ? performance.now() - longPress.t : 0;
     const wasActive = !!longPress;
     if (wasActive && held >= 350 && moved <= 18) {
@@ -2126,14 +2150,62 @@ canvas.addEventListener('dblclick', (e) => {
 // ---------------------------------------------------------------------------
 function goToMyPin() {
   const account = getAccount();
-  const mine = pinLayer.all().find((p) => p.mine || (account && p.authorId === account.id));
+  const mine = pinLayer.all().filter((p) => p.mine || (account && p.authorId === account.id));
   if (myChennai) myChennai.closePanel();
-  if (!mine) {
+  if (!mine.length) {
     ui.toast('You haven’t dropped a pin yet — tap “Drop a pin” to add one.');
     return;
   }
-  openPin(mine.id);
+  // Prefer the normal community pin when the person also has a secret drop.
+  const target = mine.find((p) => p.template !== 'secret') || mine[0];
+  openPin(target.id);
   track('goto_my_pin');
+}
+
+function findMyPin() {
+  const account = getAccount();
+  if (!account) return null;
+  return pinLayer.all().find((p) => p.mine || p.authorId === account.id) || null;
+}
+
+function findMySecretPin() {
+  const account = getAccount();
+  if (!account) return null;
+  return pinLayer.all().find((p) => {
+    if (p.template !== 'secret') return false;
+    if (!p.mine && p.authorId !== account.id) return false;
+    if (!p.expiresAt) return true;
+    const expires = new Date(p.expiresAt).getTime();
+    return !Number.isFinite(expires) || expires > Date.now();
+  }) || null;
+}
+
+function pinLimitNotice(creatingSecret) {
+  const existing = findMyPin();
+  if (!existing) return '';
+  const existingSecret = existing.template === 'secret';
+  if (creatingSecret) {
+    if (existingSecret) return 'You already have a secret drop. Delete it first to create a new one.';
+    return 'Limit: one pin per person. Creating this secret will remove your normal pin.';
+  }
+  if (existingSecret) return 'Limit: one pin per person. Posting this pin will remove your secret drop.';
+  return 'Limit: one pin per person. Posting this will replace your current pin.';
+}
+
+function updatePinLimitNotice() {
+  const el = document.getElementById('pin-limit');
+  if (!el) return;
+  const text = pinLimitNotice(false);
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+function updateHuntLimitNotice() {
+  const el = document.getElementById('hunt-limit');
+  if (!el) return;
+  const text = pinLimitNotice(true);
+  el.textContent = text;
+  el.hidden = !text;
 }
 
 async function togglePinHidden(pin) {
@@ -2150,6 +2222,20 @@ async function togglePinHidden(pin) {
   track(next ? 'pin_hide' : 'pin_show');
 }
 
+async function deleteSecret(pin) {
+  if (!pin) return;
+  const ok = window.confirm('Delete this secret message? This cannot be undone.');
+  if (!ok) return;
+  const res = await deletePin(pin);
+  pinLayer.remove(pin.id);
+  const idx = sessionPins.findIndex((p) => p.id === pin.id);
+  if (idx >= 0) sessionPins.splice(idx, 1);
+  if (pinUI) pinUI.hideCard();
+  updateMyPinBtn();
+  ui.toast(res.ok ? 'Secret message deleted.' : 'Deleted on this device. Try again when online.', 4200);
+  track('hunt_delete');
+}
+
 function requestPinPlacement() {
   // Viewing pins is open to everyone; dropping one needs an account.
   if (!isSignedIn()) {
@@ -2162,6 +2248,7 @@ function requestPinPlacement() {
 
 function startPinPlacement() {
   pinMode = true;
+  pinTarget = 'message';
   pinUI.hideCard();
   if (ui) ui.hideSlot();
   pinUI.showHint();
@@ -2227,30 +2314,703 @@ function validateSpot(spot) {
 function openComposerAt(spot) {
   stopPinPlacement();
   pinUI.openComposer({ x: spot.x, z: spot.z, zone: zoneForPoint(spot.x, spot.z) });
+  updatePinLimitNotice();
   track('pin_place', { x: Math.round(spot.x), z: Math.round(spot.z) });
 }
 
 function placePinAt(clientX, clientY) {
   const spot = landSpotAt(clientX, clientY);
+  if (pinTarget === 'hunt') {
+    if (!validateSpot(spot)) return;
+    openHuntComposer(spot);
+    return;
+  }
   if (validateSpot(spot)) openComposerAt(spot);
+}
+
+// ---------------------------------------------------------------------------
+// Hidden message form: lock a note + code, hide a key, share the card.
+// ---------------------------------------------------------------------------
+const huntComposer = document.getElementById('hunt-composer');
+const huntLocationEl = document.getElementById('hunt-location');
+const huntNoteEl = document.getElementById('hunt-note');
+const huntCodeEl = document.getElementById('hunt-secret-code');
+const huntHintEl = document.getElementById('hunt-secret-hint');
+const huntPostBtn = document.getElementById('hunt-post');
+const huntFormStatusEl = document.getElementById('hunt-form-status');
+
+function requestHuntPlacement() {
+  if (!isSignedIn()) {
+    if (authUI) authUI.openSignup({ reason: 'hunt' });
+    ui.toast('Sign in to hide a secret message.');
+    return;
+  }
+  const existingSecret = findMySecretPin();
+  if (existingSecret) {
+    ui.toast('You already have a secret drop. Delete it first to create a new one.', 5600);
+    openPin(existingSecret.id);
+    return;
+  }
+  pinTarget = 'hunt';
+  pinMode = true;
+  pinUI.hideCard();
+  pinUI.showHint();
+  if (pinHintText) {
+    pinHintText.innerHTML = isCoarsePointer()
+      ? '<b>Secret drop</b> · tap where you want your secret placed'
+      : '<b>Secret drop</b> · click where you want your secret placed';
+  }
+  document.body.classList.add('pin-placing');
+  track('hunt_place_start');
+}
+
+function openHuntComposer(spot) {
+  stopPinPlacement();
+  huntDraft = { x: spot.x, z: spot.z, zone: zoneForPoint(spot.x, spot.z) };
+  if (huntLocationEl) huntLocationEl.textContent = `📍 ${huntDraft.zone}`;
+  updateHuntLimitNotice();
+  if (huntNoteEl) huntNoteEl.value = '';
+  if (huntCodeEl) huntCodeEl.value = '';
+  if (huntHintEl) huntHintEl.value = '';
+  if (huntFormStatusEl) huntFormStatusEl.textContent = 'The card and link are created on your device.';
+  if (huntComposer) huntComposer.hidden = false;
+  document.body.style.overflow = 'hidden';
+  updateHuntPost();
+  setTimeout(() => {
+    if (huntNoteEl) huntNoteEl.focus();
+  }, 120);
+  track('hunt_form_open');
+}
+
+function closeHuntComposer() {
+  if (huntComposer) huntComposer.hidden = true;
+  document.body.style.overflow = '';
+}
+
+function updateHuntPost() {
+  const ready = !!(huntDraft
+    && huntNoteEl && huntNoteEl.value.trim()
+    && huntCodeEl && huntCodeEl.value.trim().length >= 8);
+  if (huntPostBtn) huntPostBtn.disabled = !ready;
+}
+
+async function postHuntPin(pin, hunt) {
+  const account = getAccount();
+  if (!account) throw new Error('sign in required');
+  pin.mine = true;
+  pin.authorId = account.id;
+  pin.authorName = account.name;
+  pin.avatarUrl = account.avatar || '';
+  const active = pinUI.activePin ? pinUI.activePin() : null;
+  for (const old of pinLayer.all().filter((p) => p.mine || p.authorId === account.id)) {
+    pinLayer.remove(old.id);
+    if (active && active.id === old.id) pinUI.hideCard();
+  }
+  await savePin(pin);
+  const saved = await saveHuntDrop({
+    pinId: pin.id,
+    authorId: account.id,
+    ciphertext: hunt.crypto.ciphertext,
+    iv: hunt.crypto.iv,
+    salt: hunt.crypto.salt,
+    kdf: hunt.crypto.kdf,
+    iterations: hunt.crypto.iterations,
+    hint: hunt.hint,
+    expiresAt: hunt.expiresAt,
+  });
+  if (!saved) {
+    try {
+      await db.from('pins').delete().eq('id', pin.id);
+    } catch (e) { /* ignore */ }
+    throw new Error('hunt drop insert failed');
+  }
+  pin.hunt = hunt;
+  pinLayer.add(pin);
+  pinLayer.markMine(pin.id);
+  updateMyPinBtn();
+  track('pin_post', { template: 'secret', zone: pin.zone, encrypted: true });
+  openPin(pin.id);
+  ui.toast('Locked. Share the invite, then send the code separately.', 5200);
+  return true;
+}
+
+async function postHuntDraft() {
+  if (!huntDraft) return;
+  const existingSecret = findMySecretPin();
+  if (existingSecret) {
+    if (huntFormStatusEl) huntFormStatusEl.textContent = 'You already have a secret drop. Delete it first to create a new one.';
+    ui.toast('You already have a secret drop. Delete it first to create a new one.', 5600);
+    closeHuntComposer();
+    openPin(existingSecret.id);
+    return;
+  }
+  const message = huntNoteEl ? huntNoteEl.value.trim() : '';
+  const code = huntCodeEl ? huntCodeEl.value.trim() : '';
+  const hint = huntHintEl ? huntHintEl.value.trim() : '';
+  if (!message) {
+    if (huntFormStatusEl) huntFormStatusEl.textContent = 'Write the secret note.';
+    return;
+  }
+  if (!code) {
+    if (huntFormStatusEl) huntFormStatusEl.textContent = 'Set a secret code (PIN or word).';
+    return;
+  }
+  if (code.length < 8) {
+    if (huntFormStatusEl) huntFormStatusEl.textContent = 'Use at least 8 characters for the code — a short PIN can be guessed.';
+    return;
+  }
+  const zone = huntDraft.zone;
+  const expiresAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+  const account = getAccount();
+  const pin = {
+    id: `pin-${Date.now()}`,
+    template: 'secret',
+    name: (account && account.name) || 'Anonymous',
+    note: '',
+    x: huntDraft.x,
+    z: huntDraft.z,
+    zone,
+    expiresAt,
+    createdAt: Date.now(),
+  };
+  if (huntPostBtn) huntPostBtn.disabled = true;
+  if (huntFormStatusEl) huntFormStatusEl.textContent = 'Locking the message…';
+  const secure = !!(window.crypto && crypto.subtle);
+  if (!secure) {
+    if (huntFormStatusEl) huntFormStatusEl.textContent = 'Secret drops need HTTPS. Open chennaiverse.in over HTTPS (or localhost) to create one — local HTTP cannot encrypt the message.';
+    if (huntPostBtn) huntPostBtn.disabled = false;
+    return;
+  }
+  try {
+    if (!isSignedIn() || !supabaseReady) {
+      if (huntFormStatusEl) huntFormStatusEl.textContent = 'Sign in on HTTPS to create a secret drop.';
+      if (huntPostBtn) huntPostBtn.disabled = false;
+      return;
+    }
+    const encrypted = await encryptHuntMessage(message, code);
+    if (!encrypted) {
+      if (huntFormStatusEl) huntFormStatusEl.textContent = 'Could not encrypt the message. Try again.';
+      if (huntPostBtn) huntPostBtn.disabled = false;
+      return;
+    }
+    if (!(await huntDropsAvailable())) {
+      if (huntFormStatusEl) huntFormStatusEl.textContent = 'The encrypted drops table is missing. Apply the hunt_drops migration in Supabase, then try again.';
+      if (huntPostBtn) huntPostBtn.disabled = false;
+      return;
+    }
+    const hunt = { hint: hint.slice(0, 120), crypto: encrypted, expiresAt };
+    await postHuntPin(pin, hunt);
+    closeHuntComposer();
+    huntDraft = null;
+    track('hunt_post', { zone, encrypted: true });
+  } catch (e) {
+    if (huntFormStatusEl) {
+      huntFormStatusEl.textContent = supabaseReady
+        ? 'Could not store the encrypted drop. Apply the hunt_drops migration in Supabase.'
+        : 'Could not lock the message. Try again.';
+    }
+    if (huntPostBtn) huntPostBtn.disabled = false;
+  }
+}
+
+const huntBtn = document.getElementById('btn-hunt');
+if (huntBtn) huntBtn.addEventListener('click', requestHuntPlacement);
+const huntFloatBtn = document.getElementById('btn-hunt-float');
+if (huntFloatBtn) huntFloatBtn.addEventListener('click', requestHuntPlacement);
+if (huntComposer) {
+  const closeBtn = document.getElementById('hunt-close');
+  const cancelForm = () => {
+    huntDraft = null;
+    closeHuntComposer();
+  };
+  if (closeBtn) closeBtn.addEventListener('click', cancelForm);
+  huntComposer.addEventListener('click', (e) => {
+    if (e.target === huntComposer) cancelForm();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !huntComposer.hidden) cancelForm();
+  });
+  if (huntNoteEl) huntNoteEl.addEventListener('input', updateHuntPost);
+  if (huntCodeEl) huntCodeEl.addEventListener('input', updateHuntPost);
+  if (huntPostBtn) huntPostBtn.addEventListener('click', postHuntDraft);
+}
+
+// ---------------------------------------------------------------------------
+// Secret drop: the gold key pin marks the spot; the code decrypts the message.
+// ---------------------------------------------------------------------------
+const huntReveal = document.getElementById('hunt-reveal');
+const huntMessageEl = document.getElementById('hunt-message');
+const huntRevealFrom = document.getElementById('hunt-reveal-from');
+const huntRevealSign = document.getElementById('hunt-reveal-sign');
+const huntCodeModal = document.getElementById('hunt-code-modal');
+const huntCodeInput = document.getElementById('hunt-code-input');
+const huntCodeSub = document.getElementById('hunt-code-sub');
+const huntCodeHint = document.getElementById('hunt-code-hint');
+const huntCodeError = document.getElementById('hunt-code-error');
+let activeCodeHunt = null;
+
+function startHunt(hunt) {
+  if (!hunt) return;
+  if (hunt.expiresAt && hunt.expiresAt <= Date.now()) {
+    ui.toast('This secret drop has expired.', 3600);
+    return;
+  }
+  // Always ask for the code again. We never keep the unlocked message on the
+  // device, so a shared card or reopened pin cannot reveal it.
+  if (hunt.hash || hunt.crypto) {
+    openHuntCode(hunt);
+    return;
+  }
+  revealHuntMessage(hunt);
+}
+
+function openHuntCode(hunt) {
+  if (!hunt) return;
+  activeCodeHunt = hunt;
+  if (huntCodeSub) {
+    const who = hunt.name ? ` by ${hunt.name}` : '';
+    const where = hunt.zone ? ` at ${hunt.zone}` : '';
+    huntCodeSub.textContent = `A secret message was left${who}${where}. Enter the secret code (not the hint) to unlock it.`;
+  }
+  if (huntCodeHint) {
+    if (hunt.hint) {
+      huntCodeHint.textContent = `Location hint: ${hunt.hint}`;
+      huntCodeHint.hidden = false;
+    } else {
+      huntCodeHint.hidden = true;
+    }
+  }
+  if (huntCodeError) huntCodeError.hidden = true;
+  if (huntCodeInput) huntCodeInput.value = '';
+  if (huntCodeModal) huntCodeModal.hidden = false;
+  setTimeout(() => {
+    if (huntCodeInput && !isCoarsePointer()) huntCodeInput.focus();
+  }, 80);
+  track('hunt_code_open');
+}
+
+function closeHuntCode() {
+  if (huntCodeModal) huntCodeModal.hidden = true;
+  activeCodeHunt = null;
+}
+
+function prefersReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function huntCodeFail() {
+  if (!huntCodeInput) return;
+  huntCodeInput.classList.remove('hunt-code-bad');
+  void huntCodeInput.offsetWidth;
+  huntCodeInput.classList.add('hunt-code-bad');
+  setTimeout(() => huntCodeInput.classList.remove('hunt-code-bad'), 640);
+}
+
+function huntConfetti() {
+  if (prefersReducedMotion()) return;
+  const old = document.getElementById('hunt-confetti');
+  if (old) old.remove();
+  const canvas = document.createElement('canvas');
+  canvas.id = 'hunt-confetti';
+  canvas.setAttribute('aria-hidden', 'true');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  canvas.style.width = `${w}px`;
+  canvas.style.height = `${h}px`;
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const colors = ['#f4d06f', '#ffe2a3', '#f6efe0', '#2f9d9a', '#e8735a'];
+  const cx = w / 2;
+  const cy = h * 0.42;
+  const count = w < 620 ? 90 : 150;
+  const parts = [];
+  for (let i = 0; i < count; i += 1) {
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.45;
+    const speed = 3.6 + Math.random() * 9.2;
+    parts.push({
+      x: cx + (Math.random() - 0.5) * 90,
+      y: cy + (Math.random() - 0.5) * 50,
+      vx: Math.cos(angle) * speed * (0.55 + Math.random() * 0.85),
+      vy: Math.sin(angle) * speed,
+      g: 0.14 + Math.random() * 0.1,
+      drag: 0.985,
+      w: 4 + Math.random() * 6,
+      h: 3 + Math.random() * 7,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.42,
+      color: colors[i % colors.length],
+      life: 1,
+      decay: 0.008 + Math.random() * 0.008,
+      round: Math.random() < 0.28,
+    });
+  }
+  const started = performance.now();
+  let last = started;
+  const frame = (now) => {
+    const step = Math.min(32, now - last) / 16.67;
+    last = now;
+    ctx.clearRect(0, 0, w, h);
+    let alive = false;
+    for (const p of parts) {
+      if (p.life <= 0) continue;
+      alive = true;
+      p.vx *= Math.pow(p.drag, step);
+      p.vy = p.vy * Math.pow(p.drag, step) + p.g * step;
+      p.x += p.vx * step;
+      p.y += p.vy * step;
+      p.rot += p.vr * step;
+      p.life -= p.decay * step;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (p.round) {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      }
+      ctx.restore();
+    }
+    const t = (now - started) / 1000;
+    if (t < 0.85) {
+      alive = true;
+      const fade = 1 - t / 0.85;
+      ctx.save();
+      ctx.globalAlpha = fade * 0.8;
+      ctx.strokeStyle = '#f4d06f';
+      ctx.lineWidth = 2.5 + fade * 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.max(1, 18 + t * 430), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (alive) {
+      requestAnimationFrame(frame);
+    } else {
+      canvas.remove();
+    }
+  };
+  requestAnimationFrame(frame);
+}
+
+function celebrateHuntUnlock() {
+  const card = huntReveal ? huntReveal.querySelector('.hunt-card') : null;
+  if (card && !prefersReducedMotion()) {
+    card.classList.remove('hunt-card-celebrate');
+    void card.offsetWidth;
+    card.classList.add('hunt-card-celebrate');
+  }
+  huntConfetti();
+}
+
+function revealHuntMessage(hunt) {
+  if (!hunt) return;
+  if (huntCodeModal) huntCodeModal.hidden = true;
+  activeCodeHunt = null;
+  if (huntMessageEl) huntMessageEl.textContent = hunt.message || '';
+  if (huntRevealFrom) {
+    const who = hunt.name ? `From ${hunt.name}` : 'From a friend';
+    const where = hunt.zone ? ` · ${hunt.zone}` : '';
+    huntRevealFrom.textContent = `${who}${where}`;
+    huntRevealFrom.hidden = false;
+  }
+  if (huntRevealSign) {
+    huntRevealSign.textContent = hunt.name ? `— ${hunt.name}` : '— a friend';
+  }
+  if (huntReveal) huntReveal.hidden = false;
+  if (hunt.pinId) finishHuntGuide(hunt.pinId);
+  celebrateHuntUnlock();
+  ui.toast('Unlocked — message found!', 3800);
+  track('hunt_unlock');
+}
+
+// ---------------------------------------------------------------------------
+// Guided secret drop: a shared link carries the drop reference, so the finder
+// sees a live distance + arrow while walking or driving. It never reveals the
+// drop coordinates in the URL itself.
+const huntGuideEl = document.getElementById('hunt-guide');
+const huntGuideArrow = document.getElementById('hunt-guide-arrow');
+const huntGuideDistance = document.getElementById('hunt-guide-distance');
+const huntGuideWalk = document.getElementById('hunt-guide-walk');
+const huntGuideCar = document.getElementById('hunt-guide-car');
+const huntGuideClose = document.getElementById('hunt-guide-close');
+const HUNT_START_MIN = 100;
+let huntGuideTarget = null;
+const huntGuideDir = new THREE.Vector3();
+
+function huntApproachSpot(x, z) {
+  if (!huntGuideTarget) return null;
+  const target = huntGuideTarget;
+  const dx = x - target.x;
+  const dz = z - target.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist >= HUNT_START_MIN) return null;
+  const base = dist > 0.001 ? Math.atan2(dz, dx) : Math.PI / 2;
+  const offsets = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, Math.PI];
+  let best = null;
+  let bestDist = -1;
+  for (const offset of offsets) {
+    const angle = base + offset;
+    const spot = safeWalkSpot(
+      target.x + Math.cos(angle) * HUNT_START_MIN,
+      target.z + Math.sin(angle) * HUNT_START_MIN,
+    );
+    const d = Math.hypot(spot.x - target.x, spot.z - target.z);
+    if (d > bestDist) {
+      best = spot;
+      bestDist = d;
+    }
+    if (d >= HUNT_START_MIN * 0.9) return spot;
+  }
+  return bestDist > 40 ? best : null;
+}
+
+function hideHuntGuide() {
+  huntGuideTarget = null;
+  if (huntGuideEl) huntGuideEl.hidden = true;
+  if (huntGuideEl) huntGuideEl.classList.remove('near');
+}
+
+function formatHuntDistance(distance) {
+  if (distance >= 1000) return `${(distance / 1000).toFixed(1)} km`;
+  return `${Math.max(1, Math.round(distance))} m`;
+}
+
+function attachHuntGuide(pin) {
+  if (!pin) return false;
+  const hunt = pin.hunt || parseHunt(pin.note);
+  if (pin.template !== 'secret' && !hunt) return false;
+  if (pin.expiresAt && pin.expiresAt <= Date.now()) return false;
+  huntGuideTarget = { pinId: pin.id, x: pin.x, z: pin.z, expiresAt: pin.expiresAt || null };
+  if (huntGuideEl) huntGuideEl.hidden = false;
+  updateHuntGuide();
+  return true;
+}
+
+function startHuntGuide(pinId) {
+  if (!pinId) return;
+  let tries = 0;
+  const tick = () => {
+    const pin = pinLayer.find(pinId);
+    return pin && attachHuntGuide(pin);
+  };
+  if (tick()) return;
+  const timer = setInterval(() => {
+    tries += 1;
+    if (tick() || tries >= 40) clearInterval(timer);
+  }, 500);
+}
+
+function finishHuntGuide(pinId) {
+  if (!huntGuideTarget) return;
+  if (pinId && huntGuideTarget.pinId !== pinId) return;
+  hideHuntGuide();
+}
+
+function updateHuntGuide() {
+  if (!huntGuideTarget || !huntGuideEl || huntGuideEl.hidden) return;
+  if (huntGuideTarget.expiresAt && huntGuideTarget.expiresAt <= Date.now()) {
+    hideHuntGuide();
+    return;
+  }
+  const moving = walk.active || roam.state.active;
+  let px;
+  let pz;
+  let hx;
+  let hz;
+  if (walk.active) {
+    px = walk.pos.x;
+    pz = walk.pos.z;
+    hx = -Math.sin(walk.yaw);
+    hz = -Math.cos(walk.yaw);
+  } else if (roam.state.active) {
+    px = roam.state.x;
+    pz = roam.state.z;
+    hx = Math.cos(roam.state.angle);
+    hz = Math.sin(roam.state.angle);
+  } else {
+    px = controls.target.x;
+    pz = controls.target.z;
+    camera.getWorldDirection(huntGuideDir);
+    hx = huntGuideDir.x;
+    hz = huntGuideDir.z;
+  }
+  const dx = huntGuideTarget.x - px;
+  const dz = huntGuideTarget.z - pz;
+  const distance = Math.hypot(dx, dz);
+  if (huntGuideDistance) {
+    if (!moving) {
+      huntGuideDistance.textContent = 'Walk or take the car to find the secret.';
+    } else if (distance <= 6) {
+      huntGuideDistance.textContent = "You're here - look for the gold key.";
+    } else {
+      huntGuideDistance.textContent = `${formatHuntDistance(distance)} away - follow the arrow.`;
+    }
+  }
+  if (huntGuideWalk) huntGuideWalk.hidden = moving;
+  if (huntGuideCar) huntGuideCar.hidden = moving;
+  const hlen = Math.hypot(hx, hz) || 1;
+  const tlen = distance || 1;
+  const dot = (hx / hlen) * (dx / tlen) + (hz / hlen) * (dz / tlen);
+  const cross = (hx / hlen) * (dz / tlen) - (hz / hlen) * (dx / tlen);
+  const angle = Math.atan2(cross, dot);
+  if (huntGuideArrow) huntGuideArrow.style.transform = `rotate(${angle}rad)`;
+  huntGuideEl.classList.toggle('near', moving && distance <= 10);
+}
+
+if (huntGuideClose) huntGuideClose.addEventListener('click', hideHuntGuide);
+if (huntGuideWalk) {
+  huntGuideWalk.addEventListener('click', () => {
+    if (!walk.active && !roam.state.active) enterWalk();
+    updateHuntGuide();
+  });
+}
+if (huntGuideCar) {
+  huntGuideCar.addEventListener('click', () => {
+    if (!walk.active && !roam.state.active) roam.start('car');
+    updateHuntGuide();
+  });
+}
+
+if (huntReveal) {
+  const hideReveal = () => {
+    huntReveal.hidden = true;
+    const card = huntReveal.querySelector('.hunt-card');
+    if (card) card.classList.remove('hunt-card-celebrate');
+  };
+  const close = document.getElementById('hunt-reveal-close');
+  if (close) close.addEventListener('click', hideReveal);
+  const done = document.getElementById('hunt-done');
+  if (done) done.addEventListener('click', hideReveal);
+  huntReveal.addEventListener('click', (e) => {
+    if (e.target === huntReveal) hideReveal();
+  });
+}
+
+if (huntCodeModal) {
+  const closeBtn = document.getElementById('hunt-code-close');
+  const cancel = document.getElementById('hunt-code-cancel');
+  const unlock = document.getElementById('hunt-code-unlock');
+  const submit = async () => {
+    if (!activeCodeHunt) return;
+    const value = huntCodeInput ? huntCodeInput.value : '';
+    if (!value.trim()) {
+      if (huntCodeError) {
+        huntCodeError.textContent = 'Enter the secret code.';
+        huntCodeError.hidden = false;
+      }
+      huntCodeFail();
+      return;
+    }
+    if (activeCodeHunt.crypto) {
+      if (!(window.crypto && crypto.subtle)) {
+        if (huntCodeError) {
+          huntCodeError.textContent = 'Encrypted drops need HTTPS. Open chennaiverse.in over HTTPS (or localhost) to unlock this message.';
+          huntCodeError.hidden = false;
+        }
+        return;
+      }
+      if (unlock) {
+        unlock.disabled = true;
+        unlock.textContent = 'Checking…';
+      }
+      try {
+        const message = await decryptHuntMessage(activeCodeHunt.crypto, value);
+        revealHuntMessage({ ...activeCodeHunt, message });
+      } catch (e) {
+        if (huntCodeError) {
+          huntCodeError.textContent = 'That code does not match. Try again.';
+          huntCodeError.hidden = false;
+        }
+        huntCodeFail();
+        if (huntCodeInput) huntCodeInput.select();
+        track('hunt_code_fail');
+      } finally {
+        if (unlock) {
+          unlock.disabled = false;
+          unlock.textContent = 'Unlock message';
+        }
+      }
+      return;
+    }
+    if (codeHash(value) === activeCodeHunt.hash) {
+      revealHuntMessage(activeCodeHunt);
+      return;
+    }
+    if (huntCodeError) {
+      huntCodeError.textContent = 'That code does not match. Try again.';
+      huntCodeError.hidden = false;
+    }
+    huntCodeFail();
+    if (huntCodeInput) huntCodeInput.select();
+    track('hunt_code_fail');
+  };
+  if (unlock) unlock.addEventListener('click', submit);
+  if (closeBtn) closeBtn.addEventListener('click', closeHuntCode);
+  if (cancel) cancel.addEventListener('click', closeHuntCode);
+  if (huntCodeInput) {
+    huntCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submit();
+      }
+    });
+  }
+  huntCodeModal.addEventListener('click', (e) => {
+    if (e.target === huntCodeModal) closeHuntCode();
+  });
+}
+
+function huntFromRow(row) {
+  return {
+    hint: row.hint || '',
+    expiresAt: row.expires_at ? new Date(row.expires_at).getTime() : null,
+    crypto: {
+      ciphertext: row.ciphertext,
+      iv: row.iv,
+      salt: row.salt,
+      kdf: row.kdf,
+      iterations: row.iterations,
+    },
+  };
 }
 
 function openPin(id) {
   const pin = pinLayer.find(id);
   if (!pin) return;
   if (ui) ui.hideSlot();
-  pinUI.openCard(pin);
-  const p = pinLayer.getPosition(id);
-  if (p) {
-    const narrow = window.innerWidth < 1020;
-    const camPos = new THREE.Vector3(
-      pin.x + (narrow ? 40 : 46),
-      narrow ? 52 : 58,
-      pin.z + (narrow ? 48 : 56),
-    );
-    flyTo([camPos.x, camPos.y, camPos.z], [pin.x, 10, pin.z], 0.9);
+  const show = () => {
+    pinUI.openCard(pin);
+    const account = getAccount();
+    const mine = !!pin.mine || !!(account && pin.authorId === account.id);
+    if (pin.template === 'secret' && mine) previewHuntCard(pin);
+    const p = pinLayer.getPosition(id);
+    if (p) {
+      const narrow = window.innerWidth < 1020;
+      const camPos = new THREE.Vector3(
+        pin.x + (narrow ? 40 : 46),
+        narrow ? 52 : 58,
+        pin.z + (narrow ? 48 : 56),
+      );
+      flyTo([camPos.x, camPos.y, camPos.z], [pin.x, 10, pin.z], 0.9);
+    }
+    track('pin_open', { template: pin.template, zone: pin.zone });
+  };
+  if (pin.template === 'secret' && !pin.hunt && !parseHunt(pin.note)) {
+    fetchHuntDrop(pin.id).then((row) => {
+      if (row) pin.hunt = huntFromRow(row);
+      show();
+    }).catch(show);
+  } else {
+    show();
   }
-  track('pin_open', { template: pin.template, zone: pin.zone });
 }
 
 function postPin(pin) {
@@ -2258,12 +3018,13 @@ function postPin(pin) {
   const active = pinUI.activePin ? pinUI.activePin() : null;
   pin.mine = true;
 
-  // one pin per person: drop the previous one first
+  // One pin per person. Posting a new pin replaces the previous one - normal
+  // or secret - and the composer warns about the replacement first.
   if (account) {
     pin.authorId = account.id;
     pin.authorName = account.name;
     pin.avatarUrl = account.avatar || '';
-    for (const old of pinLayer.all().filter((p) => p.authorId === account.id)) {
+    for (const old of pinLayer.all().filter((p) => p.mine || p.authorId === account.id)) {
       pinLayer.remove(old.id);
       if (active && active.id === old.id) pinUI.hideCard();
     }
@@ -2294,7 +3055,7 @@ function lookOutsideFlat() {
   track('flat_look_outside_view');
 }
 
-function sharePin(pin) {
+function pinShareUrl(pin) {
   const query = new URLSearchParams({
     pin: pin.id,
     t: pin.template,
@@ -2306,11 +3067,89 @@ function sharePin(pin) {
     av: pin.avatarUrl || '',
     ts: String(pin.createdAt || Date.now()),
   });
-  const url = `${window.location.origin}${window.location.pathname}?${query.toString()}`;
-  const text = `${pin.name || 'Someone'} pinned ${pin.zone || 'Chennai'} in Chennai Verse — a virtual Chennai world.\n${url}`;
+  return `${SHARE_CITY_URL}?${query.toString()}`;
+}
+
+function huntSiteUrl(pin) {
+  const base = SHARE_CITY_URL;
+  if (!pin || !pin.id) return base;
+  return `${base}?drop=${encodeURIComponent(pin.id)}`;
+}
+
+function huntShareText(pin, url) {
+  const expiry = pin.expiresAt
+    ? new Date(pin.expiresAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    : '';
+  const huntData = pin.hunt || parseHunt(pin.note);
+  const hint = huntData && huntData.hint ? huntData.hint : '';
+  return `📍 CHENNAI VERSE · LOCKED DROP
+
+🔐 Hey! I have a secret hidden in Chennai Verse for you.
+
+Walk or take the car to find the gold key, then unlock the message using the code I send separately. The link shows how far you are from the key as you walk or drive. It could be a surprise or something I couldn't say straight.
+
+${hint ? `📍 Location hint: ${hint}\n` : ''}🔒 Code required to unlock
+Only friends with the code can open this.
+⏳ ${expiry ? `Expires ${expiry}.` : 'Expires in 2 days.'}
+Find & Unlock: ${url}
+
+The code is coming separately.`;
+}
+
+async function shareHuntWhatsApp(pin) {
+  const url = huntSiteUrl(pin);
+  const text = huntShareText(pin, url);
+  let shared = false;
+  try {
+    const canvas = await buildHuntCard({ zone: pin.zone || 'Chennai', name: pin.name || '', expiresAt: pin.expiresAt || null });
+    const blob = await canvasToBlob(canvas);
+    if (blob) {
+      const file = new File([blob], 'chennai-verse-locked-drop.jpg', { type: blob.type || 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Chennai Verse · Locked drop', text });
+        shared = true;
+        track('hunt_share_native');
+      }
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+  }
+  if (!shared) {
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    ui.toast('WhatsApp opened. Send the card image separately if you like.');
+    track('hunt_share_whatsapp');
+  }
+}
+
+async function downloadHuntCard(pin) {
+  const canvas = await buildHuntCard({ zone: pin.zone || 'Chennai', name: pin.name || '', expiresAt: pin.expiresAt || null });
+  downloadCanvas(canvas, 'chennai-verse-locked-drop.png');
+  ui.toast('Invite card downloaded. Attach it in the chat.');
+  track('hunt_card_download');
+}
+
+async function previewHuntCard(pin) {
+  const img = document.getElementById('pc-hunt-preview');
+  if (!img) return;
+  img.hidden = true;
+  try {
+    const canvas = await buildHuntCard({ zone: pin.zone || 'Chennai', name: pin.name || '', expiresAt: pin.expiresAt || null });
+    img.src = canvas.toDataURL('image/jpeg', 0.82);
+    img.hidden = false;
+  } catch (e) { /* keep the card without a preview */ }
+}
+
+function sharePin(pin) {
+  const hunt = pin.template === 'secret' || !!parseHunt(pin.note);
+  const url = hunt ? huntSiteUrl(pin) : pinShareUrl(pin);
+  const text = hunt
+    ? url
+    : `${pin.name || 'Someone'} pinned ${pin.zone || 'Chennai'} in Chennai Verse - a virtual Chennai world.\n${url}`;
   const done = () => {
-    ui.toast('Virtual pin link copied — this is a virtual Chennai world.');
-    track('pin_share', { template: pin.template, zone: pin.zone });
+    ui.toast(hunt
+      ? 'Guide link copied. Send the code separately.'
+      : 'Virtual pin link copied - this is a virtual Chennai world.');
+    track('pin_share', { template: pin.template, zone: pin.zone, hunt: !!hunt });
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(done).catch(() => {
@@ -2329,7 +3168,7 @@ function shareHome(share) {
   if (active && active.id) query.set('h', active.id);
   if (info.bike) query.set('bike', '1');
   if (info.car) query.set('car', '1');
-  const url = `${window.location.origin}${window.location.pathname}?${query.toString()}`;
+  const url = `${SHARE_CITY_URL}?${query.toString()}`;
   const text = `${info.name || 'A visitor'}'s virtual home in Chennai Verse — a virtual Chennai world.\n${url}`;
   const done = () => {
     ui.toast('Virtual home link copied — this is a virtual Chennai world.');
@@ -2693,8 +3532,10 @@ function animate() {
   traffic.group.visible = viewDistance < 820;
   stars.rotation.y = elapsed * 0.0035;
 
-  // camera flight / walk
-  if (walk.active) {
+  // camera flight / walk / roam
+  if (roam.state.active) {
+    roam.update(dt);
+  } else if (walk.active) {
     updateWalk(dt);
   } else if (flight.active) {
     flight.t += dt / flight.dur;
@@ -2734,6 +3575,7 @@ function animate() {
 
   updateVisitPrompt();
   updateExperiencePrompt();
+  updateHuntGuide();
 
   // cinematic tour — slow orbit at each stop, then glide to the next
   if (tourOn && !flight.active && !walk.active) {
@@ -3049,6 +3891,25 @@ if (initialView === 'overview' && !isCoarsePointer() && !reducedMotion) {
 } else {
   viewZone(initialView, 1.0);
 }
+const roam = initRoam({
+  scene,
+  camera,
+  controls,
+  city,
+  ROADS,
+  shoreX,
+  safeWalkSpot,
+  huntApproachSpot,
+  isCoarsePointer,
+  exitWalk,
+  track,
+  toast: (msg) => ui.toast(msg),
+  stopMotion: () => {
+    flight.active = false;
+    setTour(false);
+  },
+});
+
 animate();
 
 // First-visit card: how to move around the city.
@@ -3148,6 +4009,11 @@ window.__chennai = {
   pins: pinLayer,
   pinUI,
   myChennai,
+  roam,
+  walk,
+  huntStart: (hunt) => startHunt(hunt),
+  huntForm: (spot) => openHuntComposer(spot),
+  huntPost: () => postHuntDraft(),
   updateMyPinBtn,
   updateVisitPrompt,
   updateExperiencePrompt,
@@ -3188,6 +4054,8 @@ window.__chennai = {
 };
 
 // deep links: ?pin=<id> focuses a pin; ?mode=pin opens placement mode.
+const dropParam = params.get('drop');
+if (dropParam) startHuntGuide(dropParam);
 const pinParam = params.get('pin');
 const modeParam = params.get('mode');
 if (pinParam) {
@@ -3202,7 +4070,7 @@ if (pinParam) {
       id: pinParam,
       template: template.id,
       name: (params.get('n') || 'Anonymous').slice(0, 24),
-      note: (params.get('note') || '').slice(0, 60),
+      note: (params.get('note') || '').slice(0, 400),
       avatarUrl: (params.get('av') || '').slice(0, 500),
       x,
       z,
@@ -3213,7 +4081,14 @@ if (pinParam) {
     pinLayer.add(pin);
     track('pin_shared_open', { template: pin.template, zone: pin.zone });
   }
-  if (isSignedIn()) {
+  const linkedHunt = parseHunt(pin.note);
+  const isSecretPin = !!linkedHunt || pin.template === 'secret';
+  if (isSecretPin) {
+    // Never auto-open a secret drop. Opening a shared card must not show the
+    // pin card, its location or its message - the finder has to spot the gold
+    // key in the city and open it themselves.
+    track('hunt_link_open', { zone: pin.zone });
+  } else if (isSignedIn()) {
     setTimeout(() => openPin(pin.id), 2000);
   } else {
     pendingPinId = pin.id;
@@ -3221,6 +4096,8 @@ if (pinParam) {
   }
 } else if (modeParam === 'pin') {
   setTimeout(() => startPinPlacement(), 1600);
+} else if (modeParam === 'secret') {
+  setTimeout(() => requestHuntPlacement(), 1600);
 } else if (params.get('join')) {
   setTimeout(() => authUI.openSignup({ reason: 'join' }), 1600);
 } else if (params.get('home')) {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeGlowTexture } from './textures.js?v=12';
-import { pinColor } from './pins.js?v=18';
+import { pinColor } from './pins.js?v=29';
 
 /**
  * Vertical "community pin" beacons: a ground ring, a thin stem and a glowing orb.
@@ -31,6 +31,45 @@ export function buildPinLayer(scene, pins) {
     opacity: 0,
     depthWrite: false,
   });
+
+  // Hidden-message pins combine a gold key with a little envelope.
+  function buildSecretMarker(color) {
+    const gold = new THREE.MeshBasicMaterial({ color, toneMapped: false });
+    const paper = new THREE.MeshBasicMaterial({ color: '#f6efe0', toneMapped: false });
+    const g = new THREE.Group();
+
+    const key = new THREE.Group();
+    const head = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.55, 8, 20), gold);
+    head.position.x = -3;
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(6.6, 1.1, 1.1), gold);
+    shaft.position.x = 0.9;
+    const tooth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.4, 1.1), gold);
+    tooth.position.set(3.2, -1.5, 0);
+    const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(1, 1.6, 1), gold);
+    tooth2.position.set(4.4, -1.1, 0);
+    key.add(head, shaft, tooth, tooth2);
+    key.rotation.z = -0.5;
+    key.position.y = 2.6;
+    g.add(key);
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.1, 0.28), paper);
+    body.position.y = -1.9;
+    g.add(body);
+    const flapL = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.2, 0.3), gold);
+    flapL.position.set(-1.1, -1.3, 0.16);
+    flapL.rotation.z = -0.55;
+    g.add(flapL);
+    const flapR = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.2, 0.3), gold);
+    flapR.position.set(1.1, -1.3, 0.16);
+    flapR.rotation.z = 0.55;
+    g.add(flapR);
+    const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.32, 10), gold);
+    seal.rotation.x = Math.PI / 2;
+    seal.position.set(0, -1.9, 0.24);
+    g.add(seal);
+
+    return g;
+  }
 
   function add(pin) {
     if (items.has(pin.id)) return;
@@ -83,6 +122,17 @@ export function buildPinLayer(scene, pins) {
     orbit.rotation.x = Math.PI / 2;
     g.add(orbit);
 
+    let secretKey = null;
+    if (pin.template === 'secret') {
+      orb.visible = false;
+      orbit.visible = true;
+      orbit.scale.setScalar(2.1);
+      secretKey = buildSecretMarker(color);
+      secretKey.position.y = 15.2;
+      secretKey.scale.setScalar(0.55);
+      g.add(secretKey);
+    }
+
     const hit = new THREE.Mesh(hitGeo, hitMat);
     hit.position.y = 15.2;
     hit.userData.pinId = pin.id;
@@ -97,6 +147,7 @@ export function buildPinLayer(scene, pins) {
       halo,
       ring,
       orbit,
+      secret: secretKey,
       haloMat,
       ringMat,
       hidden: !!pin.hidden,
@@ -164,6 +215,10 @@ export function buildPinLayer(scene, pins) {
       item.halo.position.y = y;
       item.orbit.position.y = y;
       item.orbit.rotation.z = t * 0.7 + item.phase;
+      if (item.secret) {
+        item.secret.position.y = y;
+        item.secret.rotation.y = t * 0.6;
+      }
     }
   }
 

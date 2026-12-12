@@ -1,4 +1,6 @@
-// Chennai Circuit — a small top-down lap race. All local, no network.
+// Chennai Circuit - a small top-down lap race. All local, no network.
+import { buildRaceCard } from './raceCard.js?v=2';
+
 const canvas = document.getElementById('race-canvas');
 const ctx = canvas.getContext('2d');
 const overlay = document.getElementById('race-overlay');
@@ -9,6 +11,13 @@ const hudTime = document.getElementById('hud-time');
 const hudBest = document.getElementById('hud-best');
 const hudSpeed = document.getElementById('hud-speed');
 const bestEl = document.getElementById('race-best');
+const raceResult = document.getElementById('race-result');
+const racePreview = document.getElementById('race-card-preview');
+const raceShare = document.getElementById('race-share');
+const raceDownload = document.getElementById('race-download');
+const raceShareStatus = document.getElementById('race-share-status');
+let lastResult = null;
+let raceCardCanvas = null;
 
 const WORLD = {
   w: 1000, h: 700,
@@ -87,24 +96,106 @@ function startRace() {
   countdown = 3.2;
   raceStart = 0;
   lapStart = 0;
+  lastResult = null;
+  raceCardCanvas = null;
   overlay.classList.add('hidden');
   hudLap.textContent = `1 / ${LAPS}`;
   hudTime.textContent = '0:00.0';
   hudSpeed.textContent = '0';
-  hudBest.textContent = bestLap ? fmt(bestLap) : '—';
+  hudBest.textContent = bestLap ? fmt(bestLap) : '-';
+  if (raceResult) raceResult.hidden = true;
+  if (racePreview) {
+    racePreview.removeAttribute('src');
+    racePreview.hidden = false;
+  }
+  if (raceShare) raceShare.disabled = true;
+  if (raceDownload) raceDownload.disabled = true;
+  if (raceShareStatus) raceShareStatus.textContent = '';
 }
 
 function finishRace() {
   state = 'finished';
   const total = performance.now() - raceStart;
-  raceCopy.textContent = `Finished in ${fmt(total)}. Best lap ${bestLap ? fmt(bestLap) : '—'}.`;
+  lastResult = { total, best: bestLap || total, laps: LAPS, date: new Date() };
+  raceCopy.textContent = `Finished in ${fmt(total)}. Best lap ${bestLap ? fmt(bestLap) : '-'}.`;
   startBtn.textContent = 'Race again';
   overlay.classList.remove('hidden');
+  renderRaceResult(lastResult);
+}
+
+async function renderRaceResult(result) {
+  if (!result) return;
+  raceCardCanvas = null;
+  if (raceShare) raceShare.disabled = true;
+  if (raceDownload) raceDownload.disabled = true;
+  if (raceResult) raceResult.hidden = false;
+  if (raceShareStatus) raceShareStatus.textContent = 'Building your result card…';
+  try {
+    const card = await buildRaceCard(result);
+    raceCardCanvas = card;
+    if (racePreview) {
+      racePreview.src = card.toDataURL('image/jpeg', 0.9);
+      racePreview.alt = `Chennai Circuit result: ${fmt(result.total)}, best lap ${fmt(result.best)}`;
+      racePreview.hidden = false;
+    }
+    if (raceShare) raceShare.disabled = false;
+    if (raceDownload) raceDownload.disabled = false;
+    if (raceShareStatus) raceShareStatus.textContent = 'Your result card is ready.';
+  } catch (e) {
+    if (raceShareStatus) raceShareStatus.textContent = 'Could not build the result card. Try again.';
+  }
+}
+
+function raceShareText(result) {
+  return `I finished the Chennai Circuit in ${fmt(result.total)} (best lap ${fmt(result.best)}). Think you can beat it? Race me in Chennai Verse: https://www.chennaiverse.in/race.html`;
+}
+
+function downloadRaceCard() {
+  if (!raceCardCanvas) return;
+  const link = document.createElement('a');
+  link.download = 'chennai-circuit-result.png';
+  link.href = raceCardCanvas.toDataURL('image/png');
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  if (raceShareStatus) raceShareStatus.textContent = 'Card downloaded. Attach it to your post.';
+}
+
+function cardBlob(card) {
+  return new Promise((resolve) => card.toBlob(resolve, 'image/png'));
+}
+
+async function shareRaceResult() {
+  if (!lastResult || !raceCardCanvas) return;
+  const text = raceShareText(lastResult);
+  try {
+    const blob = await cardBlob(raceCardCanvas);
+    if (blob && navigator.canShare) {
+      const file = new File([blob], 'chennai-circuit-result.png', { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Chennai Circuit result', text });
+        if (raceShareStatus) raceShareStatus.textContent = 'Shared.';
+        return;
+      }
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+  }
+  downloadRaceCard();
+  try {
+    await navigator.clipboard.writeText(text);
+    if (raceShareStatus) raceShareStatus.textContent = 'Card downloaded and text copied. Attach the card in your chat.';
+  } catch (e) {
+    window.prompt('Copy this result', text);
+    if (raceShareStatus) raceShareStatus.textContent = 'Card downloaded. Copy the text to share.';
+  }
 }
 
 startBtn.addEventListener('click', startRace);
 const resetBtn = document.getElementById('race-reset');
 if (resetBtn) resetBtn.addEventListener('click', startRace);
+if (raceShare) raceShare.addEventListener('click', shareRaceResult);
+if (raceDownload) raceDownload.addEventListener('click', downloadRaceCard);
 
 function setKey(key, down) {
   if (down) keys.add(key);
@@ -428,6 +519,7 @@ requestAnimationFrame(loop);
 window.__race = {
   car,
   startRace,
+  finishRace,
   update,
   get progress() { return progress; },
   get state() { return state; },

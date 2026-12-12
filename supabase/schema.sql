@@ -157,7 +157,7 @@ create table if not exists chennai.pins (
   author_id  uuid references auth.users(id) on delete set null,
   template   text not null default 'chilling',
   name       text check (char_length(name) between 0 and 24),
-  note       text check (char_length(note) between 0 and 120),
+  note       text check (char_length(note) between 0 and 400),
   avatar_url text,
   x          double precision not null,
   z          double precision not null,
@@ -167,6 +167,7 @@ create table if not exists chennai.pins (
 
 alter table chennai.pins add column if not exists avatar_url text;
 alter table chennai.pins add column if not exists hidden boolean not null default false;
+alter table chennai.pins add column if not exists expires_at timestamptz;
 
 alter table chennai.pins add column if not exists author_id uuid references auth.users(id) on delete set null;
 alter table chennai.pins add column if not exists template text default 'chilling';
@@ -177,10 +178,15 @@ alter table chennai.pins add column if not exists z double precision;
 alter table chennai.pins add column if not exists zone text;
 alter table chennai.pins add column if not exists created_at timestamptz default now();
 
+alter table chennai.pins drop constraint if exists pins_note_check;
+alter table chennai.pins add constraint pins_note_check check (char_length(note) <= 400);
+
 create index if not exists pins_created_at_idx on chennai.pins (created_at desc);
 create index if not exists pins_author_idx on chennai.pins (author_id);
 
--- One active pin per person (re-pinning replaces the old one).
+-- One active pin per person - either a normal pin or a secret drop.
+drop index if exists chennai.pins_author_kind_unique;
+drop index if exists chennai.pins_author_unique;
 create unique index if not exists pins_one_per_author
   on chennai.pins (author_id)
   where author_id is not null;
@@ -189,17 +195,27 @@ alter table chennai.pins enable row level security;
 
 drop policy if exists "pins_select_authenticated" on chennai.pins;
 create policy "pins_select_authenticated" on chennai.pins
-  for select to authenticated using (not hidden or author_id = auth.uid());
+  for select to authenticated using ((not hidden or author_id = auth.uid()) and (expires_at is null or expires_at > now()));
 
 -- Visitors can browse pins without an account. Anonymous (session) pins are
 -- never inserted, so this only exposes pins people chose to share.
 drop policy if exists "pins_select_anon" on chennai.pins;
 create policy "pins_select_anon" on chennai.pins
-  for select to anon using (not hidden);
+  for select to anon using (not hidden and (expires_at is null or expires_at > now()));
 
 drop policy if exists "pins_insert_own" on chennai.pins;
 create policy "pins_insert_own" on chennai.pins
-  for insert to authenticated with check (auth.uid() = author_id);
+  for insert to authenticated with check (
+    auth.uid() = author_id
+    and (
+      (template is distinct from 'secret' and expires_at is null)
+      or (
+        template = 'secret'
+        and expires_at > now()
+        and expires_at <= now() + interval '2 days'
+      )
+    )
+  );
 
 drop policy if exists "pins_update_own" on chennai.pins;
 create policy "pins_update_own" on chennai.pins
@@ -397,6 +413,8 @@ create or replace function chennai.prune_expired_pins()
 returns void language sql security definer set search_path = chennai as $$
   delete from chennai.pins where created_at < now() - interval '7 days';
 $$;
+revoke all on function chennai.prune_expired_pins() from public;
+grant execute on function chennai.prune_expired_pins() to service_role;
 
 -- Optional scheduled prune (enable pg_cron first):
 --   select cron.schedule('chennai-prune-pins', '0 * * * *', $$select chennai.prune_expired_pins();$$);
@@ -408,6 +426,140 @@ grant usage on schema chennai to anon, authenticated, service_role;
 grant select, insert, update, delete on chennai.profiles to authenticated;
 grant select, insert on chennai.checkins to authenticated;
 grant select, insert, update, delete on chennai.pins to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Hidden-message drops
+-- The pin row marks the gold key spot. This table stores the encrypted message.
+-- The code is never stored: the browser derives the AES key from the code with
+-- PBKDF2, so the message can only be decrypted by someone with the code.
+-- ---------------------------------------------------------------------------
+create table if not exists chennai.hunt_drops (
+  pin_id      text primary key references chennai.pins(id) on delete cascade,
+  author_id   uuid references auth.users(id) on delete set null,
+  ciphertext  text not null,
+  iv          text not null,
+  salt        text not null,
+  kdf         text not null default 'PBKDF2-SHA256',
+  iterations  integer not null default 210000,
+  hint        text check (char_length(hint) between 0 and 120),
+  created_at  timestamptz not null default now(),
+  expires_at  timestamptz not null default (now() + interval '2 days')
+);
+
+alter table chennai.hunt_drops add column if not exists expires_at timestamptz not null default (now() + interval '2 days');
+
+-- Older drafts of this table carried a separate key position. The gold key pin
+-- now marks the drop itself, so those columns are no longer needed.
+alter table chennai.hunt_drops drop column if exists key_x;
+alter table chennai.hunt_drops drop column if exists key_z;
+
+alter table chennai.hunt_drops enable row level security;
+
+drop policy if exists "hunt_drops_select" on chennai.hunt_drops;
+create policy "hunt_drops_select" on chennai.hunt_drops
+  for select to anon, authenticated using (
+    expires_at > now()
+    and exists (
+      select 1 from chennai.pins p
+      where p.id = pin_id
+        and (p.expires_at is null or p.expires_at > now())
+    )
+  );
+
+drop policy if exists "hunt_drops_insert_own" on chennai.hunt_drops;
+create policy "hunt_drops_insert_own" on chennai.hunt_drops
+  for insert to authenticated with check (
+    auth.uid() = author_id
+    and exists (
+      select 1 from chennai.pins p
+      where p.id = pin_id and p.author_id = auth.uid()
+    )
+    and expires_at > now()
+    and expires_at <= now() + interval '2 days'
+    and kdf = 'PBKDF2-SHA256'
+    and iterations between 100000 and 1000000
+    and char_length(ciphertext) between 1 and 4000
+    and char_length(iv) between 1 and 64
+    and char_length(salt) between 1 and 64
+  );
+
+drop policy if exists "hunt_drops_update_own" on chennai.hunt_drops;
+create policy "hunt_drops_update_own" on chennai.hunt_drops
+  for update to authenticated
+  using (auth.uid() = author_id)
+  with check (
+    auth.uid() = author_id
+    and exists (
+      select 1 from chennai.pins p
+      where p.id = pin_id and p.author_id = auth.uid()
+    )
+    and expires_at > now()
+    and expires_at <= now() + interval '2 days'
+    and kdf = 'PBKDF2-SHA256'
+    and iterations between 100000 and 1000000
+    and char_length(ciphertext) between 1 and 4000
+    and char_length(iv) between 1 and 64
+    and char_length(salt) between 1 and 64
+  );
+
+drop policy if exists "hunt_drops_delete_own" on chennai.hunt_drops;
+create policy "hunt_drops_delete_own" on chennai.hunt_drops
+  for delete to authenticated using (auth.uid() = author_id);
+
+grant select on chennai.hunt_drops to anon;
+grant select, insert, update, delete on chennai.hunt_drops to authenticated;
+grant all on chennai.hunt_drops to service_role;
+
+-- Force the 2-day lifetime on the server, whatever the client sends.
+create or replace function chennai.force_drop_expiry() returns trigger
+language plpgsql as $$
+begin
+  new.expires_at := now() + interval '2 days';
+  return new;
+end;
+$$;
+
+drop trigger if exists hunt_drops_force_expiry on chennai.hunt_drops;
+create trigger hunt_drops_force_expiry
+  before insert or update on chennai.hunt_drops
+  for each row execute function chennai.force_drop_expiry();
+
+create or replace function chennai.force_secret_pin_expiry() returns trigger
+language plpgsql as $$
+begin
+  if new.template = 'secret' then
+    new.expires_at := now() + interval '2 days';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists pins_force_secret_expiry on chennai.pins;
+create trigger pins_force_secret_expiry
+  before insert or update on chennai.pins
+  for each row execute function chennai.force_secret_pin_expiry();
+
+-- One pin per person, and therefore one secret drop per person.
+drop index if exists chennai.pins_author_kind_unique;
+drop index if exists chennai.pins_author_unique;
+create unique index if not exists pins_one_per_author
+  on chennai.pins(author_id) where author_id is not null;
+create unique index if not exists hunt_drops_author_unique
+  on chennai.hunt_drops(author_id) where author_id is not null;
+
+-- Expired drops are hidden by RLS; this also removes the rows.
+create or replace function chennai.prune_expired_drops() returns void
+language sql security definer set search_path = chennai as $$
+  delete from chennai.pins
+   where template = 'secret' and expires_at is not null and expires_at <= now();
+  delete from chennai.hunt_drops where expires_at <= now();
+$$;
+grant execute on function chennai.prune_expired_drops() to service_role;
+revoke all on function chennai.prune_expired_drops() from public;
+
+-- Optional: run the cleanup hourly if pg_cron is enabled.
+-- select cron.schedule('prune-drops', '0 * * * *', $$select chennai.prune_expired_drops();$$);
+
 grant select on chennai.pins to anon;
 grant select on chennai.billboard_reservations to authenticated;
 grant all on chennai.billboard_reservations to service_role;

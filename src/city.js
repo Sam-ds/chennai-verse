@@ -572,7 +572,7 @@ export function buildCity(scene) {
     }
 
     if (!glass) addWindows(x, z, rot, w, d, h, { cool: style === 'tech' || style === 'downtown' });
-    footprints.push({ x, z, r: Math.hypot(w, d) / 2 });
+    footprints.push({ x, z, r: Math.hypot(w, d) / 2, w, d, rot });
   }
 
   // host buildings under rooftop billboards
@@ -922,5 +922,5 @@ export function buildCity(scene) {
     waterUniforms.uTime.value = t;
   }
 
-  return { update, setNight, water, land };
+  return { update, setNight, water, land, footprints };
 }

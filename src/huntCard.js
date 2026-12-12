@@ -42,22 +42,23 @@ export async function buildHuntCard({ zone = 'Chennai', name = '', expiresAt = n
   }
 
   // Soft top vignette so the brand line sits on the darker part of the sky.
-  const topShade = ctx.createLinearGradient(0, 0, 0, 280);
-  topShade.addColorStop(0, 'rgba(3, 9, 10, 0.55)');
-  topShade.addColorStop(0.55, 'rgba(3, 9, 10, 0.18)');
+  const topShade = ctx.createLinearGradient(0, 0, 0, 300);
+  topShade.addColorStop(0, 'rgba(3, 9, 10, 0.62)');
+  topShade.addColorStop(0.5, 'rgba(3, 9, 10, 0.24)');
   topShade.addColorStop(1, 'rgba(3, 9, 10, 0)');
   ctx.fillStyle = topShade;
-  ctx.fillRect(0, 0, W, 280);
+  ctx.fillRect(0, 0, W, 300);
 
-  // Soft bottom gradient so the text stays readable without hiding the photo.
-  const shade = ctx.createLinearGradient(0, 620, 0, H);
+  // Stronger bottom dim so the copy stays readable over the photo.
+  const shade = ctx.createLinearGradient(0, 560, 0, H);
   shade.addColorStop(0, 'rgba(5, 12, 14, 0)');
-  shade.addColorStop(0.22, 'rgba(5, 12, 14, 0.12)');
-  shade.addColorStop(0.5, 'rgba(5, 12, 14, 0.32)');
-  shade.addColorStop(0.78, 'rgba(5, 12, 14, 0.56)');
-  shade.addColorStop(1, 'rgba(5, 12, 14, 0.78)');
+  shade.addColorStop(0.2, 'rgba(5, 12, 14, 0.18)');
+  shade.addColorStop(0.45, 'rgba(5, 12, 14, 0.48)');
+  shade.addColorStop(0.7, 'rgba(5, 12, 14, 0.72)');
+  shade.addColorStop(0.88, 'rgba(5, 12, 14, 0.84)');
+  shade.addColorStop(1, 'rgba(5, 12, 14, 0.9)');
   ctx.fillStyle = shade;
-  ctx.fillRect(0, 620, W, H - 620);
+  ctx.fillRect(0, 560, W, H - 560);
 
   // Header
   ctx.textAlign = 'left';
@@ -83,7 +84,8 @@ export async function buildHuntCard({ zone = 'Chennai', name = '', expiresAt = n
   ctx.fillStyle = '#f6efe0';
   ctx.font = '700 60px Archivo, system-ui, sans-serif';
   wrapText(ctx, 'A key with a secret message for you.', 64, 900, 960, 70);
-  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = 8;
   ctx.fillStyle = '#f4d06f';
   ctx.font = '600 40px Archivo, system-ui, sans-serif';
   ctx.fillText('Somewhere in Chennai Verse.', 64, 1060);
@@ -93,6 +95,7 @@ export async function buildHuntCard({ zone = 'Chennai', name = '', expiresAt = n
   ctx.fillStyle = 'rgba(246, 239, 224, 0.55)';
   ctx.font = '400 26px Archivo, system-ui, sans-serif';
   ctx.fillText(`Hidden by ${name || 'a friend'}`, 64, 1184);
+  ctx.shadowBlur = 0;
 
   ctx.fillStyle = 'rgba(246, 239, 224, 0.92)';
   ctx.font = '600 28px Archivo, system-ui, sans-serif';

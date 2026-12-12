@@ -12,7 +12,7 @@ import { buildOuter } from './outer.js?v=13';
 import { createUI } from './ui.js?v=17';
 import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor, setPinHidden, deletePin } from './pins.js?v=29';
 import { buildPinLayer } from './pinLayer.js?v=26';
-import { createPinUI, parseHunt, codeHash } from './pinUI.js?v=32';
+import { createPinUI, parseHunt, codeHash } from './pinUI.js?v=33';
 import { createMyChennai } from './myChennai.js?v=10';
 import { createAuthUI } from './authUI.js?v=12';
 import { getAccount, isSignedIn, initAuth, saveHome } from './account.js?v=10';
@@ -3099,25 +3099,47 @@ The code is coming separately.`;
 async function shareHuntWhatsApp(pin) {
   const url = huntSiteUrl(pin);
   const text = huntShareText(pin, url);
+  const title = 'Chennai Verse · Locked drop';
+  let card = null;
   let shared = false;
   try {
-    const canvas = await buildHuntCard({ zone: pin.zone || 'Chennai', name: pin.name || '', expiresAt: pin.expiresAt || null });
-    const blob = await canvasToBlob(canvas);
-    if (blob) {
-      const file = new File([blob], 'chennai-verse-locked-drop.jpg', { type: blob.type || 'image/jpeg' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Chennai Verse · Locked drop', text });
-        shared = true;
-        track('hunt_share_native');
+    card = await buildHuntCard({ zone: pin.zone || 'Chennai', name: pin.name || '', expiresAt: pin.expiresAt || null });
+    if (card && navigator.canShare) {
+      const blob = await canvasToBlob(card);
+      if (blob) {
+        const file = new File([blob], 'chennai-verse-locked-drop.jpg', { type: blob.type || 'image/jpeg' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title, text });
+          shared = true;
+          track('hunt_share_native');
+        }
       }
+    }
+    if (!shared && navigator.share) {
+      await navigator.share({ title, text, url });
+      shared = true;
+      track('hunt_share_native_text');
     }
   } catch (e) {
     if (e && e.name === 'AbortError') return;
   }
   if (!shared) {
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-    ui.toast('WhatsApp opened. Send the card image separately if you like.');
-    track('hunt_share_whatsapp');
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch (e) { /* clipboard can be blocked */ }
+    if (card) downloadCanvas(card, 'chennai-verse-locked-drop.png');
+    if (!copied && !card) {
+      window.prompt('Copy this invite', text);
+    } else {
+      ui.toast(copied
+        ? 'Invite text copied and card downloaded. Attach the card in your chat.'
+        : 'Card downloaded. Copy the invite text and send it with the card.', 6200);
+    }
+    track('hunt_share_fallback');
   }
 }
 

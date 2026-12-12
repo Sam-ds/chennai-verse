@@ -30,7 +30,7 @@ export function parseHunt(note) {
   return null;
 }
 
-export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlacement, onToast, onToggleHide, onStartHunt, onShareHunt, onDownloadHuntCard, onDeleteSecret }) {
+export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlacement, onToast, onToggleHide, onStartHunt, onShareWhatsApp, onDownloadHuntCard, onDeleteSecret }) {
   const modal = $('pin-composer');
   const sheet = modal.querySelector('.pin-sheet');
   const templatesEl = $('pin-templates');
@@ -442,6 +442,8 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
   });
   const huntCopy = $('pc-hunt-copy');
   if (huntCopy) huntCopy.addEventListener('click', () => { if (activePin && onShare) onShare(activePin); });
+  const huntShareBtn = $('pc-hunt-share-btn');
+  if (huntShareBtn) huntShareBtn.addEventListener('click', () => { if (activePin && onShareWhatsApp) onShareWhatsApp(activePin); });
   const huntWa = $('pc-hunt-wa');
   if (huntWa) huntWa.addEventListener('click', () => { if (activePin && onShareWhatsApp) onShareWhatsApp(activePin); });
   const huntCardBtn = $('pc-hunt-card');

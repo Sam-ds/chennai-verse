@@ -9,7 +9,7 @@ import { buildLandmarks } from './landmarks.js?v=42';
 import { buildBillboards } from './billboards.js?v=15';
 import { buildTraffic } from './traffic.js?v=11';
 import { buildOuter } from './outer.js?v=13';
-import { createUI } from './ui.js?v=17';
+import { createUI } from './ui.js?v=18';
 import { loadPins, loadCachedPins, savePin, fetchPins, zoneForPoint, templateFor, setPinHidden, deletePin } from './pins.js?v=29';
 import { buildPinLayer } from './pinLayer.js?v=26';
 import { createPinUI, parseHunt, codeHash } from './pinUI.js?v=33';
@@ -298,6 +298,7 @@ const handlers = {
   onShareCard: (slot) => shareBoard(slot),
   onClose: (slot) => closeSlot(slot),
   onClearClaims: () => clearClaims(),
+  onConfirm: (opts) => askConfirm(opts),
 };
 
 ui = createUI({ zones: ZONES, slots: SLOTS, tiers: TIERS, handlers });
@@ -2313,7 +2314,13 @@ async function togglePinHidden(pin) {
 
 async function deleteSecret(pin) {
   if (!pin) return;
-  const ok = window.confirm('Delete this secret message? This cannot be undone.');
+  const ok = await askConfirm({
+    eyebrow: 'Secret message',
+    title: 'Delete this secret message?',
+    body: 'This cannot be undone. Anyone you shared the code with will see it is gone.',
+    ok: 'Delete',
+    cancel: 'Keep it',
+  });
   if (!ok) return;
   const res = await deletePin(pin);
   pinLayer.remove(pin.id);
@@ -4131,6 +4138,7 @@ window.__chennai = {
   authUI,
   openPin: (id) => openPin(id),
   openBazaar: () => openBazaarPage(),
+  confirmAction: (opts) => askConfirm(opts),
   openFlat: () => myChennai.openFlat(),
   raycastAt: (x, y) => {
     const ndc = new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);

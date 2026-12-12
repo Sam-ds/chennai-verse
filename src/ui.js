@@ -320,11 +320,20 @@ export function createUI({ zones, slots, handlers }) {
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
   });
-  $('clear-claims').addEventListener('click', () => {
-    if (window.confirm('Clear every demo reservation and restore the original sponsors?')) {
-      handlers.onClearClaims();
-      closeModal();
-    }
+  $('clear-claims').addEventListener('click', async () => {
+    const ask = handlers.onConfirm;
+    const ok = ask
+      ? await ask({
+        eyebrow: 'Demo data',
+        title: 'Clear every demo reservation?',
+        body: 'This restores the original sponsors on this device.',
+        ok: 'Clear reservations',
+        cancel: 'Keep them',
+      })
+      : window.confirm('Clear every demo reservation and restore the original sponsors?');
+    if (!ok) return;
+    handlers.onClearClaims();
+    closeModal();
   });
 
   // ---------- misc ----------

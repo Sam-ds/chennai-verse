@@ -18,7 +18,7 @@
   <meta name="twitter:image" content="https://www.chennaiverse.in/assets/hero-marina.jpg">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=1">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=100">
+  <link rel="stylesheet" href="./styles.css?v=101">
   <script type="importmap">
     {
       "imports": {
@@ -677,12 +677,21 @@
   <div class="concert-live" id="concert-live" hidden>
     <div class="concert-screen" id="concert-screen"></div>
     <div class="concert-hud">
-      <span class="concert-badge">● Stage preview</span>
-      <span class="concert-hud-title">Open Auditorium · preview a video on the screen</span>
-      <button class="concert-sound" id="concert-pick" type="button">Preview a link</button>
-      <a class="concert-hud-link" href="mailto:support@ikibikilabs.space?subject=Open%20Auditorium%20video">Request to post</a>
+      <span class="concert-badge">● Stage</span>
+      <span class="concert-hud-title">Open Auditorium · watch a video on the big screen</span>
+      <button class="concert-sound concert-share" id="concert-share" type="button"><span class="hud-long">Watch with a friend</span><span class="hud-short">Share</span></button>
+      <button class="concert-sound" id="concert-pick" type="button">Preview</button>
+      <button class="concert-sound" id="concert-request" type="button"><span class="hud-long">Request to post</span><span class="hud-short">Request</span></button>
       <button class="concert-sound" id="concert-sound" type="button" aria-label="Turn sound on" hidden>Sound on</button>
       <button class="concert-exit" id="concert-exit" type="button">Close</button>
+    </div>
+  </div>
+
+  <div class="webview-hint" id="webview-hint" hidden>
+    <p><b>You're in an in-app browser.</b> Video and sound work best in Chrome or Safari.</p>
+    <div class="webview-actions">
+      <button class="btn ghost" id="webview-copy" type="button">Copy link</button>
+      <button class="btn ghost" id="webview-close" type="button">Dismiss</button>
     </div>
   </div>
 
@@ -695,11 +704,44 @@
       <label class="stage-label" for="stage-url">Video link</label>
       <input class="stage-input" id="stage-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=… or https://…/clip.mp4">
       <p class="fine" id="stage-status"></p>
+      <p class="stage-youtube" id="stage-youtube-wrap" hidden><a id="stage-youtube" href="#" target="_blank" rel="noopener">Video not playing? Open it on YouTube ↗</a></p>
       <div class="stage-actions">
         <button class="btn primary" id="stage-play" type="button">Play on stage</button>
+        <button class="btn ghost" id="stage-share" type="button">Watch with a friend</button>
         <button class="btn ghost" id="stage-clear" type="button">Clear preview</button>
       </div>
-      <p class="stage-note">Want it shown to everyone who visits the city? Email <a href="mailto:support@ikibikilabs.space?subject=Open%20Auditorium%20video">support@ikibikilabs.space</a>. If we approve it, your video becomes the default stream on the public stage.</p>
+      <p class="stage-note">Want it shown to everyone who visits the city? <button class="link-btn" id="stage-note-request" type="button">Email us the link</button>. If we approve it, your video becomes the default stream on the public stage.</p>
+    </div>
+  </div>
+
+  <div class="modal" id="stage-share-modal" hidden>
+    <div class="modal-card stage-card">
+      <button class="icon-btn close" id="stage-share-close" type="button" aria-label="Close">×</button>
+      <p class="eyebrow"><span class="dot" style="--c:#f4d06f"></span> Watch with a friend</p>
+      <h2>Send the stage to a friend.</h2>
+      <p class="modal-lede">The link opens Chennai Verse straight into the Open Auditorium and plays this video on the big screen.</p>
+      <div class="share-preview"><img id="stage-share-image" alt="Open Auditorium invite card"></div>
+      <p class="fine" id="stage-share-note">Building your card…</p>
+      <div class="stage-actions">
+        <button class="btn primary" id="stage-share-send" type="button">Share invite</button>
+        <button class="btn ghost" id="stage-share-copy" type="button">Copy link</button>
+        <button class="btn ghost" id="stage-share-download" type="button">Download card</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="stage-request-modal" hidden>
+    <div class="modal-card stage-card">
+      <button class="icon-btn close" id="stage-request-close" type="button" aria-label="Close">×</button>
+      <p class="eyebrow"><span class="dot" style="--c:#ff4f9a"></span> Open Auditorium</p>
+      <h2>Request to post on the stage.</h2>
+      <p class="modal-lede">Send us the video link. If we approve it, it becomes the default stream everyone sees on the public stage.</p>
+      <pre class="request-text" id="stage-request-link">No video link yet.</pre>
+      <div class="stage-actions">
+        <button class="btn primary" id="stage-request-copy" type="button">Copy link</button>
+        <a class="btn ghost" id="stage-request-mail" href="mailto:support@ikibikilabs.space">Open email app</a>
+      </div>
+      <p class="fine" id="stage-request-status">Or email support@ikibikilabs.space</p>
     </div>
   </div>
 
@@ -771,7 +813,7 @@
   </noscript>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=215"></script>
+  <script type="module" src="./src/main.js?v=216"></script>
 
 
 </body></html>

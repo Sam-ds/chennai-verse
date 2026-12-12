@@ -24,6 +24,8 @@ import { makeVisitCard } from './visitCard.js?v=4';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=12';
 import { buildViewCard, canvasToBlob } from './viewCard.js?v=2';
 import { buildHuntCard } from './huntCard.js?v=12';
+import { encodeStageToken, decodeStageToken } from './stageLink.js?v=1';
+import { buildStageCard } from './stageCard.js?v=1';
 import { encryptHuntMessage, decryptHuntMessage } from './huntCrypto.js?v=1';
 import { saveHuntDrop, fetchHuntDrop, huntDropsAvailable } from './huntDb.js?v=4';
 import { TERM_MONTHS } from './pricing.js?v=8';
@@ -1524,6 +1526,14 @@ let concertPrevControls = true;
 let concertPlayer = null;
 let concertMuted = true;
 let ytApiPromise = null;
+// A shared "watch with me" link loads straight into the stage. It wins over the
+// visitor's own saved preview for this visit, and never gets written to storage.
+let sharedStage = '';
+let inviteEntry = false;
+
+function activeStageSource() {
+  return sharedStage || stagePreview || STAGE_DEFAULT;
+}
 
 function readStoredPreview() {
   try {
@@ -1595,8 +1605,9 @@ function clearStageMedia() {
 function mountStageMedia() {
   if (!concertScreenEl) return;
   clearStageMedia();
-  const source = stagePreview || STAGE_DEFAULT;
+  const source = activeStageSource();
   const parsed = parseStageUrl(source);
+  updateStageYoutubeLink(parsed);
   if (!parsed || !concertActive) {
     if (concertSoundEl) concertSoundEl.hidden = true;
     return;
@@ -1606,10 +1617,10 @@ function mountStageMedia() {
     const host = document.createElement('div');
     host.id = 'concert-player';
     concertScreenEl.append(host);
-    const wanted = stagePreview || STAGE_DEFAULT;
+    const wanted = activeStageSource();
     loadYouTubeApi()
       .then(() => {
-        if (!concertActive || (stagePreview || STAGE_DEFAULT) !== wanted) return;
+        if (!concertActive || activeStageSource() !== wanted) return;
         concertPlayer = new window.YT.Player('concert-player', {
           videoId: parsed.id,
           playerVars: {
@@ -1621,10 +1632,11 @@ function mountStageMedia() {
               e.target.mute();
               e.target.playVideo();
               setConcertMuted(true);
+              if (inviteEntry) return;
               setTimeout(() => { if (concertActive) setConcertMuted(false); }, 1400);
             },
             onStateChange: (e) => {
-              if (e.data === 1 && concertMuted) setConcertMuted(false);
+              if (e.data === 1 && concertMuted && !inviteEntry) setConcertMuted(false);
             },
           },
         });
@@ -1652,6 +1664,7 @@ function mountStageMedia() {
     concertScreenEl.append(video);
     setConcertMuted(true);
     video.addEventListener('canplay', () => {
+      if (inviteEntry) return;
       video.muted = false;
       video.play().catch(() => {});
       setConcertMuted(false);
@@ -1698,7 +1711,8 @@ function enterConcert() {
   setConcertMuted(true);
   mountStageMedia();
   updateConcertOverlay();
-  if (!stagePreview && !STAGE_DEFAULT) setTimeout(openStagePanel, 900);
+  if (!activeStageSource()) setTimeout(openStagePanel, 900);
+  if (inviteEntry) nudgeForSound();
   track('concert_open');
 }
 
@@ -1763,12 +1777,13 @@ const stageStatusEl = document.getElementById('stage-status');
 function openStagePanel() {
   if (!concertActive) enterConcert();
   if (!stageModal) return;
-  if (stageUrlEl) stageUrlEl.value = stagePreview || STAGE_DEFAULT || '';
+  if (stageUrlEl) stageUrlEl.value = activeStageSource() || '';
   if (stageStatusEl) {
-    stageStatusEl.textContent = stagePreview
+    stageStatusEl.textContent = activeStageSource()
       ? 'Your preview is saved in this browser only.'
       : 'Nothing is playing yet. Paste a link to try it on the stage.';
   }
+  updateStageYoutubeLink(parseStageUrl(activeStageSource()));
   stageModal.hidden = false;
   setTimeout(() => { if (stageUrlEl) stageUrlEl.focus(); }, 60);
   track('stage_panel');
@@ -1792,6 +1807,8 @@ function applyStagePreview() {
     return;
   }
   stagePreview = parsed.kind === 'yt' ? `https://www.youtube.com/watch?v=${parsed.id}` : parsed.url;
+  sharedStage = '';
+  inviteEntry = false;
   try { localStorage.setItem(STAGE_STORE, stagePreview); } catch (e) { /* private mode */ }
   if (!concertActive) enterConcert();
   mountStageMedia();
@@ -1804,6 +1821,8 @@ function applyStagePreview() {
 
 function clearStagePreview() {
   stagePreview = '';
+  sharedStage = '';
+  inviteEntry = false;
   try { localStorage.removeItem(STAGE_STORE); } catch (e) { /* private mode */ }
   if (concertActive) {
     clearStageMedia();
@@ -1838,12 +1857,363 @@ if (stageUrlEl) {
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (stageRequestModal && !stageRequestModal.hidden) {
+    closeStageRequest();
+    return;
+  }
+  if (stageShareModal && !stageShareModal.hidden) {
+    closeStageShare();
+    return;
+  }
   if (stageModal && !stageModal.hidden) {
     closeStagePanel();
     return;
   }
   if (concertActive) exitConcert();
 });
+
+// ---------------------------------------------------------------------------
+// Open Auditorium: watch with a friend + request to post
+// ---------------------------------------------------------------------------
+const stageYoutubeWrap = document.getElementById('stage-youtube-wrap');
+const stageYoutubeLink = document.getElementById('stage-youtube');
+
+function updateStageYoutubeLink(parsed) {
+  if (!stageYoutubeWrap || !stageYoutubeLink) return;
+  if (parsed && parsed.kind === 'yt') {
+    stageYoutubeLink.href = `https://www.youtube.com/watch?v=${parsed.id}`;
+    stageYoutubeWrap.hidden = false;
+  } else {
+    stageYoutubeWrap.hidden = true;
+    stageYoutubeLink.removeAttribute('href');
+  }
+}
+
+function nudgeForSound() {
+  setTimeout(() => {
+    if (!concertActive || !concertMuted) return;
+    ui.toast('Tap "Sound on" to hear the video.', 6400);
+    if (concertSoundEl) {
+      concertSoundEl.classList.add('pulse');
+      setTimeout(() => concertSoundEl.classList.remove('pulse'), 6400);
+    }
+  }, 2600);
+}
+
+async function copyTextSafe(text, okMessage) {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      if (okMessage) ui.toast(okMessage, 4600);
+      return true;
+    }
+  } catch (e) { /* clipboard can be blocked */ }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '-1000px';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  if (ok && okMessage) ui.toast(okMessage, 4600);
+  else ui.toast('Could not copy automatically. Use Share invite instead.', 5200);
+  return ok;
+}
+
+function stageInviteLink(source) {
+  const token = encodeStageToken(source);
+  return token ? `${SHARE_CITY_URL}?stage=${token}` : '';
+}
+
+function currentStageInvite() {
+  const parsed = parseStageUrl(activeStageSource());
+  if (!parsed) return '';
+  return stageInviteLink(activeStageSource());
+}
+
+function stageInviteText(link) {
+  return `🎬 CHENNAI VERSE · OPEN AUDITORIUM
+
+Join me in the Open Auditorium in Chennai Verse. I've put a video on the big stage — watch it with me.
+
+This link opens straight into the auditorium and plays it:
+${link}
+
+If the screen stays quiet, tap "Sound on". See you on the stage.`;
+}
+
+const stageShareModal = document.getElementById('stage-share-modal');
+const stageShareImage = document.getElementById('stage-share-image');
+const stageShareNote = document.getElementById('stage-share-note');
+let stageShareCanvas = null;
+let stageShareLink = '';
+let stageShareGen = 0;
+
+function closeStageShare() {
+  stageShareGen += 1;
+  if (stageShareModal) stageShareModal.hidden = true;
+  if (stageShareImage) stageShareImage.removeAttribute('src');
+  stageShareCanvas = null;
+}
+
+async function buildStageShareCard(link) {
+  let shot = '';
+  try {
+    shot = await requestViewCapture();
+  } catch (e) {
+    shot = '';
+  }
+  stageShareCanvas = await buildStageCard({ shot, link });
+  return stageShareCanvas;
+}
+
+async function openStageShare() {
+  const source = activeStageSource();
+  const parsed = parseStageUrl(source);
+  if (!parsed) {
+    ui.toast('Add a video to the stage first, then share it.', 5200);
+    openStagePanel();
+    return;
+  }
+  const link = stageInviteLink(source);
+  if (!link) {
+    ui.toast('That video link cannot be shared.', 5200);
+    return;
+  }
+  stageShareLink = link;
+  stageShareCanvas = null;
+  const gen = ++stageShareGen;
+  track('stage_share_open');
+  if (walk.active) exitWalk();
+  if (!concertActive) enterConcert();
+  if (stageShareModal) stageShareModal.hidden = false;
+  if (stageShareImage) stageShareImage.removeAttribute('src');
+  if (stageShareNote) stageShareNote.textContent = 'Building your card…';
+  // let the camera settle on the stage before capturing the picture
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  if (gen !== stageShareGen) return;
+  try {
+    const card = await buildStageShareCard(link);
+    if (gen !== stageShareGen) return;
+    if (stageShareImage) stageShareImage.src = card.toDataURL('image/jpeg', 0.9);
+    if (stageShareNote) stageShareNote.textContent = 'The link opens the stage with this video playing.';
+  } catch (e) {
+    stageShareCanvas = null;
+    if (stageShareNote) stageShareNote.textContent = 'The card could not be drawn, but the link still works.';
+  }
+}
+
+async function getStageCardForShare() {
+  if (stageShareCanvas) return stageShareCanvas;
+  if (!stageShareLink) return null;
+  try {
+    return await buildStageShareCard(stageShareLink);
+  } catch (e) {
+    return null;
+  }
+}
+
+async function sendStageShare() {
+  if (!stageShareLink) {
+    stageShareLink = currentStageInvite();
+    if (!stageShareLink) {
+      ui.toast('Add a video to the stage first.', 4600);
+      return;
+    }
+  }
+  track('stage_share_send');
+  const text = stageInviteText(stageShareLink);
+  const title = 'Watch with me in Chennai Verse';
+  let shared = false;
+  const card = await getStageCardForShare();
+  if (card) {
+    const blob = await canvasToBlob(card);
+    if (blob) {
+      const file = new File([blob], 'chennai-verse-auditorium.jpg', { type: blob.type || 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title, text });
+          shared = true;
+          track('stage_share_native');
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+    }
+  }
+  if (!shared && navigator.share) {
+    try {
+      await navigator.share({ title, text, url: stageShareLink });
+      shared = true;
+      track('stage_share_native_text');
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  if (!shared) {
+    const copied = await copyTextSafe(text, 'Invite copied. Paste it in your chat.');
+    if (card) downloadCanvas(card, 'chennai-verse-auditorium.jpg');
+    if (!copied && !card) ui.toast('Could not copy the invite. Use Copy link and paste it manually.', 6200);
+    track('stage_share_fallback');
+  }
+}
+
+async function copyStageShareLink() {
+  if (!stageShareLink) stageShareLink = currentStageInvite();
+  if (!stageShareLink) {
+    ui.toast('Add a video to the stage first.', 4600);
+    return;
+  }
+  track('stage_share_copy');
+  await copyTextSafe(stageInviteText(stageShareLink), 'Invite with link copied.');
+}
+
+async function downloadStageCard() {
+  const card = await getStageCardForShare();
+  if (!card) {
+    ui.toast('Card is still being prepared. Try again in a moment.', 4200);
+    return;
+  }
+  track('stage_share_download');
+  downloadCanvas(card, 'chennai-verse-auditorium.png');
+}
+
+// --- request to post -------------------------------------------------------
+const stageRequestModal = document.getElementById('stage-request-modal');
+const stageRequestLinkEl = document.getElementById('stage-request-link');
+const stageRequestMail = document.getElementById('stage-request-mail');
+const stageRequestStatusEl = document.getElementById('stage-request-status');
+
+function stageRequestVideoUrl() {
+  const parsed = parseStageUrl(activeStageSource());
+  if (!parsed) return '';
+  return parsed.kind === 'yt' ? `https://www.youtube.com/watch?v=${parsed.id}` : parsed.url;
+}
+
+function openStageRequest() {
+  if (!stageRequestModal) return;
+  const video = stageRequestVideoUrl();
+  if (stageRequestLinkEl) {
+    stageRequestLinkEl.textContent = video || 'No video on the stage yet. Paste a link in "Preview" first, then request it here.';
+  }
+  if (stageRequestStatusEl) {
+    stageRequestStatusEl.textContent = video
+      ? 'Copy this link, or email support@ikibikilabs.space with it attached.'
+      : 'Or email support@ikibikilabs.space with the video link.';
+  }
+  if (stageRequestMail) {
+    const body = video
+      ? `Hi Chennai Verse,\n\nPlease consider this video for the Open Auditorium stage:\n${video}\n\nThanks!`
+      : 'Hi Chennai Verse,\n\nI would like to post a video on the Open Auditorium stage.\n\nVideo link: ';
+    stageRequestMail.href = `mailto:support@ikibikilabs.space?subject=${encodeURIComponent('Open Auditorium video request')}&body=${encodeURIComponent(body)}`;
+  }
+  stageRequestModal.hidden = false;
+  track('stage_request_open');
+}
+
+function closeStageRequest() {
+  if (stageRequestModal) stageRequestModal.hidden = true;
+}
+
+async function copyStageRequestLink() {
+  const video = stageRequestVideoUrl();
+  if (!video) {
+    ui.toast('Paste a video link on the stage first.', 4200);
+    return;
+  }
+  track('stage_request_copy');
+  await copyTextSafe(video, 'Video link copied. Email it to support@ikibikilabs.space.');
+}
+
+// --- in-app browser nudge --------------------------------------------------
+function inAppBrowser() {
+  const ua = navigator.userAgent || '';
+  return /(FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|MicroMessenger|Snapchat|Pinterest|musical_ly|Bytedance|; wv\)|WebView)/i.test(ua);
+}
+
+const webviewHint = document.getElementById('webview-hint');
+
+function showWebviewHint() {
+  if (!webviewHint || !inviteEntry) return;
+  webviewHint.hidden = false;
+  track('stage_webview_hint');
+}
+
+// Shared "watch with me" link: decode, remember for this visit, then open the stage.
+function startStageInvite(token) {
+  const url = decodeStageToken(token);
+  if (!url) {
+    track('stage_invite_bad');
+    ui.toast('That watch invite link is not valid. Ask your friend to send it again.', 7000);
+    return;
+  }
+  sharedStage = url;
+  inviteEntry = true;
+  track('stage_invite_open');
+  const go = () => {
+    if (!concertActive) {
+      enterConcert();
+    } else {
+      mountStageMedia();
+      nudgeForSound();
+    }
+    if (inAppBrowser()) showWebviewHint();
+  };
+  const later = () => setTimeout(go, 1200);
+  if (document.readyState === 'complete') later();
+  else window.addEventListener('load', later, { once: true });
+}
+
+// --- wiring ----------------------------------------------------------------
+const concertShareBtn = document.getElementById('concert-share');
+if (concertShareBtn) concertShareBtn.addEventListener('click', openStageShare);
+const concertRequestBtn = document.getElementById('concert-request');
+if (concertRequestBtn) concertRequestBtn.addEventListener('click', openStageRequest);
+const stageShareBtn = document.getElementById('stage-share');
+if (stageShareBtn) stageShareBtn.addEventListener('click', openStageShare);
+const stageNoteRequest = document.getElementById('stage-note-request');
+if (stageNoteRequest) stageNoteRequest.addEventListener('click', openStageRequest);
+
+if (stageShareModal) {
+  const closeBtn = document.getElementById('stage-share-close');
+  if (closeBtn) closeBtn.addEventListener('click', closeStageShare);
+  const sendBtn = document.getElementById('stage-share-send');
+  if (sendBtn) sendBtn.addEventListener('click', sendStageShare);
+  const copyBtn = document.getElementById('stage-share-copy');
+  if (copyBtn) copyBtn.addEventListener('click', copyStageShareLink);
+  const dlBtn = document.getElementById('stage-share-download');
+  if (dlBtn) dlBtn.addEventListener('click', downloadStageCard);
+  stageShareModal.addEventListener('click', (e) => {
+    if (e.target === stageShareModal) closeStageShare();
+  });
+}
+
+if (stageRequestModal) {
+  const closeBtn = document.getElementById('stage-request-close');
+  if (closeBtn) closeBtn.addEventListener('click', closeStageRequest);
+  const copyBtn = document.getElementById('stage-request-copy');
+  if (copyBtn) copyBtn.addEventListener('click', copyStageRequestLink);
+  stageRequestModal.addEventListener('click', (e) => {
+    if (e.target === stageRequestModal) closeStageRequest();
+  });
+}
+
+if (webviewHint) {
+  const copyBtn = document.getElementById('webview-copy');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', () => {
+      const link = currentStageInvite() || SHARE_CITY_URL;
+      copyTextSafe(link, 'Link copied. Open it in Chrome or Safari.');
+    });
+  }
+  const closeBtn = document.getElementById('webview-close');
+  if (closeBtn) closeBtn.addEventListener('click', () => { webviewHint.hidden = true; });
+}
 
 // ---------------------------------------------------------------------------
 // selection / hover
@@ -4139,6 +4509,14 @@ window.__chennai = {
   openPin: (id) => openPin(id),
   openBazaar: () => openBazaarPage(),
   confirmAction: (opts) => askConfirm(opts),
+  stage: {
+    open: () => enterConcert(),
+    close: () => exitConcert(),
+    share: () => openStageShare(),
+    request: () => openStageRequest(),
+    source: () => activeStageSource(),
+    invite: (url) => stageInviteLink(url),
+  },
   openFlat: () => myChennai.openFlat(),
   raycastAt: (x, y) => {
     const ndc = new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
@@ -4173,7 +4551,10 @@ window.__chennai = {
   },
 };
 
-// deep links: ?pin=<id> focuses a pin; ?mode=pin opens placement mode.
+// deep links: ?stage=<token> opens the auditorium and plays; ?pin=<id> focuses a
+// pin; ?mode=pin opens placement mode.
+const stageParam = params.get('stage');
+if (stageParam) startStageInvite(stageParam);
 const dropParam = params.get('drop');
 if (dropParam) startHuntGuide(dropParam);
 const pinParam = params.get('pin');

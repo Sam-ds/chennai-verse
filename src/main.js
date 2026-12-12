@@ -1881,6 +1881,22 @@ function cancelLongPress() {
   if (pinCursor) pinCursor.hidden = true;
 }
 
+// The bazaar is a full page, so a stray tap should not yank you out of the city.
+let bazaarPromptOpen = false;
+function openBazaarPage() {
+  if (bazaarPromptOpen) return;
+  bazaarPromptOpen = true;
+  const go = window.confirm('Open the Virtual Bazaar? This leaves the 3D city.');
+  bazaarPromptOpen = false;
+  if (!go) {
+    ui.toast('Bazaar cancelled. You are still in the city.');
+    track('bazaar_cancel');
+    return;
+  }
+  track('bazaar_open');
+  window.location.href = './shops.html';
+}
+
 function pickAt(clientX, clientY) {
   pointer.x = (clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(clientY / window.innerHeight) * 2 + 1;
@@ -2004,7 +2020,7 @@ canvas.addEventListener('pointerup', (e) => {
       return;
     }
     if (hit.bazaar) {
-      window.location.href = './shops.html';
+      openBazaarPage();
       return;
     }
     if (hit.auditorium) {
@@ -2070,7 +2086,7 @@ canvas.addEventListener('pointerup', (e) => {
     return;
   }
   if (hit.bazaar) {
-    window.location.href = './shops.html';
+    openBazaarPage();
     return;
   }
   if (hit.auditorium) {
@@ -4041,6 +4057,7 @@ window.__chennai = {
   updateExperiencePrompt,
   authUI,
   openPin: (id) => openPin(id),
+  openBazaar: () => openBazaarPage(),
   openFlat: () => myChennai.openFlat(),
   raycastAt: (x, y) => {
     const ndc = new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);

@@ -25,7 +25,7 @@ import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=12';
 import { buildViewCard, canvasToBlob } from './viewCard.js?v=2';
 import { buildHuntCard } from './huntCard.js?v=12';
 import { encodeStageToken, decodeStageToken } from './stageLink.js?v=2';
-import { buildStageCard } from './stageCard.js?v=2';
+import { buildStageCard } from './stageCard.js?v=3';
 import { encryptHuntMessage, decryptHuntMessage } from './huntCrypto.js?v=1';
 import { saveHuntDrop, fetchHuntDrop, huntDropsAvailable } from './huntDb.js?v=4';
 import { TERM_MONTHS } from './pricing.js?v=8';
@@ -1995,9 +1995,10 @@ function currentStageInvite() {
 }
 
 function stageInviteText(link) {
+  const title = stageShareMeta && stageShareMeta.title ? `“${stageShareMeta.title}”\n\n` : '';
   return `🎬 CHENNAI VERSE · OPEN AUDITORIUM
 
-Join me in the Open Auditorium in Chennai Verse. I've put a video on the big stage — watch it with me.
+${title}Join me in the Open Auditorium in Chennai Verse. I've put a video on the big stage — watch it with me.
 
 This link opens straight into the auditorium and plays it:
 ${link}
@@ -2012,6 +2013,7 @@ const stageShareLoading = document.getElementById('stage-share-loading');
 const stageShareLoadingText = document.getElementById('stage-share-loading-text');
 let stageShareCanvas = null;
 let stageShareLink = '';
+let stageShareMeta = null;
 let stageShareGen = 0;
 
 function stageCardLoading(message) {
@@ -2049,6 +2051,7 @@ function closeStageShare() {
     stageShareImage.removeAttribute('src');
   }
   stageShareCanvas = null;
+  stageShareMeta = null;
 }
 
 async function buildStageShareCard(link) {
@@ -2060,7 +2063,16 @@ async function buildStageShareCard(link) {
   } catch (e) {
     shot = '';
   }
-  stageShareCanvas = await buildStageCard({ shot, poster, link });
+  stageShareMeta = poster && poster.title
+    ? { title: poster.title, author: poster.author }
+    : null;
+  stageShareCanvas = await buildStageCard({
+    shot,
+    poster: poster ? poster.image : null,
+    title: poster ? poster.title : '',
+    author: poster ? poster.author : '',
+    link,
+  });
   return stageShareCanvas;
 }
 
@@ -2077,14 +2089,40 @@ function loadStageImage(src) {
   });
 }
 
+// YouTube's own oEmbed endpoint: the sanctioned way to pull a video's title,
+// author and thumbnail. A failure also tells us the video is private, removed
+// or not embeddable, so we skip the poster instead of drawing a dead frame.
+async function stageOembed(id) {
+  const watch = `https://www.youtube.com/watch?v=${id}`;
+  const url = `https://www.youtube.com/oembed?url=${encodeURIComponent(watch)}&format=json`;
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = setTimeout(() => { if (controller) controller.abort(); }, 4500);
+  try {
+    const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return {
+      title: String(data.title || '').slice(0, 140),
+      author: String(data.author_name || '').slice(0, 80),
+      thumb: String(data.thumbnail_url || ''),
+    };
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function stagePosterFor(parsed) {
   if (!parsed) return null;
   if (parsed.kind === 'yt') {
-    for (const name of ['maxresdefault', 'hqdefault']) {
-      const img = await loadStageImage(`https://i.ytimg.com/vi/${parsed.id}/${name}.jpg`);
-      if (img && img.naturalWidth > 100) return img;
-    }
-    return null;
+    const meta = await stageOembed(parsed.id);
+    if (!meta) return null;
+    // maxres first for a crisp 900px panel, then whatever oEmbed handed us.
+    let image = await loadStageImage(`https://i.ytimg.com/vi/${parsed.id}/maxresdefault.jpg`);
+    if (!image && meta.thumb) image = await loadStageImage(meta.thumb);
+    if (!image) return null;
+    return { image, title: meta.title, author: meta.author };
   }
   if (parsed.kind === 'video') {
     const video = concertScreenEl && concertScreenEl.querySelector('video');
@@ -2101,7 +2139,7 @@ async function stagePosterFor(parsed) {
       frame.width = 640;
       frame.height = 360;
       frame.getContext('2d').drawImage(video, 0, 0, 640, 360);
-      return frame;
+      return { image: frame, title: '', author: '' };
     } catch (e) {
       return null;
     }
@@ -2124,6 +2162,7 @@ async function openStageShare() {
   }
   stageShareLink = link;
   stageShareCanvas = null;
+  stageShareMeta = null;
   const gen = ++stageShareGen;
   track('stage_share_open');
   if (walk.active) exitWalk();

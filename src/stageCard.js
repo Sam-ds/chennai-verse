@@ -5,7 +5,7 @@
 
 const PANEL = { x: 90, y: 300, w: 900, h: 506 };
 
-export async function buildStageCard({ shot = '', poster = null, link = '' } = {}) {
+export async function buildStageCard({ shot = '', poster = null, title = '', author = '', link = '' } = {}) {
   const W = 1080;
   const H = 1350;
   const canvas = document.createElement('canvas');
@@ -103,6 +103,7 @@ export async function buildStageCard({ shot = '', poster = null, link = '' } = {
 
   // Copy
   ctx.textAlign = 'left';
+  let y = 978;
   if (poster) {
     ctx.fillStyle = '#f4d06f';
     ctx.font = '700 21px Archivo, system-ui, sans-serif';
@@ -111,19 +112,30 @@ export async function buildStageCard({ shot = '', poster = null, link = '' } = {
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   }
 
+  // Title from YouTube's oEmbed, one line, ellipsised.
+  if (title) {
+    ctx.fillStyle = 'rgba(246, 239, 224, 0.72)';
+    ctx.font = '500 24px Archivo, system-ui, sans-serif';
+    ctx.fillText(fitText(ctx, title, 900), 92, 936);
+    y = 1012;
+  }
+
   ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
   ctx.shadowBlur = 14;
   ctx.fillStyle = '#f6efe0';
   ctx.font = '700 56px Archivo, system-ui, sans-serif';
-  wrapText(ctx, 'Join me in the Open Auditorium.', 62, 978, 956, 64);
+  wrapText(ctx, 'Join me in the Open Auditorium.', 62, y, 956, 64);
 
   ctx.fillStyle = '#f4d06f';
   ctx.font = '600 38px Archivo, system-ui, sans-serif';
-  wrapText(ctx, 'Watch this with me in Chennai Verse.', 62, 1066, 956, 46);
+  wrapText(ctx, 'Watch this with me in Chennai Verse.', 62, y + 88, 956, 46);
 
   ctx.fillStyle = 'rgba(246, 239, 224, 0.78)';
-  ctx.font = '400 27px Archivo, system-ui, sans-serif';
-  ctx.fillText('Tap the link — the stage opens and plays.', 62, 1122);
+  ctx.font = '400 25px Archivo, system-ui, sans-serif';
+  const footLine = author
+    ? `Video by ${author} · Tap the link to watch`
+    : 'Tap the link — the stage opens and plays.';
+  ctx.fillText(fitText(ctx, footLine, 900), 62, y + 144);
   ctx.shadowBlur = 0;
 
   // Footer
@@ -182,4 +194,13 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
     }
   }
   if (line) ctx.fillText(line, x, y);
+}
+
+function fitText(ctx, text, maxWidth) {
+  let value = String(text || '').trim();
+  if (ctx.measureText(value).width <= maxWidth) return value;
+  while (value.length > 1 && ctx.measureText(`${value}…`).width > maxWidth) {
+    value = value.slice(0, -1);
+  }
+  return `${value.trimEnd()}…`;
 }

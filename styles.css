@@ -3313,6 +3313,56 @@ body.walking .pin-hint { display: none; }
 .stage-actions .btn { flex: 1 1 160px; }
 .stage-note { margin: 14px 0 0; font-size: 10.5px; line-height: 1.6; color: var(--muted); }
 .stage-note a { color: var(--accent); }
+.stage-legal {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(246, 239, 224, 0.09);
+  font-size: 10px;
+  color: rgba(246, 239, 224, 0.5);
+}
+
+/* share sheet: card loading state instead of a broken image box */
+.share-preview.stage-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 230px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(123, 108, 255, 0.12), transparent 70%),
+    linear-gradient(180deg, #0d1319, #080b0e);
+}
+.stage-cover img { display: block; width: 100%; height: auto; }
+.stage-cover img[hidden] { display: none; }
+.stage-card-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.stage-card-loading[hidden] { display: none; }
+.stage-spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(244, 208, 111, 0.22);
+  border-top-color: #f4d06f;
+  animation: stage-spin 0.85s linear infinite;
+}
+.stage-card-loading.is-error .stage-spinner { display: none; }
+@keyframes stage-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .stage-spinner { animation-duration: 2.4s; }
+}
 .concert-screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 
 .logo img { width: 30px; height: 30px; display: block; border-radius: 8px; filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.5)); }

@@ -5,4 +5,5 @@ window.addEventListener('scroll', () => {
   nav.classList.toggle('solid', window.scrollY > 18);
 }, { passive: true });
 
-track('view_faq');
+const page = /terms\.html$/.test(location.pathname) ? 'terms' : 'faq';
+track(`view_${page}`);

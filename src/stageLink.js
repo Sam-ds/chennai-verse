@@ -6,7 +6,7 @@
 
 const SALT = 'chennai-verse-stage-invite-2026';
 const YT_RE = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i;
-const VIDEO_RE = /\.(mp4|webm|ogv|ogg|m4v)$/i;
+const VIDEO_RE = /\.(mp4|webm|m4v)$/i;
 
 function checksum(text) {
   let sum = 17;

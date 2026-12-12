@@ -18,7 +18,7 @@
   <meta name="twitter:image" content="https://www.chennaiverse.in/assets/hero-marina.jpg">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=1">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=101">
+  <link rel="stylesheet" href="./styles.css?v=103">
   <script type="importmap">
     {
       "imports": {
@@ -711,6 +711,7 @@
         <button class="btn ghost" id="stage-clear" type="button">Clear preview</button>
       </div>
       <p class="stage-note">Want it shown to everyone who visits the city? <button class="link-btn" id="stage-note-request" type="button">Email us the link</button>. If we approve it, your video becomes the default stream on the public stage.</p>
+      <p class="stage-note stage-legal">Only share videos you made, have permission to use, or public YouTube videos that allow embedding. No pirated files or unauthorised live sports. <a href="./terms.html#watch-party" target="_blank" rel="noopener">Watch party terms</a> · <a href="mailto:support@ikibikilabs.space?subject=Report%20stage%20video">Report a video</a></p>
     </div>
   </div>
 
@@ -720,13 +721,20 @@
       <p class="eyebrow"><span class="dot" style="--c:#f4d06f"></span> Watch with a friend</p>
       <h2>Send the stage to a friend.</h2>
       <p class="modal-lede">The link opens Chennai Verse straight into the Open Auditorium and plays this video on the big screen.</p>
-      <div class="share-preview"><img id="stage-share-image" alt="Open Auditorium invite card"></div>
+      <div class="share-preview stage-cover" id="stage-share-preview">
+        <img id="stage-share-image" alt="Open Auditorium invite card" hidden>
+        <div class="stage-card-loading" id="stage-share-loading">
+          <span class="stage-spinner" aria-hidden="true"></span>
+          <span id="stage-share-loading-text">Building your card…</span>
+        </div>
+      </div>
       <p class="fine" id="stage-share-note">Building your card…</p>
       <div class="stage-actions">
         <button class="btn primary" id="stage-share-send" type="button">Share invite</button>
         <button class="btn ghost" id="stage-share-copy" type="button">Copy link</button>
         <button class="btn ghost" id="stage-share-download" type="button">Download card</button>
       </div>
+      <p class="stage-note stage-legal">Share only what you have the right to share. <a href="./terms.html#watch-party" target="_blank" rel="noopener">Watch party terms</a></p>
     </div>
   </div>
 
@@ -742,6 +750,7 @@
         <a class="btn ghost" id="stage-request-mail" href="mailto:support@ikibikilabs.space">Open email app</a>
       </div>
       <p class="fine" id="stage-request-status">Or email support@ikibikilabs.space</p>
+      <p class="stage-note stage-legal">By requesting, you confirm you made this video or have permission to share it. We may decline or remove it. <a href="./terms.html#watch-party" target="_blank" rel="noopener">Watch party terms</a></p>
     </div>
   </div>
 
@@ -813,7 +822,7 @@
   </noscript>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=217"></script>
+  <script type="module" src="./src/main.js?v=219"></script>
 
 
 </body></html>

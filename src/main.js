@@ -1560,7 +1560,9 @@ function parseStageUrl(raw) {
     /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i,
   );
   if (yt) return { kind: 'yt', id: yt[1] };
-  if (/\.(mp4|webm|ogv|ogg|m4v)$/i.test(url.pathname)) return { kind: 'video', url: url.href };
+  // Direct files are "bring your own": mp4/webm/m4v only. Ogg containers are
+  // rejected because iOS cannot play them and they are a common piracy carrier.
+  if (/\.(mp4|webm|m4v)$/i.test(url.pathname)) return { kind: 'video', url: url.href };
   return null;
 }
 
@@ -1800,7 +1802,7 @@ function closeStagePanel() {
   if (stageModal) stageModal.hidden = true;
 }
 
-function applyStagePreview() {
+async function applyStagePreview() {
   const raw = stageUrlEl ? stageUrlEl.value.trim() : '';
   if (!raw) {
     if (stageStatusEl) stageStatusEl.textContent = 'Paste a link first.';
@@ -1809,9 +1811,25 @@ function applyStagePreview() {
   const parsed = parseStageUrl(raw);
   if (!parsed) {
     if (stageStatusEl) {
-      stageStatusEl.textContent = 'That link did not work. Use a YouTube URL or a direct .mp4 / .webm link.';
+      stageStatusEl.textContent = 'That link did not work. Use a YouTube link, or your own .mp4 / .webm file.';
     }
     return;
+  }
+  if (parsed.kind === 'video') {
+    // Direct files are allowed, but only your own: no pirated downloads or
+    // someone else's CDN link.
+    const mine = await askConfirm({
+      eyebrow: 'Your own file only',
+      title: 'Is this your own video file?',
+      body: 'The stage is for clips you made or have permission to show. Do not play pirated files, downloads or unauthorised streams.',
+      ok: 'Yes, it is mine',
+      cancel: 'Cancel',
+    });
+    if (!mine) {
+      if (stageStatusEl) stageStatusEl.textContent = 'Only play files you own or have permission to use.';
+      track('stage_file_declined');
+      return;
+    }
   }
   stagePreview = parsed.kind === 'yt' ? `https://www.youtube.com/watch?v=${parsed.id}` : parsed.url;
   sharedStage = '';
@@ -1957,14 +1975,46 @@ If the screen stays quiet, tap "Sound on". See you on the stage.`;
 const stageShareModal = document.getElementById('stage-share-modal');
 const stageShareImage = document.getElementById('stage-share-image');
 const stageShareNote = document.getElementById('stage-share-note');
+const stageShareLoading = document.getElementById('stage-share-loading');
+const stageShareLoadingText = document.getElementById('stage-share-loading-text');
 let stageShareCanvas = null;
 let stageShareLink = '';
 let stageShareGen = 0;
 
+function stageCardLoading(message) {
+  if (stageShareImage) stageShareImage.hidden = true;
+  if (stageShareLoading) {
+    stageShareLoading.hidden = false;
+    stageShareLoading.classList.remove('is-error');
+  }
+  if (stageShareLoadingText && message) stageShareLoadingText.textContent = message;
+}
+
+function stageCardError(message) {
+  if (stageShareImage) stageShareImage.hidden = true;
+  if (stageShareLoading) {
+    stageShareLoading.hidden = false;
+    stageShareLoading.classList.add('is-error');
+  }
+  if (stageShareLoadingText) stageShareLoadingText.textContent = message;
+}
+
+function stageCardReady(canvas) {
+  if (!stageShareImage) return;
+  stageShareImage.onload = () => {
+    stageShareImage.hidden = false;
+    if (stageShareLoading) stageShareLoading.hidden = true;
+  };
+  stageShareImage.src = canvas.toDataURL('image/jpeg', 0.9);
+}
+
 function closeStageShare() {
   stageShareGen += 1;
   if (stageShareModal) stageShareModal.hidden = true;
-  if (stageShareImage) stageShareImage.removeAttribute('src');
+  if (stageShareImage) {
+    stageShareImage.hidden = true;
+    stageShareImage.removeAttribute('src');
+  }
   stageShareCanvas = null;
 }
 
@@ -2046,19 +2096,26 @@ async function openStageShare() {
   if (walk.active) exitWalk();
   if (!concertActive) enterConcert();
   if (stageShareModal) stageShareModal.hidden = false;
-  if (stageShareImage) stageShareImage.removeAttribute('src');
-  if (stageShareNote) stageShareNote.textContent = 'Building your card…';
+  if (stageShareImage) {
+    stageShareImage.hidden = true;
+    stageShareImage.removeAttribute('src');
+  }
+  stageCardLoading('Framing the stage…');
+  if (stageShareNote) stageShareNote.textContent = 'This can take a moment.';
   // let the camera settle on the stage before capturing the picture
   await new Promise((resolve) => setTimeout(resolve, 1200));
   if (gen !== stageShareGen) return;
+  stageCardLoading('Building your card…');
   try {
     const card = await buildStageShareCard(link);
     if (gen !== stageShareGen) return;
-    if (stageShareImage) stageShareImage.src = card.toDataURL('image/jpeg', 0.9);
+    stageCardReady(card);
     if (stageShareNote) stageShareNote.textContent = 'The link opens the stage with this video playing.';
   } catch (e) {
     stageShareCanvas = null;
-    if (stageShareNote) stageShareNote.textContent = 'The card could not be drawn, but the link still works.';
+    if (gen !== stageShareGen) return;
+    stageCardError('Card unavailable — the invite link still works.');
+    if (stageShareNote) stageShareNote.textContent = 'Share or copy the link instead.';
   }
 }
 

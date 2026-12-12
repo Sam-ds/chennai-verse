@@ -25,7 +25,7 @@ import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=12';
 import { buildViewCard, canvasToBlob } from './viewCard.js?v=2';
 import { buildHuntCard } from './huntCard.js?v=12';
 import { encodeStageToken, decodeStageToken } from './stageLink.js?v=1';
-import { buildStageCard } from './stageCard.js?v=1';
+import { buildStageCard } from './stageCard.js?v=2';
 import { encryptHuntMessage, decryptHuntMessage } from './huntCrypto.js?v=1';
 import { saveHuntDrop, fetchHuntDrop, huntDropsAvailable } from './huntDb.js?v=4';
 import { TERM_MONTHS } from './pricing.js?v=8';
@@ -1729,8 +1729,22 @@ function exitConcert() {
 
 function updateConcertOverlay() {
   if (!concertActive || !concertScreenEl) return;
+  const box = stageScreenBox();
+  if (!box) {
+    concertScreenEl.style.display = 'none';
+    return;
+  }
+  concertScreenEl.style.display = 'block';
+  concertScreenEl.style.left = `${box.x}px`;
+  concertScreenEl.style.top = `${box.y}px`;
+  concertScreenEl.style.width = `${box.w}px`;
+  concertScreenEl.style.height = `${box.h}px`;
+}
+
+// Where the 3D stage screen sits on the page right now, in CSS pixels.
+function stageScreenBox() {
   const aud = outer.auditorium;
-  if (!aud || !aud.screen) return;
+  if (!aud || !aud.screen) return null;
   const screen = aud.screen;
   const w = aud.screenW;
   const h = aud.screenH;
@@ -1745,7 +1759,7 @@ function updateConcertOverlay() {
     const v = new THREE.Vector3(lx, ly, 0);
     screen.localToWorld(v);
     v.project(camera);
-    if (v.z < -1 || v.z > 1) return;
+    if (v.z < -1 || v.z > 1) return null;
     const x = (v.x * 0.5 + 0.5) * window.innerWidth;
     const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
     minX = Math.min(minX, x);
@@ -1755,15 +1769,8 @@ function updateConcertOverlay() {
   }
   const width = maxX - minX;
   const height = maxY - minY;
-  if (width < 40 || height < 24) {
-    concertScreenEl.style.display = 'none';
-    return;
-  }
-  concertScreenEl.style.display = 'block';
-  concertScreenEl.style.left = `${minX}px`;
-  concertScreenEl.style.top = `${minY}px`;
-  concertScreenEl.style.width = `${width}px`;
-  concertScreenEl.style.height = `${height}px`;
+  if (width < 40 || height < 24) return null;
+  return { x: minX, y: minY, w: width, h: height };
 }
 
 const concertExit = document.getElementById('concert-exit');
@@ -1962,14 +1969,61 @@ function closeStageShare() {
 }
 
 async function buildStageShareCard(link) {
+  const parsed = parseStageUrl(activeStageSource());
+  const poster = await stagePosterFor(parsed);
   let shot = '';
   try {
     shot = await requestViewCapture();
   } catch (e) {
     shot = '';
   }
-  stageShareCanvas = await buildStageCard({ shot, link });
+  stageShareCanvas = await buildStageCard({ shot, poster, link });
   return stageShareCanvas;
+}
+
+// A readable frame of what is playing, so the card shows the video on the
+// Chennai Verse stage instead of an empty screen.
+function loadStageImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+    setTimeout(() => resolve(null), 4500);
+  });
+}
+
+async function stagePosterFor(parsed) {
+  if (!parsed) return null;
+  if (parsed.kind === 'yt') {
+    for (const name of ['maxresdefault', 'hqdefault']) {
+      const img = await loadStageImage(`https://i.ytimg.com/vi/${parsed.id}/${name}.jpg`);
+      if (img && img.naturalWidth > 100) return img;
+    }
+    return null;
+  }
+  if (parsed.kind === 'video') {
+    const video = concertScreenEl && concertScreenEl.querySelector('video');
+    if (!video || !video.videoWidth) return null;
+    try {
+      // A cross-origin file without CORS still plays but taints the canvas, so
+      // probe on a throwaway canvas before touching the real card.
+      const probe = document.createElement('canvas');
+      probe.width = 32;
+      probe.height = 18;
+      probe.getContext('2d').drawImage(video, 0, 0, 32, 18);
+      probe.toDataURL('image/jpeg', 0.5);
+      const frame = document.createElement('canvas');
+      frame.width = 640;
+      frame.height = 360;
+      frame.getContext('2d').drawImage(video, 0, 0, 640, 360);
+      return frame;
+    } catch (e) {
+      return null;
+    }
+  }
+  return null;
 }
 
 async function openStageShare() {
@@ -4515,6 +4569,7 @@ window.__chennai = {
     share: () => openStageShare(),
     request: () => openStageRequest(),
     source: () => activeStageSource(),
+    box: () => stageScreenBox(),
     invite: (url) => stageInviteLink(url),
   },
   openFlat: () => myChennai.openFlat(),

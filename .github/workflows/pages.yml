@@ -30,7 +30,14 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p dist
-          rsync -a --exclude='.git' --exclude='.github' ./ dist/
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='supabase' \
+            --exclude='scripts' \
+            --exclude='*.md' \
+            --exclude='_rec_*.html' \
+            ./ dist/
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

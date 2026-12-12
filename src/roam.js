@@ -370,7 +370,11 @@ export function initRoam(ctx) {
     controls.enabled = false;
     document.body.classList.add('roaming');
     if (hud) hud.hidden = false;
-    if (touch) touch.style.display = isCoarsePointer() ? 'flex' : 'none';
+    if (touch) {
+      const showTouch = isCoarsePointer() || (navigator.maxTouchPoints || 0) > 0;
+      touch.hidden = false;
+      touch.style.display = showTouch ? 'flex' : 'none';
+    }
     ensureModel(kind);
     applyModel();
     placeVehicle(bridgeHeight(state.x, state.z), 0);
@@ -385,7 +389,10 @@ export function initRoam(ctx) {
     document.body.classList.remove('roaming');
     if (hud) hud.hidden = true;
     if (cabin) cabin.hidden = true;
-    if (touch) touch.style.display = 'none';
+    if (touch) {
+      touch.style.display = 'none';
+      touch.hidden = true;
+    }
     if (musicBar) musicBar.hidden = true;
     if (audio) audio.pause();
     for (const m of glassMats) m.opacity = m.userData.baseOpacity ?? 0.95;

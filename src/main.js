@@ -30,7 +30,7 @@ import { TERM_MONTHS } from './pricing.js?v=8';
 import { emailReserveLink } from './billboardDb.js?v=6';
 import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=3';
 import { track } from './analytics.js';
-import { initRoam } from './roam.js?v=8';
+import { initRoam } from './roam.js?v=10';
 import { mulberry32, clamp, lerp, easeInOutCubic, polylineDist } from './utils.js';
 
 const STORE_KEY = 'chennai-pixel-city-claims-v1';

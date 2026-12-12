@@ -24,7 +24,7 @@ import { makeVisitCard } from './visitCard.js?v=4';
 import { buildShareCard, downloadCanvas, slugify } from './shareCard.js?v=12';
 import { buildViewCard, canvasToBlob } from './viewCard.js?v=2';
 import { buildHuntCard } from './huntCard.js?v=12';
-import { encodeStageToken, decodeStageToken } from './stageLink.js?v=1';
+import { encodeStageToken, decodeStageToken } from './stageLink.js?v=2';
 import { buildStageCard } from './stageCard.js?v=2';
 import { encryptHuntMessage, decryptHuntMessage } from './huntCrypto.js?v=1';
 import { saveHuntDrop, fetchHuntDrop, huntDropsAvailable } from './huntDb.js?v=4';
@@ -1546,6 +1546,34 @@ function readStoredPreview() {
 
 let stagePreview = readStoredPreview();
 
+// The stage never streams media from our own origin: that would spend GitHub
+// Pages / Cloudflare bandwidth on someone else's video. YouTube is served by
+// YouTube, and direct files must come from the visitor's own host.
+const STAGE_SELF_HOSTS = [
+  'chennaiverse.in',
+  'www.chennaiverse.in',
+  'sam-ds.github.io',
+];
+
+function isStageSelfHost(url) {
+  const host = String(url.hostname || '').toLowerCase();
+  if (!host) return false;
+  if (STAGE_SELF_HOSTS.includes(host)) return true;
+  return host.endsWith('.chennaiverse.in');
+}
+
+function looksLikeSelfHostedFile(raw) {
+  let url;
+  try {
+    url = new URL(String(raw || '').trim());
+  } catch (e) {
+    return false;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+  if (!/\.(mp4|webm|m4v)$/i.test(url.pathname)) return false;
+  return isStageSelfHost(url);
+}
+
 function parseStageUrl(raw) {
   const text = String(raw || '').trim();
   if (!text) return null;
@@ -1562,7 +1590,10 @@ function parseStageUrl(raw) {
   if (yt) return { kind: 'yt', id: yt[1] };
   // Direct files are "bring your own": mp4/webm/m4v only. Ogg containers are
   // rejected because iOS cannot play them and they are a common piracy carrier.
-  if (/\.(mp4|webm|m4v)$/i.test(url.pathname)) return { kind: 'video', url: url.href };
+  if (/\.(mp4|webm|m4v)$/i.test(url.pathname)) {
+    if (isStageSelfHost(url)) return null;
+    return { kind: 'video', url: url.href };
+  }
   return null;
 }
 
@@ -1811,7 +1842,9 @@ async function applyStagePreview() {
   const parsed = parseStageUrl(raw);
   if (!parsed) {
     if (stageStatusEl) {
-      stageStatusEl.textContent = 'That link did not work. Use a YouTube link, or your own .mp4 / .webm file.';
+      stageStatusEl.textContent = looksLikeSelfHostedFile(raw)
+        ? 'That file is hosted on Chennai Verse. Put the clip on your own host — the stage never streams from our bandwidth.'
+        : 'That link did not work. Use a YouTube link, or your own .mp4 / .webm file.';
     }
     return;
   }

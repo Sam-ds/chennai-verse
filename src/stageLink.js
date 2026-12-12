@@ -7,6 +7,16 @@
 const SALT = 'chennai-verse-stage-invite-2026';
 const YT_RE = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i;
 const VIDEO_RE = /\.(mp4|webm|m4v)$/i;
+// Never create an invite that points at our own origin: that would stream the
+// file on Chennai Verse's bandwidth.
+const SELF_HOSTS = ['chennaiverse.in', 'www.chennaiverse.in', 'sam-ds.github.io'];
+
+function isSelfHost(hostname) {
+  const host = String(hostname || '').toLowerCase();
+  if (!host) return false;
+  if (SELF_HOSTS.includes(host)) return true;
+  return host.endsWith('.chennaiverse.in');
+}
 
 function checksum(text) {
   let sum = 17;
@@ -54,6 +64,7 @@ export function encodeStageToken(sourceUrl) {
     }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
     if (!VIDEO_RE.test(url.pathname)) return '';
+    if (isSelfHost(url.hostname)) return '';
     payload = `v:${encodeURIComponent(url.href)}`;
   }
   const body = `${payload}.${checksum(payload)}`;
@@ -92,6 +103,7 @@ export function decodeStageToken(token) {
     }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
     if (!VIDEO_RE.test(url.pathname)) return '';
+    if (isSelfHost(url.hostname)) return '';
     return url.href;
   }
   return '';

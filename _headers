@@ -6,14 +6,21 @@
   X-Frame-Options: SAMEORIGIN
   Cross-Origin-Opener-Policy: same-origin-allow-popups
 
-# The 3D car model is large and rarely changes: let the browser keep it.
-/assets/models/*
-  Cache-Control: public, max-age=172800
+# HTML stays short-lived so updates land quickly.
+/*.html
+  Cache-Control: public, max-age=600
+
+# Every module is loaded with a ?v= version, so a longer TTL is safe.
+/src/*
+  Cache-Control: public, max-age=3600
+
+/*.css
+  Cache-Control: public, max-age=3600
 
 # Three.js and its addons change only with a version bump.
 /vendor/*
   Cache-Control: public, max-age=14400
 
-# HTML stays short-lived so updates land quickly.
-/*.html
-  Cache-Control: public, max-age=600
+# The 3D car model is large and rarely changes.
+/assets/models/*
+  Cache-Control: public, max-age=172800

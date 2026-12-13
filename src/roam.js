@@ -127,8 +127,8 @@ export function initRoam(ctx) {
   const hornBtn = document.getElementById('roam-horn');
   const hornHud = document.getElementById('roam-horn-hud');
 
-  const MAX_SPEED = 38;
-  const MAX_REVERSE = 15;
+  const MAX_SPEED = 24;
+  const MAX_REVERSE = 11;
   const SPEED_DISPLAY = 1.35;
 
   const state = {
@@ -261,7 +261,7 @@ export function initRoam(ctx) {
       const lean = model.userData.lean;
       if (lean) {
         const factor = model.userData.leanFactor || 0;
-        const target = -state.steer * factor * Math.min(1, state.speed / 35);
+        const target = -state.steer * factor * Math.min(1, state.speed / 24);
         state.lean += (target - state.lean) * Math.min(1, dt * 5);
         lean.rotation.z = state.lean;
       }
@@ -308,6 +308,7 @@ export function initRoam(ctx) {
 
   function applyView() {
     const inside = state.view === 'inside';
+    document.body.classList.toggle('roaming-inside', state.active && inside);
     if (viewBtn) viewBtn.textContent = inside ? 'Outside' : 'Inside';
     if (cabinView) cabinView.textContent = inside ? 'Outside' : 'Inside';
     if (hud) hud.hidden = !state.active || inside;
@@ -387,6 +388,7 @@ export function initRoam(ctx) {
     if (!state.active) return;
     state.active = false;
     document.body.classList.remove('roaming');
+    document.body.classList.remove('roaming-inside');
     if (hud) hud.hidden = true;
     if (cabin) cabin.hidden = true;
     if (touch) {
@@ -403,22 +405,29 @@ export function initRoam(ctx) {
       if (models[key]) models[key].visible = false;
     }
     if (fallback) fallback.visible = false;
-    if (state.prev) {
-      camera.position.copy(state.prev.pos);
-      controls.target.copy(state.prev.target);
-      controls.enabled = state.prev.enabled;
-      controls.update();
-      state.prev = null;
-    }
+    // Stay where the car stopped: park the orbit camera just behind the vehicle
+    // instead of snapping back to the pre-drive view. The map's 55-unit minimum
+    // zoom would otherwise fling the camera away on the next update.
+    if (ctx.stopMotion) ctx.stopMotion();
+    const groundY = bridgeHeight(state.x, state.z);
+    const fx = Math.cos(state.angle);
+    const fz = Math.sin(state.angle);
+    controls.minDistance = Math.min(controls.minDistance, 16);
+    controls.enabled = true;
+    state.prev = null;
+    camera.position.set(state.x - fx * 14, groundY + 7.5, state.z - fz * 14);
+    controls.target.set(state.x, groundY + 1.4, state.z);
+    camera.lookAt(controls.target);
+    controls.update();
     if (track) track('roam_exit');
   }
 
   function update(dt) {
     if (!state.active) return;
     const targetSpeed = state.gas ? MAX_SPEED : (state.reverse ? -MAX_REVERSE : 0);
-    const accel = state.gas ? 1.35 : (state.reverse ? 1.6 : 2.4);
+    const accel = state.gas ? 1.0 : (state.reverse ? 1.5 : 2.2);
     state.speed += (targetSpeed - state.speed) * Math.min(1, dt * accel);
-    const steerRate = 2.2 * Math.min(1, Math.abs(state.speed) / 34);
+    const steerRate = 2.4 * Math.min(1, Math.abs(state.speed) / 20);
     const steerDir = state.speed < -0.4 ? -1 : 1;
     state.angle += state.steer * steerRate * steerDir * dt;
 
@@ -428,10 +437,10 @@ export function initRoam(ctx) {
     for (let i = 0; i < steps; i++) {
       const nx = state.x + Math.cos(state.angle) * state.speed * sdt;
       if (canDriveTo(nx, state.z)) state.x = nx;
-      else state.speed *= 0.25;
+      else state.speed *= 0.55;
       const nz = state.z + Math.sin(state.angle) * state.speed * sdt;
       if (canDriveTo(state.x, nz)) state.z = nz;
-      else state.speed *= 0.25;
+      else state.speed *= 0.55;
     }
 
     const y = bridgeHeight(state.x, state.z, Math.abs(Math.sin(state.angle)));

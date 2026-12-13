@@ -3477,9 +3477,9 @@ body.walking .pin-hint { display: none; }
   font-size: 11px;
 }
 
-/* mobile zoom rail: + / - stacked on the right, clear of the crowded dock */
+/* zoom rail: + / - stacked on the right, clear of the crowded dock */
 .zoom-rail { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .zoom-rail {
     display: flex;
     flex-direction: column;
@@ -3487,22 +3487,23 @@ body.walking .pin-hint { display: none; }
     position: fixed;
     right: 10px;
     bottom: 104px;
-    z-index: 22;
+    z-index: 30;
   }
   .zoom-fab {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 46px;
+    height: 46px;
     padding: 0;
     border: 1px solid var(--line);
     border-radius: 50%;
     background: rgba(8, 12, 10, 0.82);
     color: var(--text);
     font: inherit;
-    font-size: 17px;
+    font-size: 19px;
     font-weight: 600;
     line-height: 1;
+    touch-action: manipulation;
     backdrop-filter: blur(14px);
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
   }
@@ -3510,6 +3511,8 @@ body.walking .pin-hint { display: none; }
   #btn-zoom-in, #btn-zoom-out { display: none; }
   #dock .dock-sep:first-of-type { display: none; }
   body.walking .zoom-rail { display: none; }
+  body.detail-open .zoom-rail { display: none; }
+  body.concert-open .zoom-rail { display: none; }
 }
 
 @media (max-width: 760px) {
@@ -4321,6 +4324,34 @@ body.roaming .start-card { display: none !important; }
   font-size: 14px;
   font-weight: 800;
 }
+
+/* Mobile driving controls: no text selection, no long-press menus, and no
+   walk joystick left behind when the car takes over. */
+.roam-hud,
+.roam-cabin,
+.roam-touch,
+.roam-btn,
+.roam-gear,
+.roam-copy,
+.roam-hint,
+.roam-dash,
+.roam-dash * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.roam-gear { pointer-events: none; }
+.roam-btn {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body.roaming .walk-stick,
+body.roaming .walk-compass { display: none !important; }
+/* inside the cabin, lift the pedals clear of the dashboard */
+body.roaming-inside .roam-touch {
+  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+body.roaming-inside .roam-touch .roam-btn { opacity: 0.92; }
 .roam-cabin {
   position: fixed;
   inset: 0;

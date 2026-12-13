@@ -32,7 +32,7 @@ import { TERM_MONTHS } from './pricing.js?v=8';
 import { emailReserveLink } from './billboardDb.js?v=6';
 import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=3';
 import { track } from './analytics.js';
-import { initRoam } from './roam.js?v=10';
+import { initRoam } from './roam.js?v=11';
 import { mulberry32, clamp, lerp, easeInOutCubic, polylineDist } from './utils.js';
 
 const STORE_KEY = 'chennai-pixel-city-claims-v1';
@@ -1521,6 +1521,9 @@ const concertSoundEl = document.getElementById('concert-sound');
 const STAGE_DEFAULT = '';
 const STAGE_STORE = 'chennai-stage-preview';
 const STAGE_CAMERA = [[-300, 13, 590], [-300, 9, 638]];
+// Shared invites land a little further back so the hall and the screen are both
+// visible, instead of dropping the visitor right on top of the stage.
+const STAGE_INVITE_CAMERA = [[-300, 34, 512], [-300, 11, 640]];
 let concertActive = false;
 let concertPrevControls = true;
 let concertPlayer = null;
@@ -1746,7 +1749,8 @@ function enterConcert() {
   ui.setActiveZone('overview');
   controls.enabled = false;
   controls.autoRotate = false;
-  flyTo(STAGE_CAMERA[0], STAGE_CAMERA[1], 1.1);
+  const cam = inviteEntry ? STAGE_INVITE_CAMERA : STAGE_CAMERA;
+  flyTo(cam[0], cam[1], 1.1);
   if (concertLiveEl) concertLiveEl.hidden = false;
   setConcertMuted(true);
   mountStageMedia();

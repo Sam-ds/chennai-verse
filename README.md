@@ -84,15 +84,21 @@ vendor/               local three@0.160 + OrbitControls
 assets/hero-marina.jpg
 ```
 
-## Deploy (GitHub Pages)
+## Deploy (Cloudflare Workers)
 
-This is a static site — no build step.
+This is a static site. `npm run build` copies the public files into `dist/`, and
+`wrangler.jsonc` publishes that directory as Workers static assets.
 
 1. Push to `main`.
-2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
-3. `.github/workflows/pages.yml` publishes the repo root on every push.
+2. Workers builds the repo (`npm run build`) and deploys `dist/` with `npx wrangler deploy`.
+3. `_headers` sets security and cache headers; `_redirects` maps `/` to `index.html`;
+   `404.html` is served automatically for unknown paths.
 
-Site URL: `https://www.chennaiverse.in/`
+Site URL: `https://www.chennaiverse.in/` (Worker custom domain). The apex redirects to `www`.
+
+`workers.dev` URL: `https://chennai-verse.sampath681.workers.dev/`
+
+Local preview: `npx wrangler dev` or any static server in `dist/` after `npm run build`.
 
 Add it to **Supabase → Authentication → URL Configuration**:
 - **Site URL**: `https://www.chennaiverse.in/`

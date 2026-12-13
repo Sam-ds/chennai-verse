@@ -3357,9 +3357,20 @@ body.walking .pin-hint { display: none; }
   display: grid;
   place-items: center;
   min-height: 230px;
+  max-height: 44vh;
+  overflow: hidden;
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(123, 108, 255, 0.12), transparent 70%),
     linear-gradient(180deg, #0d1319, #080b0e);
+}
+.share-preview.stage-cover img {
+  width: 100%;
+  max-height: 44vh;
+  object-fit: contain;
+}
+@media (max-width: 780px) {
+  .share-preview.stage-cover { min-height: 180px; max-height: 30vh; }
+  .share-preview.stage-cover img { max-height: 30vh; }
 }
 .stage-cover img { display: block; width: 100%; height: auto; }
 .stage-cover img[hidden] { display: none; }
@@ -3510,10 +3521,13 @@ body.walking .pin-hint { display: none; }
   .zoom-fab:active { background: rgba(232, 163, 58, 0.22); color: var(--accent); }
   /* walking: keep the + / - pair, lifted above the compass */
   body.walking .zoom-rail { bottom: calc(236px + env(safe-area-inset-bottom, 0px)); }
+  /* driving and watching the stage keep + / -, clear of their HUDs */
+  body.roaming .zoom-rail { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }
+  body.roaming-inside .zoom-rail { bottom: calc(210px + env(safe-area-inset-bottom, 0px)); }
+  body.concert-open .zoom-rail { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
   #btn-zoom-in, #btn-zoom-out { display: none; }
   #dock .dock-sep:first-of-type { display: none; }
   body.detail-open .zoom-rail { display: none; }
-  body.concert-open .zoom-rail { display: none; }
 }
 
 @media (max-width: 760px) {
@@ -3693,7 +3707,6 @@ body.detail-open .help-fab { display: none; }
 body.roaming #dock,
 body.roaming .zones-fab,
 body.roaming #zones,
-body.roaming .zoom-rail,
 body.roaming .help-fab,
 body.roaming .share-fab,
 body.roaming .hud-fab,
@@ -4342,6 +4355,28 @@ body.roaming .start-card { display: none !important; }
   -webkit-touch-callout: none;
 }
 .roam-gear { pointer-events: none; }
+.roam-drift,
+.roam-dash-drift {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 157, 59, 0.55);
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffb35c;
+  background: rgba(255, 140, 40, 0.14);
+  box-shadow: 0 0 14px rgba(255, 140, 40, 0.28);
+  animation: roam-drift-pulse 0.9s ease-in-out infinite;
+}
+.roam-drift[hidden],
+.roam-dash-drift[hidden] { display: none; }
+@keyframes roam-drift-pulse {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
 .roam-btn {
   touch-action: none;
   -webkit-tap-highlight-color: transparent;

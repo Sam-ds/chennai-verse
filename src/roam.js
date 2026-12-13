@@ -122,6 +122,8 @@ export function initRoam(ctx) {
   const cabinView = document.getElementById('roam-cabin-view');
   const cabinExit = document.getElementById('roam-cabin-exit');
   const cabinNeedle = document.getElementById('roam-cabin-needle');
+  const driftEl = document.getElementById('roam-drift');
+  const cabinDriftEl = document.getElementById('roam-cabin-drift');
   const gearEl = document.getElementById('roam-gear');
   const reverseBtn = document.getElementById('roam-reverse');
   const hornBtn = document.getElementById('roam-horn');
@@ -130,6 +132,9 @@ export function initRoam(ctx) {
   const MAX_SPEED = 24;
   const MAX_REVERSE = 11;
   const SPEED_DISPLAY = 1.35;
+  // Hold GO (or reverse) plus a turn for this many seconds and the car breaks
+  // into a drift. One number to tune how long it takes.
+  const DRIFT_HOLD = 3;
 
   const state = {
     active: false,
@@ -143,6 +148,8 @@ export function initRoam(ctx) {
     gas: false,
     reverse: false,
     lean: 0,
+    drift: 0,
+    driftHold: 0,
     prev: null,
   };
   const models = { car: null };
@@ -247,7 +254,8 @@ export function initRoam(ctx) {
     fallback.visible = state.active && !inside && !model;
     if (model && state.active) {
       model.position.set(state.x, bridgeHeight(state.x, state.z), state.z);
-      model.rotation.y = Math.PI / 2 - state.angle;
+      // While drifting the body yaws out of the turn instead of tracking it.
+      model.rotation.y = Math.PI / 2 - state.angle - state.drift * state.steer * 0.42;
     }
     if (vehicleEl) vehicleEl.textContent = VEHICLES[state.kind].label;
     if (hud) hud.dataset.kind = state.kind;
@@ -257,11 +265,12 @@ export function initRoam(ctx) {
     const model = models[state.kind];
     if (model) {
       model.position.set(state.x, y, state.z);
-      model.rotation.y = Math.PI / 2 - state.angle;
+      model.rotation.y = Math.PI / 2 - state.angle - state.drift * state.steer * 0.42;
       const lean = model.userData.lean;
       if (lean) {
         const factor = model.userData.leanFactor || 0;
-        const target = -state.steer * factor * Math.min(1, state.speed / 24);
+        const target = -state.steer * factor * Math.min(1, state.speed / 24)
+          - state.drift * state.steer * 0.14;
         state.lean += (target - state.lean) * Math.min(1, dt * 5);
         lean.rotation.z = state.lean;
       }
@@ -294,9 +303,9 @@ export function initRoam(ctx) {
       camera.lookAt(look);
       return;
     }
-    const cx = state.x - fx * 19;
-    const cz = state.z - fz * 19;
-    camera.position.set(cx, y + 9.5, cz);
+    const cx = state.x - fx * (19 + state.drift * 3.5);
+    const cz = state.z - fz * (19 + state.drift * 3.5);
+    camera.position.set(cx, y + 9.5 + state.drift * 1.4, cz);
     const look = new THREE.Vector3(
       state.x + fx * 12,
       y + 1.7,
@@ -324,7 +333,9 @@ export function initRoam(ctx) {
 
   function start(kind = 'car') {
     if (!VEHICLES[kind]) kind = 'car';
+    let fromWalk = null;
     if (walkActive()) {
+      fromWalk = ctx.walkPos ? ctx.walkPos() : null;
       try {
         exitWalk();
       } catch {
@@ -337,10 +348,13 @@ export function initRoam(ctx) {
       applyModel();
       return;
     }
+    if (ctx.onLeaveStage) ctx.onLeaveStage();
     if (ctx.stopMotion) ctx.stopMotion();
     state.active = true;
     state.kind = kind;
-    const spot = safeWalkSpot(controls.target.x, controls.target.z);
+    const spot = fromWalk
+      ? safeWalkSpot(fromWalk.x, fromWalk.z)
+      : safeWalkSpot(controls.target.x, controls.target.z);
     if (ctx.huntApproachSpot) {
       const approach = ctx.huntApproachSpot(spot.x, spot.z);
       if (approach) {
@@ -363,6 +377,11 @@ export function initRoam(ctx) {
     state.gas = false;
     state.reverse = false;
     state.lean = 0;
+    state.drift = 0;
+    state.driftHold = 0;
+    document.body.classList.remove('drifting');
+    if (driftEl) driftEl.hidden = true;
+    if (cabinDriftEl) cabinDriftEl.hidden = true;
     state.prev = {
       pos: camera.position.clone(),
       target: controls.target.clone(),
@@ -401,6 +420,11 @@ export function initRoam(ctx) {
     state.gas = false;
     state.reverse = false;
     state.steer = 0;
+    state.drift = 0;
+    state.driftHold = 0;
+    document.body.classList.remove('drifting');
+    if (driftEl) driftEl.hidden = true;
+    if (cabinDriftEl) cabinDriftEl.hidden = true;
     for (const key of Object.keys(models)) {
       if (models[key]) models[key].visible = false;
     }
@@ -419,6 +443,7 @@ export function initRoam(ctx) {
     controls.target.set(state.x, groundY + 1.4, state.z);
     camera.lookAt(controls.target);
     controls.update();
+    if (ctx.resetFov) ctx.resetFov();
     if (track) track('roam_exit');
   }
 
@@ -427,7 +452,18 @@ export function initRoam(ctx) {
     const targetSpeed = state.gas ? MAX_SPEED : (state.reverse ? -MAX_REVERSE : 0);
     const accel = state.gas ? 1.0 : (state.reverse ? 1.5 : 2.2);
     state.speed += (targetSpeed - state.speed) * Math.min(1, dt * accel);
-    const steerRate = 2.4 * Math.min(1, Math.abs(state.speed) / 20);
+
+    // Drift build-up: throttle (either direction) plus a held turn.
+    const turning = state.steer !== 0 && (state.gas || state.reverse) && Math.abs(state.speed) > 5;
+    state.driftHold = turning ? state.driftHold + dt : Math.max(0, state.driftHold - dt * 3);
+    const wantDrift = state.driftHold >= DRIFT_HOLD ? 1 : 0;
+    state.drift += (wantDrift - state.drift) * Math.min(1, dt * 3);
+    if (state.drift > 0.02) {
+      // Drifting scrubs a little speed, like real tyres.
+      state.speed -= state.speed * state.drift * 0.3 * dt;
+    }
+
+    const steerRate = 2.4 * Math.min(1, Math.abs(state.speed) / 20) * (1 + state.drift * 0.75);
     const steerDir = state.speed < -0.4 ? -1 : 1;
     state.angle += state.steer * steerRate * steerDir * dt;
 
@@ -456,6 +492,10 @@ export function initRoam(ctx) {
       const pct = Math.min(1, Math.abs(state.speed) / MAX_SPEED);
       cabinNeedle.style.transform = `rotate(${-120 + pct * 240}deg)`;
     }
+    const drifting = state.drift > 0.35;
+    if (driftEl) driftEl.hidden = !drifting;
+    if (cabinDriftEl) cabinDriftEl.hidden = !drifting;
+    document.body.classList.toggle('drifting', drifting);
   }
 
   function walkActive() {

@@ -18,7 +18,7 @@
   <meta name="twitter:image" content="https://www.chennaiverse.in/assets/hero-marina.jpg">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=1">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=107">
+  <link rel="stylesheet" href="./styles.css?v=108">
   <script type="importmap">
     {
       "imports": {
@@ -295,6 +295,7 @@
       <em id="roam-vehicle">Car</em>
     </div>
     <span class="roam-hint">W / ↑ gas · S / ↓ reverse · A D / ← → steer</span>
+    <span class="roam-drift" id="roam-drift" hidden>Drift</span>
     <button class="btn ghost" id="roam-horn-hud" type="button" title="Horn (H)">📢</button>
     <button class="btn ghost" id="roam-music-pick" type="button">♪ Music</button>
     <button class="btn ghost" id="roam-view" type="button">Inside</button>
@@ -313,6 +314,7 @@
         <div class="roam-gauge" aria-hidden="true"><i id="roam-cabin-needle"></i></div>
         <b id="roam-cabin-speed">0</b>
         <span>km/h</span>
+        <em class="roam-dash-drift" id="roam-cabin-drift" hidden>Drift</em>
       </div>
       <div class="roam-dash-player">
         <span class="roam-dash-label">Now playing</span>
@@ -830,7 +832,7 @@
   </noscript>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=225"></script>
+  <script type="module" src="./src/main.js?v=226"></script>
 
 
 </body></html>

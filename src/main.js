@@ -32,7 +32,7 @@ import { TERM_MONTHS } from './pricing.js?v=8';
 import { emailReserveLink } from './billboardDb.js?v=6';
 import { recordImpression, recordClick, hasImpression } from './boardMetrics.js?v=3';
 import { track } from './analytics.js';
-import { initRoam } from './roam.js?v=11';
+import { initRoam } from './roam.js?v=12';
 import { mulberry32, clamp, lerp, easeInOutCubic, polylineDist } from './utils.js';
 
 const STORE_KEY = 'chennai-pixel-city-claims-v1';
@@ -582,18 +582,34 @@ function flyTo(pos, target, dur = 1.0) {
 let zoomTarget = null;
 
 const BASE_FOV = camera.fov;
-let walkFov = BASE_FOV;
+
+function setFov(value) {
+  camera.fov = value;
+  camera.updateProjectionMatrix();
+}
+
+function resetFov() {
+  setFov(BASE_FOV);
+}
+
+function zoomFov(factor, min, max) {
+  setFov(clamp(camera.fov * factor, min, max));
+}
 
 function zoomBy(factor) {
-  // Walking is first-person, so + / - zooms the view instead of the orbit.
+  // First-person modes zoom the lens; the map zooms the orbit distance.
   if (walk.active) {
-    walkFov = clamp(walkFov * factor, 24, 62);
-    camera.fov = walkFov;
-    camera.updateProjectionMatrix();
+    zoomFov(factor, 28, 80);
     return;
   }
-  // The car camera is fixed to the vehicle; zooming there does nothing useful.
-  if (roam.state.active) return;
+  if (roam.state.active) {
+    zoomFov(factor, 26, 64);
+    return;
+  }
+  if (concertActive) {
+    zoomFov(factor, 26, 64);
+    return;
+  }
   const offset = camera.position.clone().sub(controls.target);
   const distance = offset.length();
   const base = zoomTarget != null ? zoomTarget : distance;
@@ -1003,6 +1019,14 @@ function setWalkButton(on) {
 
 function enterWalk() {
   if (walk.active) return;
+  if (concertActive) exitConcert();
+  else closeStageUi();
+  // Leaving the car? Step out exactly where the vehicle stopped.
+  let fromCar = null;
+  if (roam.state.active) {
+    fromCar = { x: roam.state.x, z: roam.state.z };
+    roam.exit();
+  }
   stopPinPlacement();
   pinUI.closeComposer();
   pinUI.hideCard();
@@ -1029,9 +1053,13 @@ function enterWalk() {
   // Always start where the viewer currently is — never resume an old walk.
   walk.yaw = Math.atan2(-dir.x, -dir.z);
   walk.pitch = 0;
-  let startSpot = safeWalkSpot(controls.target.x, controls.target.z);
-  const approach = huntApproachSpot(startSpot.x, startSpot.z);
-  if (approach) startSpot = approach;
+  let startSpot = fromCar
+    ? safeWalkSpot(fromCar.x, fromCar.z)
+    : safeWalkSpot(controls.target.x, controls.target.z);
+  if (!fromCar) {
+    const approach = huntApproachSpot(startSpot.x, startSpot.z);
+    if (approach) startSpot = approach;
+  }
   walk.pos.set(startSpot.x, 0, startSpot.z);
   walk.yawTarget = walk.yaw;
   walk.pitchTarget = walk.pitch;
@@ -1081,9 +1109,7 @@ function exitWalk() {
   walk.dragging = false;
   walkStickPointer = null;
   // Hand the camera back at its normal field of view.
-  walkFov = BASE_FOV;
-  camera.fov = BASE_FOV;
-  camera.updateProjectionMatrix();
+  resetFov();
   document.body.classList.remove('walking');
   if (walkHud) walkHud.hidden = true;
   if (walkHud) walkHud.classList.remove('open');
@@ -1756,6 +1782,8 @@ function viewConcert() {
 function enterConcert() {
   if (concertActive) return;
   concertActive = true;
+  // A zoom left over from walking or driving would distort the stage view.
+  resetFov();
   document.body.classList.add('concert-open');
   hideExperiencePrompt();
   hideVisitPrompt();
@@ -1770,8 +1798,7 @@ function enterConcert() {
   setConcertMuted(true);
   mountStageMedia();
   updateConcertOverlay();
-  if (!activeStageSource()) setTimeout(openStagePanel, 900);
-  if (inviteEntry) nudgeForSound();
+  if (!activeStageSource()) setTimeout(openStagePanel, 900);  if (inviteEntry) nudgeForSound();
   track('concert_open');
 }
 
@@ -1781,10 +1808,18 @@ function exitConcert() {
   document.body.classList.remove('concert-open');
   controls.enabled = concertPrevControls;
   if (concertLiveEl) concertLiveEl.hidden = true;
-  hideStageError();
   clearStageMedia();
-  closeStagePanel();
+  closeStageUi();
+  resetFov();
   track('concert_close');
+}
+
+// Close every stage card. Used when the visitor walks, drives or leaves the hall.
+function closeStageUi() {
+  hideStageError();
+  closeStagePanel();
+  closeStageShare();
+  closeStageRequest();
 }
 
 function updateConcertOverlay() {
@@ -1842,7 +1877,9 @@ const stageUrlEl = document.getElementById('stage-url');
 const stageStatusEl = document.getElementById('stage-status');
 
 function openStagePanel() {
-  if (!concertActive) enterConcert();
+  // Never pull the visitor back into the hall: if they walked or drove away,
+  // the delayed "nothing is playing" prompt must stay closed.
+  if (!concertActive) return;
   if (!stageModal) return;
   if (stageUrlEl) stageUrlEl.value = activeStageSource() || '';
   if (stageStatusEl) {
@@ -4661,6 +4698,12 @@ const roam = initRoam({
   huntApproachSpot,
   isCoarsePointer,
   exitWalk,
+  walkPos: () => ({ x: walk.pos.x, z: walk.pos.z }),
+  resetFov: () => resetFov(),
+  onLeaveStage: () => {
+    if (concertActive) exitConcert();
+    else closeStageUi();
+  },
   track,
   toast: (msg) => ui.toast(msg),
   stopMotion: () => {

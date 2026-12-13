@@ -4351,37 +4351,37 @@ body.roaming .start-card { display: none !important; }
   bottom: 0;
   transform: translateX(-50%);
   width: min(1100px, 130vw);
-  height: clamp(92px, 19vh, 170px);
-  border-radius: 52% 52% 0 0 / 26% 26% 0 0;
+  height: clamp(74px, 14vh, 132px);
+  border-radius: 46% 46% 0 0 / 22% 22% 0 0;
   background:
-    linear-gradient(90deg, transparent 33%, rgba(255, 255, 255, 0.055) 34%, transparent 35%),
-    linear-gradient(90deg, transparent 66%, rgba(255, 255, 255, 0.055) 67%, transparent 68%),
-    linear-gradient(90deg, transparent 49.7%, rgba(255, 255, 255, 0.12) 50%, transparent 50.3%),
-    radial-gradient(80% 70% at 50% 0%, rgba(255, 255, 255, 0.12), transparent 55%),
-    linear-gradient(180deg, #2a2e2f 0%, #161a1b 45%, #090b0c 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.16), inset 0 18px 40px rgba(255, 255, 255, 0.03), 0 -18px 50px rgba(0, 0, 0, 0.45);
+    radial-gradient(60% 90% at 50% 0%, rgba(255, 255, 255, 0.10), transparent 62%),
+    linear-gradient(180deg, #24292b 0%, #141819 48%, #07090a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 14px 34px rgba(255, 255, 255, 0.02),
+    0 -22px 60px rgba(0, 0, 0, 0.5);
   pointer-events: none;
   z-index: 1;
 }
 .roam-hood::before {
   content: "";
   position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 8px;
+  left: 14%;
+  right: 14%;
+  top: 6px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(244, 208, 111, 0.55), transparent);
-  opacity: 0.55;
+  background: linear-gradient(90deg, transparent, rgba(244, 208, 111, 0.38), transparent);
+  opacity: 0.5;
 }
 .roam-hood::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: 0;
+  top: 42%;
   bottom: 0;
-  width: 2px;
+  width: 1px;
   transform: translateX(-50%);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 70%);
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.10) 45%, rgba(255, 255, 255, 0.03));
 }
 .roam-dash {
   position: absolute;
@@ -4489,7 +4489,7 @@ body.roaming .start-card { display: none !important; }
 .roam-horn:active { transform: scale(0.92); }
 @media (max-width: 560px) {
   .roam-dash { gap: 10px; padding: 9px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .roam-hood { height: clamp(82px, 18vh, 145px); }
+  .roam-hood { height: clamp(66px, 13vh, 112px); }
   .roam-dash-label { display: none; }
   .roam-dash-speed b,
   .roam-dash-gear b { font-size: 20px; }

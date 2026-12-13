@@ -15,6 +15,7 @@ const FILE_SKIP = [
   /^\.nojekyll$/i,
   /^package(-lock)?\.json$/i,
   /^\.gitignore$/i,
+  /^wrangler\..*$/i,
 ];
 
 // Skipped only at the top level.

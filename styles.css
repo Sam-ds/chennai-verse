@@ -3508,9 +3508,10 @@ body.walking .pin-hint { display: none; }
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
   }
   .zoom-fab:active { background: rgba(232, 163, 58, 0.22); color: var(--accent); }
+  /* walking: keep the + / - pair, lifted above the compass */
+  body.walking .zoom-rail { bottom: calc(236px + env(safe-area-inset-bottom, 0px)); }
   #btn-zoom-in, #btn-zoom-out { display: none; }
   #dock .dock-sep:first-of-type { display: none; }
-  body.walking .zoom-rail { display: none; }
   body.detail-open .zoom-rail { display: none; }
   body.concert-open .zoom-rail { display: none; }
 }

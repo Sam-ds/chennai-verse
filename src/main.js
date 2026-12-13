@@ -581,7 +581,19 @@ function flyTo(pos, target, dur = 1.0) {
 // ---------------------------------------------------------------------------
 let zoomTarget = null;
 
+const BASE_FOV = camera.fov;
+let walkFov = BASE_FOV;
+
 function zoomBy(factor) {
+  // Walking is first-person, so + / - zooms the view instead of the orbit.
+  if (walk.active) {
+    walkFov = clamp(walkFov * factor, 24, 62);
+    camera.fov = walkFov;
+    camera.updateProjectionMatrix();
+    return;
+  }
+  // The car camera is fixed to the vehicle; zooming there does nothing useful.
+  if (roam.state.active) return;
   const offset = camera.position.clone().sub(controls.target);
   const distance = offset.length();
   const base = zoomTarget != null ? zoomTarget : distance;
@@ -614,7 +626,6 @@ window.addEventListener('keyup', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (walk.active) return;
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (e.key === '+' || e.key === '=') {
@@ -1069,6 +1080,10 @@ function exitWalk() {
   walk.joy.y = 0;
   walk.dragging = false;
   walkStickPointer = null;
+  // Hand the camera back at its normal field of view.
+  walkFov = BASE_FOV;
+  camera.fov = BASE_FOV;
+  camera.updateProjectionMatrix();
   document.body.classList.remove('walking');
   if (walkHud) walkHud.hidden = true;
   if (walkHud) walkHud.classList.remove('open');

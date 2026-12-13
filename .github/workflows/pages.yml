@@ -27,17 +27,8 @@ jobs:
       - name: Check board layout
         run: node --experimental-loader ./scripts/query-loader.mjs scripts/check-board-layout.mjs
 
-      - name: Prepare static site
-        run: |
-          mkdir -p dist
-          rsync -a \
-            --exclude='.git' \
-            --exclude='.github' \
-            --exclude='supabase' \
-            --exclude='scripts' \
-            --exclude='*.md' \
-            --exclude='_rec_*.html' \
-            ./ dist/
+      - name: Build static site
+        run: npm run build
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

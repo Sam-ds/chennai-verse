@@ -21,3 +21,6 @@ npm-debug.log*
 # Internal notes / plans (not for the public repo)
 PROD_READINESS.md
 GROWTH.md
+
+# Build output
+dist/

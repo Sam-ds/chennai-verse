@@ -1,0 +1,19 @@
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), camera=()
+  X-Frame-Options: SAMEORIGIN
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+# The 3D car model is large and rarely changes: let the browser keep it.
+/assets/models/*
+  Cache-Control: public, max-age=172800
+
+# Three.js and its addons change only with a version bump.
+/vendor/*
+  Cache-Control: public, max-age=14400
+
+# HTML stays short-lived so updates land quickly.
+/*.html
+  Cache-Control: public, max-age=600

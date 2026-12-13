@@ -1,0 +1,12 @@
+{
+  "name": "chennai-verse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chennai Verse - a 3D virtual Chennai you can roam, walk and drive.",
+  "scripts": {
+    "build": "node scripts/build-pages.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

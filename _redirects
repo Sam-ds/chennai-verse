@@ -1,0 +1,3 @@
+# Workers static assets serve .html files as-is (html_handling = none), so the
+# root path needs an explicit rewrite to the homepage.
+/  /index.html  200

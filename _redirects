@@ -1,3 +1,13 @@
 # Workers static assets serve .html files as-is (html_handling = none), so the
 # root path needs an explicit rewrite to the homepage.
 /  /index.html  200
+
+# Friendly aliases: /city -> /city.html, etc. Also covers any extensionless
+# URLs that search engines saw during the earlier redirect window.
+/city        /city.html        301
+/faq         /faq.html         301
+/terms       /terms.html       301
+/shops       /shops.html       301
+/race        /race.html        301
+/wonderland  /wonderland.html  301
+/boards      /boards.html      301

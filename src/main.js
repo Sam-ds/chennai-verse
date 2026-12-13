@@ -1637,6 +1637,7 @@ function clearStageMedia() {
 
 function mountStageMedia() {
   if (!concertScreenEl) return;
+  hideStageError();
   clearStageMedia();
   const source = activeStageSource();
   const parsed = parseStageUrl(source);
@@ -1659,6 +1660,8 @@ function mountStageMedia() {
           playerVars: {
             autoplay: 1, mute: 1, playsinline: 1, rel: 0,
             modestbranding: 1, iv_load_policy: 3,
+            origin: window.location.origin,
+            enablejsapi: 1,
           },
           events: {
             onReady: (e) => {
@@ -1671,6 +1674,7 @@ function mountStageMedia() {
             onStateChange: (e) => {
               if (e.data === 1 && concertMuted && !inviteEntry) setConcertMuted(false);
             },
+            onError: (e) => showStageError(e.data, parsed),
           },
         });
       })
@@ -1696,6 +1700,9 @@ function mountStageMedia() {
     video.preload = 'metadata';
     concertScreenEl.append(video);
     setConcertMuted(true);
+    video.addEventListener('error', () => {
+      showStageError('file', parsed);
+    });
     video.addEventListener('canplay', () => {
       if (inviteEntry) return;
       video.muted = false;
@@ -1755,6 +1762,7 @@ function exitConcert() {
   document.body.classList.remove('concert-open');
   controls.enabled = concertPrevControls;
   if (concertLiveEl) concertLiveEl.hidden = true;
+  hideStageError();
   clearStageMedia();
   closeStagePanel();
   track('concert_close');
@@ -1933,6 +1941,56 @@ document.addEventListener('keydown', (e) => {
 // ---------------------------------------------------------------------------
 // Open Auditorium: watch with a friend + request to post
 // ---------------------------------------------------------------------------
+const concertErrorEl = document.getElementById('concert-error');
+const concertErrorTitle = document.getElementById('concert-error-title');
+const concertErrorBody = document.getElementById('concert-error-body');
+const concertErrorOpen = document.getElementById('concert-error-open');
+
+const STAGE_ERROR_COPY = {
+  2: ['That link did not work', 'Double-check the video ID and paste the link again.'],
+  5: ['The player could not start', 'This device blocked the HTML5 player. Try another browser.'],
+  100: ['Video not found', 'It was removed, made private, or the link is wrong.'],
+  101: ['Embedding is blocked', 'The owner does not allow this video to play on other sites. Open it on YouTube instead.'],
+  150: ['Embedding is blocked', 'The owner does not allow this video to play on other sites. Open it on YouTube instead.'],
+  file: ['That file did not play', 'The link may be dead, or the format is not supported here. Use an .mp4 you own.'],
+};
+
+function hideStageError() {
+  if (concertErrorEl) concertErrorEl.hidden = true;
+}
+
+let stageErrorState = null;
+
+function showStageError(code, parsed) {
+  const copy = STAGE_ERROR_COPY[code] || STAGE_ERROR_COPY[150];
+  stageErrorState = {
+    code: String(code),
+    source: parsed ? (parsed.kind === 'yt' ? `https://www.youtube.com/watch?v=${parsed.id}` : parsed.url) : '',
+  };
+  track('stage_player_error', { code: String(code), kind: parsed ? parsed.kind : 'none' });
+  if (concertErrorTitle) concertErrorTitle.textContent = copy[0];
+  if (concertErrorBody) concertErrorBody.textContent = copy[1];
+  if (concertErrorOpen) {
+    if (parsed && parsed.kind === 'yt') {
+      concertErrorOpen.href = `https://www.youtube.com/watch?v=${parsed.id}`;
+      concertErrorOpen.hidden = false;
+    } else {
+      concertErrorOpen.removeAttribute('href');
+      concertErrorOpen.hidden = true;
+    }
+  }
+  if (concertErrorEl) concertErrorEl.hidden = false;
+  if (ui) ui.toast(`${copy[0]} — ${copy[1]}`, 6200);
+}
+
+const concertErrorPick = document.getElementById('concert-error-pick');
+if (concertErrorPick) {
+  concertErrorPick.addEventListener('click', () => {
+    hideStageError();
+    openStagePanel();
+  });
+}
+
 const stageYoutubeWrap = document.getElementById('stage-youtube-wrap');
 const stageYoutubeLink = document.getElementById('stage-youtube');
 
@@ -1981,6 +2039,12 @@ async function copyTextSafe(text, okMessage) {
   if (ok && okMessage) ui.toast(okMessage, 4600);
   else ui.toast('Could not copy automatically. Use Share invite instead.', 5200);
   return ok;
+}
+
+function stageSourceUrl(source) {
+  const parsed = parseStageUrl(source);
+  if (!parsed) return '';
+  return parsed.kind === 'yt' ? `https://www.youtube.com/watch?v=${parsed.id}` : parsed.url;
 }
 
 function stageInviteLink(source) {
@@ -2182,7 +2246,14 @@ async function openStageShare() {
     const card = await buildStageShareCard(link);
     if (gen !== stageShareGen) return;
     stageCardReady(card);
-    if (stageShareNote) stageShareNote.textContent = 'The link opens the stage with this video playing.';
+    const blocked = stageErrorState
+      && stageErrorState.source === stageSourceUrl(source)
+      && ['100', '101', '150'].includes(stageErrorState.code);
+    if (stageShareNote) {
+      stageShareNote.textContent = blocked
+        ? 'Heads up: this video blocks embedding, so friends may see “Video unavailable”. Try another link.'
+        : 'The link opens the stage with this video playing.';
+    }
   } catch (e) {
     stageShareCanvas = null;
     if (gen !== stageShareGen) return;
@@ -2273,9 +2344,7 @@ const stageRequestMail = document.getElementById('stage-request-mail');
 const stageRequestStatusEl = document.getElementById('stage-request-status');
 
 function stageRequestVideoUrl() {
-  const parsed = parseStageUrl(activeStageSource());
-  if (!parsed) return '';
-  return parsed.kind === 'yt' ? `https://www.youtube.com/watch?v=${parsed.id}` : parsed.url;
+  return stageSourceUrl(activeStageSource());
 }
 
 function openStageRequest() {
@@ -4700,6 +4769,7 @@ window.__chennai = {
     source: () => activeStageSource(),
     box: () => stageScreenBox(),
     invite: (url) => stageInviteLink(url),
+    error: (code) => showStageError(code, parseStageUrl(activeStageSource())),
   },
   openFlat: () => myChennai.openFlat(),
   raycastAt: (x, y) => {

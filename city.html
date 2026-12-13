@@ -18,7 +18,7 @@
   <meta name="twitter:image" content="https://www.chennaiverse.in/assets/hero-marina.jpg">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=1">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=103">
+  <link rel="stylesheet" href="./styles.css?v=104">
   <script type="importmap">
     {
       "imports": {
@@ -685,6 +685,14 @@
       <button class="concert-sound" id="concert-sound" type="button" aria-label="Turn sound on" hidden>Sound on</button>
       <button class="concert-exit" id="concert-exit" type="button">Close</button>
     </div>
+    <div class="concert-error" id="concert-error" hidden>
+      <p class="concert-error-title" id="concert-error-title">Video unavailable</p>
+      <p class="concert-error-body" id="concert-error-body"></p>
+      <div class="concert-error-actions">
+        <a class="btn primary" id="concert-error-open" href="#" target="_blank" rel="noopener">Open on YouTube</a>
+        <button class="btn ghost" id="concert-error-pick" type="button">Try another link</button>
+      </div>
+    </div>
   </div>
 
   <div class="webview-hint" id="webview-hint" hidden>
@@ -822,7 +830,7 @@
   </noscript>
 
   <script src="./vendor/supabase.js"></script>
-  <script type="module" src="./src/main.js?v=221"></script>
+  <script type="module" src="./src/main.js?v=223"></script>
 
 
 </body></html>

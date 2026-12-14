@@ -3147,7 +3147,7 @@ function openHuntComposer(spot) {
   if (huntNoteEl) huntNoteEl.value = '';
   if (huntCodeEl) huntCodeEl.value = '';
   if (huntHintEl) huntHintEl.value = '';
-  if (huntFormStatusEl) huntFormStatusEl.textContent = 'The card and link are created on your device.';
+  if (huntFormStatusEl) huntFormStatusEl.textContent = '';
   if (huntComposer) huntComposer.hidden = false;
   document.body.style.overflow = 'hidden';
   updateHuntPost();

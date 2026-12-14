@@ -4102,6 +4102,7 @@ body.roaming .start-card { display: none !important; }
 .hunt-key-row .btn { padding: 6px 10px; font-size: 10px; }
 #hunt-key-status { font-size: 10px; color: var(--muted); }
 .hunt-sheet .btn.primary.wide { margin-top: 12px; }
+#hunt-form-status:empty { display: none; }
 
 /* secret-drop form: live code feedback instead of a silently disabled button */
 .hunt-code-meter { margin: 6px 0 0; transition: color 0.15s ease; }

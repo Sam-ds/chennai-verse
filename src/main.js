@@ -3112,6 +3112,7 @@ const huntCodeEl = document.getElementById('hunt-secret-code');
 const huntHintEl = document.getElementById('hunt-secret-hint');
 const huntPostBtn = document.getElementById('hunt-post');
 const huntFormStatusEl = document.getElementById('hunt-form-status');
+const huntCodeMeterEl = document.getElementById('hunt-code-meter');
 
 function requestHuntPlacement() {
   if (!isSignedIn()) {
@@ -3162,10 +3163,67 @@ function closeHuntComposer() {
 }
 
 function updateHuntPost() {
-  const ready = !!(huntDraft
-    && huntNoteEl && huntNoteEl.value.trim()
-    && huntCodeEl && huntCodeEl.value.trim().length >= 8);
-  if (huntPostBtn) huntPostBtn.disabled = !ready;
+  const message = huntNoteEl ? huntNoteEl.value.trim() : '';
+  const code = huntCodeEl ? huntCodeEl.value.trim() : '';
+  const ready = !!(huntDraft && message && code.length >= 8);
+  if (huntPostBtn) {
+    // Keep it clickable so a short code always gets an explanation instead of
+    // a dead button that looks frozen.
+    huntPostBtn.disabled = false;
+    huntPostBtn.classList.toggle('is-waiting', !ready);
+    huntPostBtn.setAttribute('aria-disabled', String(!ready));
+  }
+  if (huntCodeMeterEl) {
+    const left = Math.max(0, 8 - code.length);
+    if (!code) {
+      huntCodeMeterEl.textContent = 'Use 8+ characters — a 10-digit PIN or a short phrase is stronger.';
+    } else if (left > 0) {
+      huntCodeMeterEl.textContent = `${left} more character${left === 1 ? '' : 's'} needed (8 minimum).`;
+    } else {
+      huntCodeMeterEl.textContent = 'Code length looks good.';
+    }
+    huntCodeMeterEl.classList.toggle('is-short', code.length > 0 && left > 0);
+    huntCodeMeterEl.classList.toggle('is-ok', left === 0 && code.length > 0);
+  }
+}
+
+function flagHuntField(el) {
+  if (!el) return;
+  el.classList.remove('hunt-field-bad');
+  void el.offsetWidth;
+  el.classList.add('hunt-field-bad');
+  setTimeout(() => el.classList.remove('hunt-field-bad'), 720);
+  try {
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  } catch (e) { /* older browsers */ }
+}
+
+function submitHuntForm() {
+  if (!huntDraft) return;
+  const message = huntNoteEl ? huntNoteEl.value.trim() : '';
+  const code = huntCodeEl ? huntCodeEl.value.trim() : '';
+  if (!message) {
+    if (huntFormStatusEl) huntFormStatusEl.textContent = 'Write the secret note first.';
+    ui.toast('Add the secret message first.', 4200);
+    flagHuntField(huntNoteEl);
+    return;
+  }
+  if (!code) {
+    if (huntFormStatusEl) huntFormStatusEl.textContent = 'Set a secret code (PIN or word) with at least 8 characters.';
+    ui.toast('Add a code with at least 8 characters.', 4400);
+    flagHuntField(huntCodeEl);
+    return;
+  }
+  if (code.length < 8) {
+    const left = 8 - code.length;
+    const msg = `Code is ${left} character${left === 1 ? '' : 's'} short — use at least 8.`;
+    if (huntFormStatusEl) huntFormStatusEl.textContent = msg;
+    ui.toast(msg, 4600);
+    flagHuntField(huntCodeEl);
+    return;
+  }
+  postHuntDraft();
 }
 
 async function postHuntPin(pin, hunt) {
@@ -3306,7 +3364,30 @@ if (huntComposer) {
   });
   if (huntNoteEl) huntNoteEl.addEventListener('input', updateHuntPost);
   if (huntCodeEl) huntCodeEl.addEventListener('input', updateHuntPost);
-  if (huntPostBtn) huntPostBtn.addEventListener('click', postHuntDraft);
+  if (huntPostBtn) huntPostBtn.addEventListener('click', submitHuntForm);
+
+  // Enter on the code or hint submits; the note is a textarea, so use Ctrl/Cmd+Enter.
+  if (huntCodeEl) {
+    huntCodeEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      submitHuntForm();
+    });
+  }
+  if (huntHintEl) {
+    huntHintEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      submitHuntForm();
+    });
+  }
+  if (huntNoteEl) {
+    huntNoteEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      submitHuntForm();
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------

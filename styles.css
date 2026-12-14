@@ -4102,7 +4102,29 @@ body.roaming .start-card { display: none !important; }
 .hunt-key-row .btn { padding: 6px 10px; font-size: 10px; }
 #hunt-key-status { font-size: 10px; color: var(--muted); }
 .hunt-sheet .btn.primary.wide { margin-top: 12px; }
-.pin-hunt-message, .hunt-message { white-space: pre-wrap; }
+
+/* secret-drop form: live code feedback instead of a silently disabled button */
+.hunt-code-meter { margin: 6px 0 0; transition: color 0.15s ease; }
+.hunt-code-meter.is-short { color: #ff9b6a; }
+.hunt-code-meter.is-ok { color: #86dca0; }
+.hunt-sheet .btn.primary.is-waiting {
+  opacity: 0.62;
+  cursor: pointer;
+}
+.hunt-field-bad {
+  border-color: #ff6f5c !important;
+  box-shadow: 0 0 0 3px rgba(255, 111, 92, 0.18) !important;
+  animation: hunt-field-shake 0.32s ease;
+}
+@keyframes hunt-field-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hunt-field-bad { animation: none; }
+}.pin-hunt-message, .hunt-message { white-space: pre-wrap; }
 
 /* secret drop dock entry */
 .dock-btn.secret-cta { color: #f4d06f; background: rgba(244, 208, 111, 0.07); }

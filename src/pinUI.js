@@ -335,15 +335,21 @@ export function createPinUI({ onPost, onShare, onRequestPlacement, onCancelPlace
     $('pc-name').textContent = pin.name || 'Anonymous';
     const hunt = pin.hunt || parseHunt(pin.note);
     const secret = !!hunt || pin.template === 'secret';
+    const noteEl = $('pc-note');
     if (hunt) {
-      $('pc-note').textContent = '🔒 Secret message. Enter the code to unlock it.';
+      // The hunt block below already says "Secret message. Enter the code…",
+      // so keep the line under the name empty for secret pins.
+      noteEl.hidden = true;
+      noteEl.textContent = '';
       if (cardHunt) cardHunt.hidden = false;
       renderHuntCard(hunt, pin);
     } else if (pin.template === 'secret') {
-      $('pc-note').textContent = '🔒 Hidden message. Open the shared invite to load it.';
+      noteEl.hidden = false;
+      noteEl.textContent = '🔒 Hidden message. Open the shared invite to load it.';
       if (cardHunt) cardHunt.hidden = true;
     } else {
-      $('pc-note').textContent = pin.note || 'Dropped a pin on the Chennai map.';
+      noteEl.hidden = false;
+      noteEl.textContent = pin.note || 'Dropped a pin on the Chennai map.';
       if (cardHunt) cardHunt.hidden = true;
     }
     if (cardActions) cardActions.hidden = secret;
